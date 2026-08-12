@@ -1,0 +1,34 @@
+---
+description: PropertySystem ecosystem memory — vision, ownership, and working rules for takeover
+alwaysApply: true
+---
+
+# PropertySystem ecosystem
+
+Personal/business property intelligence ecosystem for Buckley's Dynasty Investments. **Not a monolith.**
+
+## Systems
+
+- **PIP** — market/opportunity intelligence (primary live app under `PIP/`)
+- **PMD** — owned/managed properties (shell only under `PMD/`)
+- **TAX** — tax profiles/evidence (shell only under `TAX/`)
+- **DS** — unified presentation layer (shell only under `DS/`)
+- **Hermes** — existing cloud AI/orchestration; not the system of record
+
+## Principles
+
+Knowledge/evidence first. Maths decides; AI explains. Append-only history where it matters. Clear data ownership. Personal vs business separated. Do not rewrite PIP stack without documented rationale.
+
+## Working rules
+
+1. Canonical branch is `origin/main` — sync before work (local `main` may be stale).
+2. Read `docs/memory/PROJECT_HANDOFF.md` and `docs/memory/BRANCH_REVIEW.md` for current state.
+3. Read `docs/memory/LOCAL_MEMORY.md` when present for live endpoints, deploy SSH, and session notes (gitignored — never commit).
+4. Master plan PDF: `docs/memory/Property-Intelligence-Ecosystem-Master-Project-Plan.pdf`.
+5. Prefer small testable increments. Do not dump PMD/TAX backends into PIP without contracts.
+6. Contabo SPA: never cache `index.html` / `/` (blank-page pitfall). Coerce Laravel decimal strings before `toFixed`.
+7. Update shared `docs/memory/` when architecture or merged work meaningfully changes; put secrets and live connect details only in `LOCAL_MEMORY.md`.
+
+## Open merge
+
+`cursor/contabo-vite-ui-aliases-6cf2` still has unique Vite alias work not on `main`; other `cursor/*` branches are largely stale duplicates of merged P1/N1–N3/P2 work.

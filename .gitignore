@@ -9,6 +9,9 @@
 **/.env
 !**/.env.example
 
+# Local-only agent/human memory (live endpoints, session notes, secrets)
+docs/memory/LOCAL_MEMORY.md
+
 # OS / editor
 .DS_Store
 Thumbs.db
