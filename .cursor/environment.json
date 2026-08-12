@@ -1,0 +1,22 @@
+{
+  "name": "PropertySystem",
+  "user": "ubuntu",
+  "install": "bash .cursor/install.sh",
+  "start": "bash .cursor/start.sh",
+  "terminals": [
+    {
+      "name": "pip-api",
+      "command": "cd PIP/backend && php artisan serve --host=0.0.0.0 --port=8081",
+      "description": "PIP Laravel API server (http://localhost:8081)"
+    },
+    {
+      "name": "pip-frontend",
+      "command": "cd PIP/frontend && npm run dev -- --host 0.0.0.0 --port 5174",
+      "description": "PIP React/Vite dev server (http://localhost:5174), proxies /api and /sanctum to the API"
+    }
+  ],
+  "ports": [
+    { "name": "PIP API", "port": 8081 },
+    { "name": "PIP Frontend", "port": 5174 }
+  ]
+}
