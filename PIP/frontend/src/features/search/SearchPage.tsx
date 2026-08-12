@@ -117,7 +117,7 @@ export function SearchPage() {
                         <Badge variant="fact">{entityLabel(result.entity_type)}</Badge>
                         {result._score != null && (
                           <span className="text-xs text-slate-500">
-                            score {result._score.toFixed(2)}
+                            score {Number(result._score).toFixed(2)}
                           </span>
                         )}
                       </div>

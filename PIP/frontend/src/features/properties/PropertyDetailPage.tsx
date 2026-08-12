@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { getProperty, getKnowledgeFacts, getObservations, getDeals } from '../../api/endpoints'
 import { Badge } from '../../components/ui/Badge'
 import { ConfidenceBadge } from '../../components/ui/ConfidenceBadge'
-import { formatCurrency, formatScore } from '../../types'
+import { formatCurrency, formatScore, formatCoord } from '../../types'
 
 export function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -141,7 +141,7 @@ export function PropertyDetailPage() {
             {property.latitude != null && property.longitude != null && (
               <DetailRow
                 label="Coordinates"
-                value={`${property.latitude.toFixed(6)}, ${property.longitude.toFixed(6)}`}
+                value={`${formatCoord(property.latitude)}, ${formatCoord(property.longitude)}`}
               />
             )}
             <DetailRow
