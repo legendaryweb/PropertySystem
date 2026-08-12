@@ -1,0 +1,5 @@
+@import "../../packages/ui/src/tokens/index.css";
+
+#root {
+  min-height: 100vh;
+}
