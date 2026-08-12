@@ -10,6 +10,8 @@ import { DocumentDetailPage } from './features/documents/DocumentDetailPage'
 import { IngestPage } from './features/ingestion/IngestPage'
 import { EntityDetailPage } from './features/knowledge/EntityDetailPage'
 import { KnowledgePage } from './features/knowledge/KnowledgePage'
+import { PropertiesPage } from './features/properties/PropertiesPage'
+import { PropertyDetailPage } from './features/properties/PropertyDetailPage'
 import { SearchPage } from './features/search/SearchPage'
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -57,6 +59,8 @@ export default function App() {
         }
       >
         <Route index element={<DashboardPage />} />
+        <Route path="properties" element={<PropertiesPage />} />
+        <Route path="properties/:id" element={<PropertyDetailPage />} />
         <Route path="deals" element={<DealsPage />} />
         <Route path="deals/:id" element={<DealDetailPage />} />
         <Route path="knowledge" element={<KnowledgePage />} />

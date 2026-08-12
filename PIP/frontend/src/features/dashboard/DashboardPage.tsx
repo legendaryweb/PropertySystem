@@ -48,7 +48,15 @@ export function DashboardPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Properties" value={data.properties} accent="green" icon="🏠" />
+        <Link to="/properties">
+          <StatCard
+            label="Properties"
+            value={data.properties}
+            accent="green"
+            icon="🏠"
+            subtitle="View all"
+          />
+        </Link>
         <StatCard
           label="Knowledge Facts"
           value={data.knowledge_facts}
@@ -63,13 +71,15 @@ export function DashboardPage() {
           subtitle="Source documents"
           icon="◇"
         />
-        <StatCard
-          label="Active Deals"
-          value={data.active_deals}
-          accent="amber"
-          subtitle="In pipeline"
-          icon="◆"
-        />
+        <Link to="/deals">
+          <StatCard
+            label="Active Deals"
+            value={data.active_deals}
+            accent="amber"
+            subtitle="In pipeline"
+            icon="◆"
+          />
+        </Link>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
