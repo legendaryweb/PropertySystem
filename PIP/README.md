@@ -47,6 +47,25 @@ The stack now runs without requiring Ollama:
 
 The default `docker-compose up -d` command starts: app, nginx, postgres, redis, opensearch, queue, scheduler, and frontend — without Ollama.
 
+## Local smoke without bind mounts
+
+For local nested environments (or any scenario where bind mounts aren't supported), use the no-bind-mount kit that bakes code into images via `COPY`:
+
+```bash
+export DOCKER_HOST=...  # if needed for remote Docker daemon
+docker compose -f docker-compose.nobind.yml up -d --build
+docker compose -f docker-compose.nobind.yml exec app php artisan migrate --force
+docker compose -f docker-compose.nobind.yml exec app php artisan db:seed --force
+API_BASE=http://localhost:8081 FRONTEND_ORIGIN=http://localhost:5174 ./testing/smoke-test.sh
+```
+
+Services:
+- **API:** http://localhost:8081 (nginx + php-fpm)
+- **Frontend:** http://localhost:5174 (nginx with built assets)
+- **Database:** postgres:5432, redis:6379, opensearch:9200
+
+All code is copied into images during build; storage and cache use named volumes. Rebuild images when code changes.
+
 ## Architecture
 
 See [docs/architecture.md](docs/architecture.md).

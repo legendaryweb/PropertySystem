@@ -1,0 +1,88 @@
+services:
+  app:
+    build:
+      context: ./docker/php
+      dockerfile: Dockerfile.nobind
+    volumes:
+      - app_storage:/var/www/html/storage
+      - app_bootstrap:/var/www/html/bootstrap/cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      APP_ENV: local
+      APP_KEY: base64:Tk+BaP8O7Aoh1r7hpfYG7m/DgDVHOZFgREBHbWrPezs=
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: pip
+      DB_USERNAME: pip
+      DB_PASSWORD: pip
+      REDIS_HOST: redis
+      OPENSEARCH_HOST: opensearch
+      OPENSEARCH_PORT: 9200
+      AI_PROVIDER: null
+      SANCTUM_STATEFUL_DOMAINS: localhost:5174,localhost:8081,127.0.0.1:5174
+      SESSION_DOMAIN: localhost
+      FRONTEND_URL: http://localhost:5174
+
+  nginx:
+    build:
+      context: ./docker/nginx
+      dockerfile: Dockerfile.api
+    ports:
+      - "8081:80"
+    depends_on:
+      - app
+
+  frontend:
+    build:
+      context: ./docker/frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5174:80"
+    depends_on:
+      - nginx
+
+  postgres:
+    image: postgis/postgis:16-3.4
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: pip
+      POSTGRES_USER: pip
+      POSTGRES_PASSWORD: pip
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pip -d pip"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+
+  opensearch:
+    image: opensearchproject/opensearch:2
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "9201:9200"
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+
+volumes:
+  app_storage:
+  app_bootstrap:
+  postgres_data:
+  redis_data:
+  opensearch_data:
