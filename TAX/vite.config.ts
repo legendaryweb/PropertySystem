@@ -9,6 +9,9 @@ export default defineConfig({
     alias: {
       '@property-system/ui': path.resolve(import.meta.dirname, '../packages/ui/src'),
       '@property-system/ui/tokens': path.resolve(import.meta.dirname, '../packages/ui/src/tokens/index.css'),
+      react: path.resolve(import.meta.dirname, 'node_modules/react'),
+      'react-dom': path.resolve(import.meta.dirname, 'node_modules/react-dom'),
+      'react-router-dom': path.resolve(import.meta.dirname, 'node_modules/react-router-dom'),
     },
   },
   server: {

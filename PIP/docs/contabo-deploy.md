@@ -76,6 +76,18 @@ curl -sSI http://169.58.168.18/assets/index-abc123.js | grep -i cache-control
 | Process management | systemd |
 | AI | Hermes (local co-resident) + OpenRouter fallback |
 
+## Vite Build Configuration
+
+Contabo SPA builds require explicit resolve aliases in `vite.config.ts` when using monorepo packages like `@property-system/ui`. The following aliases ensure React dependencies resolve correctly from the frontend's `node_modules`:
+
+```ts
+react: path.resolve(__dirname, 'node_modules/react'),
+'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+'react-router-dom': path.resolve(__dirname, 'node_modules/react-router-dom'),
+```
+
+These are configured in `PIP/frontend/vite.config.ts` alongside the `@property-system/ui` package alias.
+
 ## Development vs. Production
 
 | Environment | Stack |

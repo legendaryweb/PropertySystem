@@ -13,6 +13,9 @@ export default defineConfig(({ mode }) => {
       alias: {
         '@property-system/ui': path.resolve(__dirname, '../../packages/ui/src'),
         '@property-system/ui/tokens': path.resolve(__dirname, '../../packages/ui/src/tokens/index.css'),
+        react: path.resolve(__dirname, 'node_modules/react'),
+        'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+        'react-router-dom': path.resolve(__dirname, 'node_modules/react-router-dom'),
       },
     },
     server: {
