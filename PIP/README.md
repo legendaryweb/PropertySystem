@@ -12,7 +12,7 @@ Knowledge-first property intelligence system for Buckley's Dynasty Investments.
 
 ## Stack
 
-- **Backend:** Laravel 12, PHP 8.4, PostgreSQL + PostGIS, Redis, OpenSearch, Ollama
+- **Backend:** Laravel 12, PHP 8.4, PostgreSQL + PostGIS, Redis, OpenSearch (local dev), Ollama (optional)
 - **Frontend:** React 19, TypeScript, Vite, Tailwind, TanStack Query
 
 ## Quick start
@@ -66,7 +66,7 @@ Services:
 
 All code is copied into images during build; storage and cache use named volumes. Rebuild images when code changes.
 
-**Note:** Production deployment (Contabo VPS) uses bare-metal Ubuntu with native PHP/Nginx/Postgres/Redis via apt/systemd, not Docker. Deployment coordination is handled separately.
+**Note:** Production (Contabo VPS, Hermes+PIP co-resident) runs bare-metal Ubuntu: PHP/Postgres/Redis/nginx only via apt/systemd, no Docker. OpenSearch and Ollama are local dev/smoke only.
 
 ## Architecture
 
