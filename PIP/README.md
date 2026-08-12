@@ -37,23 +37,15 @@ docker-compose exec app php artisan migrate --seed
 
 Run `./testing/smoke-test.sh` after startup to verify everything works.
 
-## Deployment (GCP Topology)
+## Running without Ollama
 
-For production deployment to a separate GCP VM (Docker Compose stack):
+The stack now runs without requiring Ollama:
 
-- **Target setup:** Single GCP VM (same project/region as dar-basic) running Docker Compose
-- **Services:** app, nginx, postgres, redis, opensearch, queue, scheduler, frontend
-- **Ollama:** Optional (use `docker-compose --profile ollama up` to enable). Default config uses `AI_PROVIDER=null` for offline operation
-- **AI strategy:** Maths calculated in PHP (DealEngineService). Hermes/OpenRouter used externally for tasks requiring AI; no Ollama dependency for core deal scoring
-- **Setup steps:**
-  1. Clone repository to VM
-  2. Copy `.env.example` to `backend/.env` and configure (ensure `AI_PROVIDER=null` unless Ollama is desired)
-  3. Run `docker-compose up -d` (omit Ollama service automatically unless `--profile ollama` specified)
-  4. Run migrations: `docker-compose exec app php artisan migrate --force`
-  5. Seed Centurion data: `docker-compose exec app php artisan db:seed --force`
-  6. Verify: Run `./testing/smoke-test.sh` to confirm stack is operational
-- **Data seeding:** Centurion geography (City of Tshwane → suburbs → complexes → properties) with evidence-backed knowledge facts and scored deals
-- **Smoke tests:** Validates API authentication, endpoints, frontend proxy, and data visibility
+- **Ollama is optional:** Use `docker-compose --profile ollama up` if you want local AI
+- **Default config:** `AI_PROVIDER=null` (no external AI dependency for core deal scoring)
+- **Why:** Deal scoring uses pure PHP math (DealEngineService, InvestmentEngine, RiskEngine). Hermes/OpenRouter can be used externally when AI is needed; local Ollama is available via profile but not required for the core pipeline
+
+The default `docker-compose up -d` command starts: app, nginx, postgres, redis, opensearch, queue, scheduler, and frontend — without Ollama.
 
 ## Architecture
 
