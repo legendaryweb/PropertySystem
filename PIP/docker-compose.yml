@@ -22,6 +22,7 @@ services:
       REDIS_HOST: redis
       OPENSEARCH_HOST: opensearch
       OPENSEARCH_PORT: 9200
+      AI_PROVIDER: null
       OLLAMA_HOST: ollama
       OLLAMA_PORT: 11434
       SANCTUM_STATEFUL_DOMAINS: localhost:5174,localhost:8081,127.0.0.1:5174
@@ -71,6 +72,7 @@ services:
       - opensearch_data:/usr/share/opensearch/data
 
   ollama:
+    profiles: [ollama]
     image: ollama/ollama:latest
     ports:
       - "11434:11434"
@@ -95,6 +97,7 @@ services:
       REDIS_HOST: redis
       OPENSEARCH_HOST: opensearch
       OPENSEARCH_PORT: 9200
+      AI_PROVIDER: null
       OLLAMA_HOST: ollama
       OLLAMA_PORT: 11434
     depends_on:
@@ -123,6 +126,7 @@ services:
       REDIS_HOST: redis
       OPENSEARCH_HOST: opensearch
       OPENSEARCH_PORT: 9200
+      AI_PROVIDER: null
       OLLAMA_HOST: ollama
       OLLAMA_PORT: 11434
     depends_on:
