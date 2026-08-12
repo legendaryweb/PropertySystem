@@ -5,9 +5,9 @@ Monorepo for Buckley's Dynasty Investments property tooling.
 | Folder | Purpose |
 |--------|---------|
 | **PIP** | Property Intelligence Platform (knowledge-first deal system) |
-| **TAX** | Tax tooling (placeholder) |
-| **DS** | Decision / Presentation (placeholder) |
-| **PMD** | Property management data (placeholder) |
+| **TAX** | Tax tooling frontend (empty shell) |
+| **DS** | Decision & Presentation frontend (empty shell) |
+| **PMD** | Property management data frontend (empty shell) |
 
 ## PIP
 
