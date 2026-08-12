@@ -6,6 +6,7 @@
     "module": "esnext",
     "types": ["vite/client"],
     "skipLibCheck": true,
+    "ignoreDeprecations": "6.0",
 
     /* Bundler mode */
     "moduleResolution": "bundler",
@@ -19,7 +20,14 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+
+    /* Path mappings */
+    "baseUrl": ".",
+    "paths": {
+      "@property-system/ui": ["../../packages/ui/src"],
+      "@property-system/ui/*": ["../../packages/ui/src/*"]
+    }
   },
   "include": ["src"]
 }

@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { PageHeader } from '@property-system/ui'
 import { getDashboardSummary } from '../../api/endpoints'
 import { Badge } from '../../components/ui/Badge'
 import { StatCard } from '../../components/ui/StatCard'
@@ -41,12 +42,10 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-bold text-white">Intelligence Dashboard</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Overview of your property knowledge base and deal pipeline
-        </p>
-      </header>
+      <PageHeader
+        title="Intelligence Dashboard"
+        subtitle="Overview of your property knowledge base and deal pipeline"
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Properties" value={data.properties} accent="green" icon="🏠" />
