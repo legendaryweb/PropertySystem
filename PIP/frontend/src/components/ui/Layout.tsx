@@ -3,6 +3,7 @@ import { useAuth } from '../../features/auth/context'
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: '◈' },
+  { to: '/properties', label: 'Properties', icon: '🏠' },
   { to: '/deals', label: 'Deals', icon: '◆' },
   { to: '/knowledge', label: 'Knowledge', icon: '◇' },
   { to: '/ingest', label: 'Ingest', icon: '↑' },
