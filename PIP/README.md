@@ -49,7 +49,7 @@ The default `docker-compose up -d` command starts: app, nginx, postgres, redis, 
 
 ## Local smoke without bind mounts
 
-For local nested environments (or any scenario where bind mounts aren't supported), use the no-bind-mount kit that bakes code into images via `COPY`:
+For local nested environments (e.g., cloud agents, Docker-in-Docker) where bind mounts aren't supported, use the no-bind-mount kit that bakes code into images via `COPY`:
 
 ```bash
 export DOCKER_HOST=...  # if needed for remote Docker daemon
@@ -65,6 +65,8 @@ Services:
 - **Database:** postgres:5432, redis:6379, opensearch:9200
 
 All code is copied into images during build; storage and cache use named volumes. Rebuild images when code changes.
+
+**Note:** Production deployment (Contabo VPS) uses bare-metal Ubuntu with native PHP/Nginx/Postgres/Redis via apt/systemd, not Docker. Deployment coordination is handled separately.
 
 ## Architecture
 
