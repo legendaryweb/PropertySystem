@@ -15,19 +15,24 @@ class ListingPricePoint extends Model
 
     protected $fillable = [
         'property_id',
+        'user_id',
         'amount',
         'currency',
-        'recorded_at',
+        'observed_at',
         'source',
-        'created_by',
+        'evidence_id',
+        'previous_amount',
+        'metadata',
     ];
 
     protected function casts(): array
     {
         return [
             'amount' => 'decimal:2',
-            'recorded_at' => 'datetime',
+            'previous_amount' => 'decimal:2',
+            'observed_at' => 'datetime',
             'created_at' => 'datetime',
+            'metadata' => 'array',
         ];
     }
 
@@ -36,8 +41,13 @@ class ListingPricePoint extends Model
         return $this->belongsTo(Property::class);
     }
 
-    public function creator(): BelongsTo
+    public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class);
+    }
+
+    public function evidence(): BelongsTo
+    {
+        return $this->belongsTo(Evidence::class);
     }
 }

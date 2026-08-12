@@ -9,14 +9,14 @@ use App\Http\Resources\ListingPricePointResource;
 use App\Http\Resources\PropertyResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\Property;
-use App\Services\PriceHistoryService;
+use App\Services\ListingPriceHistoryService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class PropertyController extends Controller
 {
     public function __construct(
-        private PriceHistoryService $priceHistoryService,
+        private ListingPriceHistoryService $priceHistoryService,
     ) {}
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -39,7 +39,7 @@ class PropertyController extends Controller
         ]);
 
         if (isset($validated['listing_price'])) {
-            $this->priceHistoryService->recordPricePoint(
+            $this->priceHistoryService->record(
                 property: $property,
                 amount: $validated['listing_price'],
                 userId: $request->user()->id,

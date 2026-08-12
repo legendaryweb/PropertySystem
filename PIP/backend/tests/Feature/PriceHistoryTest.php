@@ -32,15 +32,20 @@ class PriceHistoryTest extends TestCase
 
         $this->assertDatabaseHas('listing_price_points', [
             'property_id' => $property->id,
+            'user_id' => $user->id,
             'amount' => '1500000.00',
             'currency' => 'ZAR',
         ]);
 
-        $this->assertDatabaseHas('timeline_events', [
-            'entity_type' => 'property',
-            'entity_id' => $property->id,
-            'event_type' => TimelineEventType::PropertyListed->value,
-        ]);
+        $timeline = TimelineEvent::query()
+            ->where('entity_type', 'property')
+            ->where('entity_id', $property->id)
+            ->where('event_type', TimelineEventType::PropertyListed->value)
+            ->first();
+
+        $this->assertNotNull($timeline);
+        $this->assertEquals('1500000.00', $timeline->payload['listing_price']);
+        $this->assertArrayHasKey('price_point_id', $timeline->payload);
     }
 
     #[Test]
@@ -57,10 +62,10 @@ class PriceHistoryTest extends TestCase
 
         ListingPricePoint::query()->create([
             'property_id' => $property->id,
+            'user_id' => $user->id,
             'amount' => 2_000_000,
             'currency' => 'ZAR',
-            'recorded_at' => now(),
-            'created_by' => $user->id,
+            'observed_at' => now(),
         ]);
 
         $response = $this->patchJson("/api/v1/properties/{$property->id}", [
@@ -71,12 +76,13 @@ class PriceHistoryTest extends TestCase
 
         $pricePoints = ListingPricePoint::query()
             ->where('property_id', $property->id)
-            ->orderBy('recorded_at')
+            ->orderBy('observed_at')
             ->get();
 
         $this->assertCount(2, $pricePoints);
         $this->assertEquals('2000000.00', $pricePoints[0]->amount);
         $this->assertEquals('1850000.00', $pricePoints[1]->amount);
+        $this->assertEquals('2000000.00', $pricePoints[1]->previous_amount);
     }
 
     #[Test]
@@ -93,21 +99,25 @@ class PriceHistoryTest extends TestCase
 
         ListingPricePoint::query()->create([
             'property_id' => $property->id,
+            'user_id' => $user->id,
             'amount' => 2_500_000,
             'currency' => 'ZAR',
-            'recorded_at' => now(),
-            'created_by' => $user->id,
+            'observed_at' => now(),
         ]);
 
         $this->patchJson("/api/v1/properties/{$property->id}", [
             'listing_price' => 2_300_000,
         ]);
 
-        $this->assertDatabaseHas('timeline_events', [
-            'entity_type' => 'property',
-            'entity_id' => $property->id,
-            'event_type' => TimelineEventType::PriceReduced->value,
-        ]);
+        $timeline = TimelineEvent::query()
+            ->where('entity_type', 'property')
+            ->where('entity_id', $property->id)
+            ->where('event_type', TimelineEventType::PriceReduced->value)
+            ->first();
+
+        $this->assertNotNull($timeline);
+        $this->assertEquals('2300000.00', $timeline->payload['listing_price']);
+        $this->assertEquals('2500000.00', $timeline->payload['previous_listing_price']);
     }
 
     #[Test]
@@ -124,21 +134,25 @@ class PriceHistoryTest extends TestCase
 
         ListingPricePoint::query()->create([
             'property_id' => $property->id,
+            'user_id' => $user->id,
             'amount' => 1_800_000,
             'currency' => 'ZAR',
-            'recorded_at' => now(),
-            'created_by' => $user->id,
+            'observed_at' => now(),
         ]);
 
         $this->patchJson("/api/v1/properties/{$property->id}", [
             'listing_price' => 1_950_000,
         ]);
 
-        $this->assertDatabaseHas('timeline_events', [
-            'entity_type' => 'property',
-            'entity_id' => $property->id,
-            'event_type' => TimelineEventType::PriceIncreased->value,
-        ]);
+        $timeline = TimelineEvent::query()
+            ->where('entity_type', 'property')
+            ->where('entity_id', $property->id)
+            ->where('event_type', TimelineEventType::PriceIncreased->value)
+            ->first();
+
+        $this->assertNotNull($timeline);
+        $this->assertEquals('1950000.00', $timeline->payload['listing_price']);
+        $this->assertEquals('1800000.00', $timeline->payload['previous_listing_price']);
     }
 
     #[Test]
@@ -155,26 +169,28 @@ class PriceHistoryTest extends TestCase
 
         ListingPricePoint::query()->create([
             'property_id' => $property->id,
+            'user_id' => $user->id,
             'amount' => 3_000_000,
             'currency' => 'ZAR',
-            'recorded_at' => now()->subMonths(6),
-            'created_by' => $user->id,
+            'observed_at' => now()->subMonths(6),
         ]);
 
         ListingPricePoint::query()->create([
             'property_id' => $property->id,
+            'user_id' => $user->id,
             'amount' => 2_800_000,
             'currency' => 'ZAR',
-            'recorded_at' => now()->subMonths(3),
-            'created_by' => $user->id,
+            'observed_at' => now()->subMonths(3),
+            'previous_amount' => 3_000_000,
         ]);
 
         ListingPricePoint::query()->create([
             'property_id' => $property->id,
+            'user_id' => $user->id,
             'amount' => 2_650_000,
             'currency' => 'ZAR',
-            'recorded_at' => now(),
-            'created_by' => $user->id,
+            'observed_at' => now(),
+            'previous_amount' => 2_800_000,
         ]);
 
         $response = $this->getJson("/api/v1/properties/{$property->id}/price-history");
@@ -183,7 +199,9 @@ class PriceHistoryTest extends TestCase
             ->assertJsonCount(3, 'data')
             ->assertJsonPath('data.0.amount', '3000000.00')
             ->assertJsonPath('data.1.amount', '2800000.00')
-            ->assertJsonPath('data.2.amount', '2650000.00');
+            ->assertJsonPath('data.1.previous_amount', '3000000.00')
+            ->assertJsonPath('data.2.amount', '2650000.00')
+            ->assertJsonPath('data.2.previous_amount', '2800000.00');
     }
 
     #[Test]
@@ -200,10 +218,10 @@ class PriceHistoryTest extends TestCase
 
         ListingPricePoint::query()->create([
             'property_id' => $property->id,
+            'user_id' => $user->id,
             'amount' => 1_600_000,
             'currency' => 'ZAR',
-            'recorded_at' => now(),
-            'created_by' => $user->id,
+            'observed_at' => now(),
         ]);
 
         $this->patchJson("/api/v1/properties/{$property->id}", [

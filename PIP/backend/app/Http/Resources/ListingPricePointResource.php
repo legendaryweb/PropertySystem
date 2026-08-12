@@ -14,9 +14,11 @@ class ListingPricePointResource extends JsonResource
             'property_id' => $this->property_id,
             'amount' => $this->amount,
             'currency' => $this->currency,
-            'recorded_at' => $this->recorded_at->toISOString(),
+            'observed_at' => $this->observed_at->toISOString(),
+            'previous_amount' => $this->previous_amount,
             'source' => $this->source,
-            'created_by' => $this->created_by,
+            'evidence_id' => $this->evidence_id,
+            'user_id' => $this->user_id,
             'created_at' => $this->created_at->toISOString(),
         ];
     }

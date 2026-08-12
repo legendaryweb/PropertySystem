@@ -7,28 +7,40 @@ use App\Models\ListingPricePoint;
 use App\Models\Property;
 use App\Services\Knowledge\TimelineService;
 
-class PriceHistoryService
+class ListingPriceHistoryService
 {
     public function __construct(
         private TimelineService $timelineService,
     ) {}
 
-    public function recordPricePoint(
+    public function record(
         Property $property,
         string|float $amount,
-        ?int $userId = null,
+        int $userId,
         ?string $source = null,
-    ): ListingPricePoint {
+        ?int $evidenceId = null,
+        ?array $metadata = null,
+    ): ?ListingPricePoint {
+        $latestPrice = $this->getLatestPrice($property);
+        $previousAmount = $latestPrice?->amount;
+
+        if ($this->shouldSkipDuplicate($property, $amount, $source)) {
+            return null;
+        }
+
         $pricePoint = ListingPricePoint::query()->create([
             'property_id' => $property->id,
+            'user_id' => $userId,
             'amount' => $amount,
             'currency' => 'ZAR',
-            'recorded_at' => now(),
+            'observed_at' => now(),
             'source' => $source,
-            'created_by' => $userId,
+            'evidence_id' => $evidenceId,
+            'previous_amount' => $previousAmount,
+            'metadata' => $metadata,
         ]);
 
-        $this->createTimelineEventForPrice($property, $amount, $userId);
+        $this->createTimelineEvent($property, $pricePoint, $previousAmount, $userId, $evidenceId);
 
         return $pricePoint;
     }
@@ -36,8 +48,9 @@ class PriceHistoryService
     public function handlePriceChange(
         Property $property,
         string|float|null $newPrice,
-        ?int $userId = null,
+        int $userId,
         ?string $source = null,
+        ?int $evidenceId = null,
     ): ?ListingPricePoint {
         if ($newPrice === null) {
             return null;
@@ -46,7 +59,7 @@ class PriceHistoryService
         $latestPrice = $this->getLatestPrice($property);
 
         if ($latestPrice === null || bccomp((string) $newPrice, (string) $latestPrice->amount, 2) !== 0) {
-            return $this->recordPricePoint($property, $newPrice, $userId, $source);
+            return $this->record($property, $newPrice, $userId, $source, $evidenceId);
         }
 
         return null;
@@ -56,7 +69,7 @@ class PriceHistoryService
     {
         return ListingPricePoint::query()
             ->where('property_id', $property->id)
-            ->orderByDesc('recorded_at')
+            ->orderByDesc('observed_at')
             ->first();
     }
 
@@ -64,36 +77,55 @@ class PriceHistoryService
     {
         return ListingPricePoint::query()
             ->where('property_id', $property->id)
-            ->orderBy('recorded_at')
+            ->orderBy('observed_at')
             ->get();
     }
 
-    private function createTimelineEventForPrice(
+    private function shouldSkipDuplicate(
         Property $property,
         string|float $amount,
-        ?int $userId = null,
-    ): void {
-        $latestPrice = ListingPricePoint::query()
-            ->where('property_id', $property->id)
-            ->where('amount', '!=', $amount)
-            ->orderByDesc('recorded_at')
-            ->first();
+        ?string $source,
+    ): bool {
+        if ($source === null) {
+            return false;
+        }
 
-        if ($latestPrice === null) {
+        $existing = ListingPricePoint::query()
+            ->where('property_id', $property->id)
+            ->where('amount', $amount)
+            ->where('source', $source)
+            ->whereDate('observed_at', now()->toDateString())
+            ->exists();
+
+        return $existing;
+    }
+
+    private function createTimelineEvent(
+        Property $property,
+        ListingPricePoint $pricePoint,
+        ?string $previousAmount,
+        int $userId,
+        ?int $evidenceId,
+    ): void {
+        if ($previousAmount === null) {
             $eventType = TimelineEventType::PropertyListed;
-        } elseif (bccomp((string) $amount, (string) $latestPrice->amount, 2) < 0) {
+        } elseif (bccomp((string) $pricePoint->amount, (string) $previousAmount, 2) < 0) {
             $eventType = TimelineEventType::PriceReduced;
         } else {
             $eventType = TimelineEventType::PriceIncreased;
         }
 
         $payload = [
-            'amount' => $amount,
-            'currency' => 'ZAR',
+            'listing_price' => $pricePoint->amount,
+            'price_point_id' => $pricePoint->id,
         ];
 
-        if ($latestPrice !== null) {
-            $payload['previous_amount'] = $latestPrice->amount;
+        if ($previousAmount !== null) {
+            $payload['previous_listing_price'] = $previousAmount;
+        }
+
+        if ($evidenceId !== null) {
+            $payload['evidence_id'] = $evidenceId;
         }
 
         $this->timelineService->append(

@@ -129,7 +129,7 @@ export function PropertyDetailPage() {
                       )}
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      {new Date(point.recorded_at).toLocaleDateString(undefined, {
+                      {new Date(point.observed_at).toLocaleDateString(undefined, {
                         year: 'numeric',
                         month: 'long',
                         day: 'numeric',

@@ -9,7 +9,7 @@ use App\Models\Property;
 use App\Services\Ai\AiDecisionPipeline;
 use App\Services\Knowledge\EvidenceService;
 use App\Services\Knowledge\TimelineService;
-use App\Services\PriceHistoryService;
+use App\Services\ListingPriceHistoryService;
 
 class PropertyListingHandler implements IngestionHandlerInterface
 {
@@ -17,7 +17,7 @@ class PropertyListingHandler implements IngestionHandlerInterface
         private EvidenceService $evidenceService,
         private TimelineService $timelineService,
         private AiDecisionPipeline $aiPipeline,
-        private PriceHistoryService $priceHistoryService,
+        private ListingPriceHistoryService $priceHistoryService,
     ) {}
 
     public function supports(string $type): bool
@@ -48,6 +48,15 @@ class PropertyListingHandler implements IngestionHandlerInterface
             'metadata' => $payload['metadata'] ?? null,
         ]);
 
+        $evidence = $this->evidenceService->create($userId, [
+            'source' => $payload['source'] ?? 'Property listing',
+            'source_type' => SourceType::Listing,
+            'url' => $payload['url'] ?? null,
+            'entity_type' => 'property',
+            'entity_id' => $property->id,
+            'confidence' => 0.7,
+        ]);
+
         if (empty($property->listing_price) && ! empty($payload['description'])) {
             $extracted = $this->aiPipeline->run('extract_listing_price', [
                 'raw_text' => $payload['description'],
@@ -59,22 +68,14 @@ class PropertyListingHandler implements IngestionHandlerInterface
         }
 
         if ($property->listing_price !== null) {
-            $this->priceHistoryService->recordPricePoint(
+            $this->priceHistoryService->record(
                 property: $property,
                 amount: $property->listing_price,
                 userId: $userId,
                 source: 'ingestion',
+                evidenceId: $evidence->id,
             );
         }
-
-        $evidence = $this->evidenceService->create($userId, [
-            'source' => $payload['source'] ?? 'Property listing',
-            'source_type' => SourceType::Listing,
-            'url' => $payload['url'] ?? null,
-            'entity_type' => 'property',
-            'entity_id' => $property->id,
-            'confidence' => 0.7,
-        ]);
 
         return [
             'type' => 'property_listing',

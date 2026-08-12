@@ -276,25 +276,36 @@ class CenturionSeeder extends Seeder
 
         if (in_array($property->address, ['Unit 12, Die Hoewes Park Estate', 'Unit 301, Central Park Towers'])) {
             $pricePoints = [
-                ['amount' => $currentPrice * 1.10, 'months_ago' => 6],
-                ['amount' => $currentPrice * 1.05, 'months_ago' => 3],
-                ['amount' => $currentPrice, 'months_ago' => 0],
+                ['amount' => $currentPrice * 1.10, 'months_ago' => 6, 'previous' => null],
+                ['amount' => $currentPrice * 1.05, 'months_ago' => 3, 'previous' => $currentPrice * 1.10],
+                ['amount' => $currentPrice, 'months_ago' => 0, 'previous' => $currentPrice * 1.05],
             ];
         } else {
             $pricePoints = [
-                ['amount' => $currentPrice, 'months_ago' => 0],
+                ['amount' => $currentPrice, 'months_ago' => 0, 'previous' => null],
             ];
         }
 
         foreach ($pricePoints as $point) {
-            ListingPricePoint::query()->create([
-                'property_id' => $property->id,
-                'amount' => $point['amount'],
-                'currency' => 'ZAR',
-                'recorded_at' => now()->subMonths($point['months_ago']),
-                'source' => 'seed',
-                'created_by' => $user->id,
-            ]);
+            $observedAt = now()->subMonths($point['months_ago']);
+
+            $existing = ListingPricePoint::query()
+                ->where('property_id', $property->id)
+                ->where('amount', $point['amount'])
+                ->whereDate('observed_at', $observedAt->toDateString())
+                ->exists();
+
+            if (! $existing) {
+                ListingPricePoint::query()->create([
+                    'property_id' => $property->id,
+                    'user_id' => $user->id,
+                    'amount' => $point['amount'],
+                    'currency' => 'ZAR',
+                    'observed_at' => $observedAt,
+                    'source' => 'seed',
+                    'previous_amount' => $point['previous'],
+                ]);
+            }
         }
     }
 

@@ -269,9 +269,11 @@ export interface ListingPricePoint {
   property_id: number
   amount: number | string
   currency: string
-  recorded_at: string
+  observed_at: string
+  previous_amount: number | string | null
   source: string | null
-  created_by: number | null
+  evidence_id: number | null
+  user_id: number | null
   created_at: string
 }
 
