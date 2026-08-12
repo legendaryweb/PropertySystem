@@ -6,7 +6,7 @@ Monorepo for Buckley's Dynasty Investments property tooling.
 |--------|---------|
 | **PIP** | Property Intelligence Platform (knowledge-first deal system) |
 | **TAX** | Tax tooling (placeholder) |
-| **DS** | Data services (placeholder) |
+| **DS** | Decision / Presentation (placeholder) |
 | **PMD** | Property management data (placeholder) |
 
 ## PIP
