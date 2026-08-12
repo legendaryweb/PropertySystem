@@ -60,7 +60,9 @@ services:
     ports:
       - "6380:6379"
 
+  # Optional: docker compose --profile full up -d
   opensearch:
+    profiles: [full]
     image: opensearchproject/opensearch:2
     environment:
       discovery.type: single-node
@@ -71,6 +73,7 @@ services:
     volumes:
       - opensearch_data:/usr/share/opensearch/data
 
+  # Optional: docker compose --profile ollama up -d
   ollama:
     profiles: [ollama]
     image: ollama/ollama:latest
@@ -79,7 +82,9 @@ services:
     volumes:
       - ollama_data:/root/.ollama
 
+  # Optional workers: docker compose --profile workers up -d
   queue:
+    profiles: [workers, full]
     build:
       context: ./docker/php
       dockerfile: Dockerfile
@@ -109,6 +114,7 @@ services:
         condition: service_started
 
   scheduler:
+    profiles: [workers, full]
     build:
       context: ./docker/php
       dockerfile: Dockerfile

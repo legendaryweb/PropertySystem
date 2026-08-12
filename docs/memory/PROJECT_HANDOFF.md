@@ -118,10 +118,28 @@ When continuing this project:
 
 ### Suggested next steps (priority)
 
-1. Merge `cursor/contabo-vite-ui-aliases-6cf2` → `main`.  
-2. Delete stale `cursor/*` branches after confirm.  
-3. Architecture discovery write-up still valuable: current PIP entities, APIs, gaps, Hermes/PMD/TAX boundaries → `docs/` deliverables A–J from master plan §17.  
-4. Then shared contracts / entity ownership before real PMD or TAX backends.
+1. ~~Merge vite aliases / delete stale `cursor/*`~~ — done (Track A, 2026-08-12).  
+2. **Engineering Track B:** architecture deliverables A–J, Hermes integration code, PIP gaps, then PMD.  
+3. Add a GitHub **deploy key** on Contabo so the server can `git pull` without workstation rsync (`scripts/sync-to-contabo.sh` is the interim path).  
+4. Point a domain + HTTPS (Certbot) at Contabo when ready.
+
+---
+
+## 5b. Track A DevOps handoff (2026-08-12)
+
+**Live PIP is up** at `http://169.58.168.18/` (nginx; Apache disabled). Smoke: `/up` 200, login 200.
+
+| Item | Detail |
+|------|--------|
+| Deploy path | `/opt/propertysystem` (now a git working tree) |
+| Sync from workstation | `scripts/sync-to-contabo.sh` then `ssh root@HOST 'bash /opt/propertysystem/scripts/deploy.sh'` |
+| Env contract | `PIP/.env.example` + `PIP/docs/env.md` — same keys live/local |
+| Backups | `/usr/local/sbin/backup-postgres.sh` nightly 02:15 → `/var/backups/postgres` |
+| Cluster DBs | `pip`, `pmd`, `tax` (empty pmd/tax roles ready) |
+| Local lean | `cd PIP && docker-compose up -d postgres redis app nginx frontend` |
+| Gotcha | `.env` must be `pip:www-data` mode `640`; `storage/` group-writable by `www-data` |
+
+Engineering may assume Contabo nginx + lean local stack work. Do not invent deploy scripts; request new `.env` keys via Ops if needed.
 
 ---
 

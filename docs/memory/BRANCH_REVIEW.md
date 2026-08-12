@@ -4,13 +4,14 @@ Reviewed against `origin/main` on 2026-08-12.
 
 ## Verdict
 
-Almost all Cursor feature branches are **already landed on `main`** under differently named merge commits (`PIP P1`, `N1`–`N3`, `P2`, Cloud Agent env, Contabo docs). Remaining remote branches are mostly **stale parallel tips**.
+As of **2026-08-12 Track A**: all prior `cursor/*` feature branches were either merged to `main` or deleted as stale. Working tree should track `origin/main` only (short-lived feature branches thereafter).
 
-**Only clearly unmerged unique work:** `cursor/contabo-vite-ui-aliases-6cf2` (1 ahead / 0 behind).
+**Historical note:** Only unique tip before cleanup was `cursor/contabo-vite-ui-aliases-6cf2` (merged as `9932885`).
 
 ---
 
 ## What is already on `origin/main`
+
 
 | Main commit | Theme | Originating branch (approx.) |
 |-------------|--------|------------------------------|

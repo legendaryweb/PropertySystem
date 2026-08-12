@@ -23,13 +23,22 @@ chmod +x testing/*.sh
 ./testing/smoke-test.sh     # verify API + frontend
 ```
 
-Or manually:
+Or manually (lean stack — no OpenSearch / queue / Ollama by default):
 
 ```bash
 cp .env.example backend/.env
 docker-compose up -d postgres redis app nginx frontend
+docker-compose exec app php artisan key:generate
 docker-compose exec app php artisan migrate --seed
 ```
+
+Optional profiles:
+
+- `docker-compose --profile full up -d` — adds OpenSearch + queue + scheduler
+- `docker-compose --profile ollama up -d` — local Ollama
+- `docker-compose --profile workers up -d` — queue + scheduler only
+
+Env keys (same for live vs local): see [docs/env.md](docs/env.md).
 
 - API: http://localhost:8081/api/v1
 - Frontend: http://localhost:5174
@@ -37,15 +46,14 @@ docker-compose exec app php artisan migrate --seed
 
 Run `./testing/smoke-test.sh` after startup to verify everything works.
 
-## Running without Ollama
+## Running without Ollama / OpenSearch
 
-The stack now runs without requiring Ollama:
+- **Default lean compose:** postgres, redis, app, nginx, frontend
+- **OpenSearch:** optional (`--profile full`); search falls back to SQL when OpenSearch is unreachable
+- **Ollama:** optional (`--profile ollama`); default `AI_PROVIDER=null`
+- Deal scoring uses pure PHP math; Hermes is co-resident on Contabo for external AI/orchestration
 
-- **Ollama is optional:** Use `docker-compose --profile ollama up` if you want local AI
-- **Default config:** `AI_PROVIDER=null` (no external AI dependency for core deal scoring)
-- **Why:** Deal scoring uses pure PHP math (DealEngineService, InvestmentEngine, RiskEngine). Hermes/OpenRouter can be used externally when AI is needed; local Ollama is available via profile but not required for the core pipeline
-
-The default `docker-compose up -d` command starts: app, nginx, postgres, redis, opensearch, queue, scheduler, and frontend — without Ollama.
+The default `docker-compose up -d` command starts the lean stack only.
 
 ## Local smoke without bind mounts
 
