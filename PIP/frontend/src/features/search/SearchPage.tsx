@@ -36,6 +36,7 @@ export function SearchPage() {
   function resultLink(entityType: EntityType, entityId: number): string {
     if (entityType === 'document') return `/documents/${entityId}`
     if (entityType === 'deal') return `/deals/${entityId}`
+    if (entityType === 'property') return `/properties/${entityId}`
     return `/knowledge/${entityType}/${entityId}`
   }
 

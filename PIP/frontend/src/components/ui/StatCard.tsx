@@ -19,7 +19,7 @@ const accentStyles = {
 
 export function StatCard({ label, value, subtitle, icon, accent = 'slate' }: StatCardProps) {
   return (
-    <div className={`rounded-xl border p-5 ${accentStyles[accent]}`}>
+    <div className={`rounded-xl border p-5 transition-all hover:scale-[1.02] hover:shadow-lg ${accentStyles[accent]}`}>
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{label}</p>
