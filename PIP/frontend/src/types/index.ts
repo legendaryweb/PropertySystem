@@ -386,6 +386,13 @@ export function formatScore(value: number | string | null | undefined): string {
   return n.toFixed(1)
 }
 
+export function formatCoord(value: number | string | null | undefined, digits = 6): string {
+  if (value == null || value === '') return '—'
+  const n = typeof value === 'number' ? value : Number(value)
+  if (Number.isNaN(n)) return '—'
+  return n.toFixed(digits)
+}
+
 export function entityLabel(type: EntityType): string {
   const labels: Record<EntityType, string> = {
     property: 'Property',

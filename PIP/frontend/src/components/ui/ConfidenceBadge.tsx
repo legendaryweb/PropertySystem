@@ -20,7 +20,8 @@ const levelLabels: Record<ConfidenceLevel, string> = {
 }
 
 export function ConfidenceBadge({ value, showValue = true, className = '' }: ConfidenceBadgeProps) {
-  const level = confidenceLevel(value)
+  const numValue = Number(value)
+  const level = confidenceLevel(numValue)
 
   return (
     <span
@@ -28,8 +29,8 @@ export function ConfidenceBadge({ value, showValue = true, className = '' }: Con
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {levelLabels[level]}
-      {showValue && (
-        <span className="opacity-70">({(value * 100).toFixed(0)}%)</span>
+      {showValue && !Number.isNaN(numValue) && (
+        <span className="opacity-70">({(numValue * 100).toFixed(0)}%)</span>
       )}
     </span>
   )
