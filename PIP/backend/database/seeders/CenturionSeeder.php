@@ -6,6 +6,7 @@ use App\Domain\Knowledge\SourceType;
 use App\Domain\Knowledge\VerificationStatus;
 use App\Models\Complex;
 use App\Models\Evidence;
+use App\Models\ListingPricePoint;
 use App\Models\Municipality;
 use App\Models\Property;
 use App\Models\Suburb;
@@ -117,6 +118,7 @@ class CenturionSeeder extends Seeder
 
                 $this->command->info("      Property: {$property->address}");
 
+                $this->createPriceHistory($property, $user, $propertyData);
                 $this->createKnowledgeFacts($property, $user, $propertyData);
 
                 $deal = $this->dealEngineService->runPipelineForProperty($property, $user->id);
@@ -265,6 +267,35 @@ class CenturionSeeder extends Seeder
             ],
             default => [],
         };
+    }
+
+    private function createPriceHistory(Property $property, User $user, array $propertyData): void
+    {
+        $currentPrice = $propertyData['listing_price'];
+        $pricePoints = [];
+
+        if (in_array($property->address, ['Unit 12, Die Hoewes Park Estate', 'Unit 301, Central Park Towers'])) {
+            $pricePoints = [
+                ['amount' => $currentPrice * 1.10, 'months_ago' => 6],
+                ['amount' => $currentPrice * 1.05, 'months_ago' => 3],
+                ['amount' => $currentPrice, 'months_ago' => 0],
+            ];
+        } else {
+            $pricePoints = [
+                ['amount' => $currentPrice, 'months_ago' => 0],
+            ];
+        }
+
+        foreach ($pricePoints as $point) {
+            ListingPricePoint::query()->create([
+                'property_id' => $property->id,
+                'amount' => $point['amount'],
+                'currency' => 'ZAR',
+                'recorded_at' => now()->subMonths($point['months_ago']),
+                'source' => 'seed',
+                'created_by' => $user->id,
+            ]);
+        }
     }
 
     private function createKnowledgeFacts(Property $property, User $user, array $propertyData): void

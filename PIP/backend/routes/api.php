@@ -51,6 +51,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::apiResource('properties', PropertyController::class);
+    Route::get('properties/{property}/price-history', [PropertyController::class, 'priceHistory']);
     Route::apiResource('complexes', ComplexController::class);
     Route::apiResource('suburbs', SuburbController::class);
     Route::apiResource('municipalities', MunicipalityController::class);

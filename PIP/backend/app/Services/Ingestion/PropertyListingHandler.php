@@ -9,6 +9,7 @@ use App\Models\Property;
 use App\Services\Ai\AiDecisionPipeline;
 use App\Services\Knowledge\EvidenceService;
 use App\Services\Knowledge\TimelineService;
+use App\Services\PriceHistoryService;
 
 class PropertyListingHandler implements IngestionHandlerInterface
 {
@@ -16,6 +17,7 @@ class PropertyListingHandler implements IngestionHandlerInterface
         private EvidenceService $evidenceService,
         private TimelineService $timelineService,
         private AiDecisionPipeline $aiPipeline,
+        private PriceHistoryService $priceHistoryService,
     ) {}
 
     public function supports(string $type): bool
@@ -56,6 +58,15 @@ class PropertyListingHandler implements IngestionHandlerInterface
             }
         }
 
+        if ($property->listing_price !== null) {
+            $this->priceHistoryService->recordPricePoint(
+                property: $property,
+                amount: $property->listing_price,
+                userId: $userId,
+                source: 'ingestion',
+            );
+        }
+
         $evidence = $this->evidenceService->create($userId, [
             'source' => $payload['source'] ?? 'Property listing',
             'source_type' => SourceType::Listing,
@@ -64,14 +75,6 @@ class PropertyListingHandler implements IngestionHandlerInterface
             'entity_id' => $property->id,
             'confidence' => 0.7,
         ]);
-
-        $this->timelineService->append(
-            entityType: 'property',
-            entityId: $property->id,
-            eventType: TimelineEventType::PropertyListed,
-            payload: ['listing_price' => $property->listing_price, 'evidence_id' => $evidence->id],
-            createdBy: $userId,
-        );
 
         return [
             'type' => 'property_listing',

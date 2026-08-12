@@ -1,6 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { getProperty, getKnowledgeFacts, getObservations, getDeals } from '../../api/endpoints'
+import {
+  getProperty,
+  getKnowledgeFacts,
+  getObservations,
+  getDeals,
+  getPropertyPriceHistory,
+} from '../../api/endpoints'
 import { Badge } from '../../components/ui/Badge'
 import { ConfidenceBadge } from '../../components/ui/ConfidenceBadge'
 import { formatCurrency, formatScore, formatCoord } from '../../types'
@@ -33,6 +39,12 @@ export function PropertyDetailPage() {
       const allDeals = await getDeals()
       return allDeals.filter(deal => deal.property_id === propertyId)
     },
+    enabled: !Number.isNaN(propertyId),
+  })
+
+  const { data: priceHistory } = useQuery({
+    queryKey: ['price-history', propertyId],
+    queryFn: () => getPropertyPriceHistory(propertyId),
     enabled: !Number.isNaN(propertyId),
   })
 
@@ -88,6 +100,60 @@ export function PropertyDetailPage() {
         <section className="rounded-xl border border-slate-800 bg-slate-900 p-6">
           <h2 className="mb-3 text-lg font-semibold text-white">Description</h2>
           <p className="text-sm leading-relaxed text-slate-300">{property.description}</p>
+        </section>
+      )}
+
+      {priceHistory && priceHistory.length > 1 && (
+        <section className="rounded-xl border border-slate-800 bg-slate-900 p-6">
+          <h2 className="mb-4 text-lg font-semibold text-white">Price History</h2>
+          <div className="space-y-2">
+            {priceHistory.map((point, index) => {
+              const isLatest = index === priceHistory.length - 1
+              const priceChange =
+                index > 0
+                  ? Number(point.amount) - Number(priceHistory[index - 1].amount)
+                  : null
+
+              return (
+                <div
+                  key={point.id}
+                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-850 p-4"
+                >
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="text-lg font-semibold text-white">
+                        {formatCurrency(point.amount)}
+                      </p>
+                      {isLatest && (
+                        <Badge variant="success">Current</Badge>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {new Date(point.recorded_at).toLocaleDateString(undefined, {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                      })}
+                    </p>
+                  </div>
+                  {priceChange !== null && (
+                    <div
+                      className={`text-sm font-medium ${
+                        priceChange > 0
+                          ? 'text-red-400'
+                          : priceChange < 0
+                            ? 'text-green-400'
+                            : 'text-slate-400'
+                      }`}
+                    >
+                      {priceChange > 0 ? '+' : ''}
+                      {formatCurrency(priceChange)}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
         </section>
       )}
 

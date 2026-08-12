@@ -16,6 +16,7 @@ import type {
   IngestType,
   Inspection,
   KnowledgeFact,
+  ListingPricePoint,
   LoginResponse,
   ManagingAgent,
   Municipality,
@@ -210,6 +211,13 @@ export async function getProperties(): Promise<Property[]> {
 
 export async function getProperty(id: number): Promise<Property> {
   const { data } = await apiClient.get<ApiItemResponse<Property>>(`/properties/${id}`)
+  return data.data
+}
+
+export async function getPropertyPriceHistory(id: number): Promise<ListingPricePoint[]> {
+  const { data } = await apiClient.get<ApiListResponse<ListingPricePoint>>(
+    `/properties/${id}/price-history`,
+  )
   return data.data
 }
 
