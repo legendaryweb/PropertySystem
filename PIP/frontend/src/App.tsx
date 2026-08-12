@@ -37,7 +37,17 @@ export default function App() {
     <Routes>
       <Route
         path="/login"
-        element={isLoading ? null : isAuthenticated ? <Navigate to="/" replace /> : <LoginForm />}
+        element={
+          isLoading ? (
+            <div className="flex min-h-screen items-center justify-center bg-slate-950">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-blue-500" />
+            </div>
+          ) : isAuthenticated ? (
+            <Navigate to="/" replace />
+          ) : (
+            <LoginForm />
+          )
+        }
       />
       <Route
         element={

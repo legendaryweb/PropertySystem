@@ -361,23 +361,29 @@ export function confidenceLevel(value: number): ConfidenceLevel {
   return 'low'
 }
 
-export function formatCurrency(value: number | null | undefined): string {
-  if (value == null) return '—'
+export function formatCurrency(value: number | string | null | undefined): string {
+  if (value == null || value === '') return '—'
+  const n = typeof value === 'number' ? value : Number(value)
+  if (Number.isNaN(n)) return '—'
   return new Intl.NumberFormat('en-ZA', {
     style: 'currency',
     currency: 'ZAR',
     maximumFractionDigits: 0,
-  }).format(value)
+  }).format(n)
 }
 
-export function formatPercent(value: number | null | undefined): string {
-  if (value == null) return '—'
-  return `${(value * 100).toFixed(1)}%`
+export function formatPercent(value: number | string | null | undefined): string {
+  if (value == null || value === '') return '—'
+  const n = typeof value === 'number' ? value : Number(value)
+  if (Number.isNaN(n)) return '—'
+  return `${(n * 100).toFixed(1)}%`
 }
 
-export function formatScore(value: number | null | undefined): string {
-  if (value == null) return '—'
-  return value.toFixed(1)
+export function formatScore(value: number | string | null | undefined): string {
+  if (value == null || value === '') return '—'
+  const n = typeof value === 'number' ? value : Number(value)
+  if (Number.isNaN(n)) return '—'
+  return n.toFixed(1)
 }
 
 export function entityLabel(type: EntityType): string {
