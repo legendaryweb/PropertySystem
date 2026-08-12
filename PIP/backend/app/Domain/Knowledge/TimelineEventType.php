@@ -6,6 +6,7 @@ enum TimelineEventType: string
 {
     case PropertyListed = 'property_listed';
     case PriceReduced = 'price_reduced';
+    case PriceIncreased = 'price_increased';
     case OfferSubmitted = 'offer_submitted';
     case Sold = 'sold';
     case LevyIncreased = 'levy_increased';

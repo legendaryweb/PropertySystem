@@ -49,6 +49,7 @@ export type DocumentType =
 export type TimelineEventType =
   | 'property_listed'
   | 'price_reduced'
+  | 'price_increased'
   | 'offer_submitted'
   | 'sold'
   | 'levy_increased'
@@ -260,6 +261,19 @@ export interface TimelineEvent {
   payload: Record<string, unknown>
   occurred_at: string
   created_by: number | null
+  created_at: string
+}
+
+export interface ListingPricePoint {
+  id: number
+  property_id: number
+  amount: number | string
+  currency: string
+  observed_at: string
+  previous_amount: number | string | null
+  source: string | null
+  evidence_id: number | null
+  user_id: number | null
   created_at: string
 }
 

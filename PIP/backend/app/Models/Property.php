@@ -70,4 +70,9 @@ class Property extends Model
     {
         return $this->hasMany(Deal::class);
     }
+
+    public function priceHistory(): HasMany
+    {
+        return $this->hasMany(ListingPricePoint::class);
+    }
 }
