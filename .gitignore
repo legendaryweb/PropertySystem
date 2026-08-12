@@ -1,0 +1,34 @@
+# Dependencies & build
+**/node_modules/
+**/vendor/
+**/dist/
+**/build/
+
+# Environment & secrets
+.env
+**/.env
+!**/.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Logs & caches
+*.log
+**/storage/logs/*
+!**/storage/logs/.gitkeep
+**/storage/framework/cache/*
+!**/storage/framework/cache/.gitkeep
+**/storage/framework/sessions/*
+!**/storage/framework/sessions/.gitkeep
+**/storage/framework/views/*
+!**/storage/framework/views/.gitkeep
+**/bootstrap/cache/*.php
+!**/bootstrap/cache/.gitignore
+
+# Testing artifacts
+**/testing/reports/*.log
+**/.phpunit.result.cache

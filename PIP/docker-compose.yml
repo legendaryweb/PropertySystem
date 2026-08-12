@@ -1,0 +1,152 @@
+services:
+  app:
+    build:
+      context: ./docker/php
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend:/var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      APP_ENV: local
+      APP_KEY: base64:Tk+BaP8O7Aoh1r7hpfYG7m/DgDVHOZFgREBHbWrPezs=
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: pip
+      DB_USERNAME: pip
+      DB_PASSWORD: pip
+      REDIS_HOST: redis
+      OPENSEARCH_HOST: opensearch
+      OPENSEARCH_PORT: 9200
+      OLLAMA_HOST: ollama
+      OLLAMA_PORT: 11434
+      SANCTUM_STATEFUL_DOMAINS: localhost:5174,localhost:8081,127.0.0.1:5174
+      SESSION_DOMAIN: localhost
+      FRONTEND_URL: http://localhost:5174
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8081:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+
+  postgres:
+    image: postgis/postgis:16-3.4
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: pip
+      POSTGRES_USER: pip
+      POSTGRES_PASSWORD: pip
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pip -d pip"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+
+  opensearch:
+    image: opensearchproject/opensearch:2
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "9201:9200"
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  queue:
+    build:
+      context: ./docker/php
+      dockerfile: Dockerfile
+    command: php artisan queue:work --sleep=3 --tries=3
+    volumes:
+      - ./backend:/var/www/html
+    environment:
+      APP_ENV: local
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: pip
+      DB_USERNAME: pip
+      DB_PASSWORD: pip
+      REDIS_HOST: redis
+      OPENSEARCH_HOST: opensearch
+      OPENSEARCH_PORT: 9200
+      OLLAMA_HOST: ollama
+      OLLAMA_PORT: 11434
+    depends_on:
+      app:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  scheduler:
+    build:
+      context: ./docker/php
+      dockerfile: Dockerfile
+    command: php artisan schedule:work
+    volumes:
+      - ./backend:/var/www/html
+    environment:
+      APP_ENV: local
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: pip
+      DB_USERNAME: pip
+      DB_PASSWORD: pip
+      REDIS_HOST: redis
+      OPENSEARCH_HOST: opensearch
+      OPENSEARCH_PORT: 9200
+      OLLAMA_HOST: ollama
+      OLLAMA_PORT: 11434
+    depends_on:
+      app:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5174:5173"
+    volumes:
+      - ./frontend:/app
+    depends_on:
+      - nginx
+    environment:
+      VITE_PROXY_TARGET: http://nginx:80
+
+volumes:
+  postgres_data:
+  opensearch_data:
+  ollama_data:
