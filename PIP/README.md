@@ -66,7 +66,7 @@ Services:
 
 All code is copied into images during build; storage and cache use named volumes. Rebuild images when code changes.
 
-**Note:** Production (Contabo VPS, Hermes+PIP co-resident) runs bare-metal Ubuntu: PHP/Postgres/Redis/nginx only via apt/systemd, no Docker. OpenSearch and Ollama are local dev/smoke only.
+**Note:** Production (Contabo VPS, Hermes+PIP co-resident) runs bare-metal Ubuntu: PHP/Postgres/Redis/nginx only via apt/systemd, no Docker. OpenSearch and Ollama are local dev/smoke only. See [docs/contabo-deploy.md](docs/contabo-deploy.md) for deployment configuration including critical SPA cache headers.
 
 ## Architecture
 
