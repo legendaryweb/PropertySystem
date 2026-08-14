@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Property extends Model
 {
@@ -18,6 +19,14 @@ class Property extends Model
         'suburb_id',
         'estate_agent_id',
         'address',
+        'erf_number',
+        'scheme_name',
+        'scheme_number',
+        'unit_number',
+        'title_deed_number',
+        'external_source',
+        'external_id',
+        'property_uid',
         'latitude',
         'longitude',
         'bedrooms',
@@ -39,6 +48,19 @@ class Property extends Model
             'longitude' => 'decimal:7',
             'metadata' => 'array',
         ];
+    }
+
+    /**
+     * Provisional uid, minted locally until the registry exists (deliverable E §3.6).
+     * Phase 3.1 reconciles these against registry-issued uids.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $property): void {
+            if ($property->property_uid === null) {
+                $property->property_uid = (string) Str::uuid7();
+            }
+        });
     }
 
     public function user(): BelongsTo
