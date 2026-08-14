@@ -269,7 +269,7 @@ export function PropertyDetailPage() {
                         : String(fact.fact_value)}
                     </p>
                   </div>
-                  <ConfidenceBadge value={fact.confidence} />
+                  <ConfidenceBadge value={fact.confidence} level={fact.presentation_level} />
                 </div>
                 <div className="mt-2 flex gap-3 text-xs text-slate-500">
                   <Badge variant="fact">{fact.verification_status}</Badge>

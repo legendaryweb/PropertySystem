@@ -8,6 +8,7 @@ use App\Http\Requests\BodyCorporate\UpdateBodyCorporateRequest;
 use App\Http\Resources\BodyCorporateResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\BodyCorporate;
+use App\Services\EntitySearchService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -42,10 +43,11 @@ class BodyCorporateController extends Controller
         return new BodyCorporateResource($bodyCorporate->fresh());
     }
 
-    public function destroy(Request $request, BodyCorporate $bodyCorporate): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, BodyCorporate $bodyCorporate, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
         abort_if($bodyCorporate->user_id !== $request->user()->id, 403);
         $bodyCorporate->delete();
+        $searchService->delete('body_corporate', $bodyCorporate->id);
 
         return response()->json(['message' => 'Deleted']);
     }

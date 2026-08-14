@@ -21,6 +21,7 @@ class KnowledgeFact extends Model
         'fact_value',
         'confidence',
         'verification_status',
+        'presentation_level',
         'source_count',
         'evidence_count',
         'last_verified_at',

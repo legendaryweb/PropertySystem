@@ -8,6 +8,7 @@ use App\Http\Requests\Municipality\UpdateMunicipalityRequest;
 use App\Http\Resources\MunicipalityResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\Municipality;
+use App\Services\EntitySearchService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -42,10 +43,11 @@ class MunicipalityController extends Controller
         return new MunicipalityResource($municipality->fresh());
     }
 
-    public function destroy(Request $request, Municipality $municipality): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, Municipality $municipality, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
         abort_if($municipality->user_id !== $request->user()->id, 403);
         $municipality->delete();
+        $searchService->delete('municipality', $municipality->id);
 
         return response()->json(['message' => 'Deleted']);
     }

@@ -8,6 +8,7 @@ use App\Http\Requests\Complex\UpdateComplexRequest;
 use App\Http\Resources\ComplexResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\Complex;
+use App\Services\EntitySearchService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -44,10 +45,11 @@ class ComplexController extends Controller
         return new ComplexResource($complex->fresh(['suburb', 'developer', 'managingAgent', 'bodyCorporate']));
     }
 
-    public function destroy(Request $request, Complex $complex): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, Complex $complex, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
         abort_if($complex->user_id !== $request->user()->id, 403);
         $complex->delete();
+        $searchService->delete('complex', $complex->id);
 
         return response()->json(['message' => 'Deleted']);
     }

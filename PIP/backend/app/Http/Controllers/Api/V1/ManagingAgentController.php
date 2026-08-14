@@ -8,6 +8,7 @@ use App\Http\Requests\ManagingAgent\UpdateManagingAgentRequest;
 use App\Http\Resources\ManagingAgentResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\ManagingAgent;
+use App\Services\EntitySearchService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -42,10 +43,11 @@ class ManagingAgentController extends Controller
         return new ManagingAgentResource($managingAgent->fresh());
     }
 
-    public function destroy(Request $request, ManagingAgent $managingAgent): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, ManagingAgent $managingAgent, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
         abort_if($managingAgent->user_id !== $request->user()->id, 403);
         $managingAgent->delete();
+        $searchService->delete('managing_agent', $managingAgent->id);
 
         return response()->json(['message' => 'Deleted']);
     }

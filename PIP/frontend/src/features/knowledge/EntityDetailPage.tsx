@@ -155,7 +155,7 @@ function FactsTab({ facts }: { facts: KnowledgeFact[] }) {
                   : String(fact.fact_value)}
               </p>
             </div>
-            <ConfidenceBadge value={fact.confidence} />
+            <ConfidenceBadge value={fact.confidence} level={fact.presentation_level} />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <Badge variant="fact">{fact.verification_status}</Badge>

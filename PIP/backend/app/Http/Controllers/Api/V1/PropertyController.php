@@ -9,6 +9,7 @@ use App\Http\Resources\ListingPricePointResource;
 use App\Http\Resources\PropertyResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\Property;
+use App\Services\EntitySearchService;
 use App\Services\ListingPriceHistoryService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -80,10 +81,11 @@ class PropertyController extends Controller
         return new PropertyResource($property->fresh(['complex', 'suburb', 'estateAgent']));
     }
 
-    public function destroy(Request $request, Property $property): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, Property $property, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
         abort_if($property->user_id !== $request->user()->id, 403);
         $property->delete();
+        $searchService->delete('property', $property->id);
 
         return response()->json(['message' => 'Deleted']);
     }

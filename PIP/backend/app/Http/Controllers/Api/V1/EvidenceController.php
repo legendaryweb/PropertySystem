@@ -8,6 +8,7 @@ use App\Http\Requests\Evidence\UpdateEvidenceRequest;
 use App\Http\Resources\EvidenceResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\Evidence;
+use App\Services\EntitySearchService;
 use App\Services\Knowledge\EvidenceService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -55,10 +56,11 @@ class EvidenceController extends Controller
         return new EvidenceResource($updated);
     }
 
-    public function destroy(Request $request, Evidence $evidence): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, Evidence $evidence, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
         abort_if($evidence->user_id !== $request->user()->id, 403);
         $evidence->delete();
+        $searchService->delete('evidence', $evidence->id);
 
         return response()->json(['message' => 'Deleted']);
     }
