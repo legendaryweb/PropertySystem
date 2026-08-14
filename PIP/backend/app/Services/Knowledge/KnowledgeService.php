@@ -37,7 +37,6 @@ class KnowledgeService
         }
 
         $evidence = Evidence::query()
-            ->where('user_id', $userId)
             ->whereIn('id', $evidenceIds)
             ->get();
 
@@ -168,14 +167,12 @@ class KnowledgeService
     }
 
     public function queryFacts(
-        int $userId,
         ?string $entityType = null,
         ?int $entityId = null,
         ?string $factKey = null,
         ?float $minConfidence = null,
     ) {
         return KnowledgeFact::query()
-            ->where('user_id', $userId)
             ->when($entityType, fn ($q) => $q->where('entity_type', $entityType))
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
             ->when($factKey, fn ($q) => $q->where('fact_key', $factKey))

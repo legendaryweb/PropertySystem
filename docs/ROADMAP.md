@@ -4,7 +4,7 @@ Companion to `docs/memory/Property-Intelligence-Ecosystem-Master-Project-Plan.pd
 This document is deliverable **J (Development Roadmap)** from master plan §17, and carries enough detail
 to hand any phase to an engineer or agent without further interpretation.
 
-Last updated: 2026-08-12
+Last updated: 2026-08-14
 Status legend: **DONE** / **IN PROGRESS** / **NOT STARTED** / **BLOCKED**
 
 ---
@@ -48,7 +48,7 @@ Status legend: **DONE** / **IN PROGRESS** / **NOT STARTED** / **BLOCKED**
 | Financial (SA bond, yield, transfer duty) | `Financial/SaFinancialCalculator.php` | Yes |
 | Risk (8 weighted categories) | `Risk/RiskEngine.php` | Yes |
 | Investment (weighted score, risk penalty) | `Investment/InvestmentEngine.php` | Yes |
-| **Confidence** | `Confidence/ConfidenceEngine.php` | **No — never called** |
+| **Confidence** | `Confidence/ConfidenceEngine.php` | Yes — Phase 2.1 |
 
 **Services** in `PIP/backend/app/Services/`: `Ai/AiDecisionPipeline`, `Ai/RuleEngine`, `Ai/PromptBuilder`,
 `Deal/DealEngineService`, `CalculationService`, `Ingestion/IngestionPipeline` (+ `ManualNoteHandler`,
@@ -542,7 +542,7 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | ~~2~~ | ~~Phase 2.4 property identity migration + ingest dedupe~~ — done 2026-08-12 | B |
 | ~~3~~ | ~~Phase 2.5 ownership entity model~~ — deferred to PMD Phase 5 (PIP has no entity scope) | B |
 | ~~4~~ | ~~Phase 2.1–2.3 quick correctness fixes (confidence, notify flag, index lifecycle)~~ — done 2026-08-14 | B |
-| 5 | Phase 2.9 admin user management + shared PIP reads | B |
+| ~~5~~ | ~~Phase 2.9 admin user management + shared PIP reads~~ — done 2026-08-14 | B |
 | 6 | Phase 2.7 test coverage; Phase 2.8 pagination + error envelope + OpenAPI | B |
 | 7 | Deploy 2.4 migration to Contabo (Track A runs `deploy.sh`) | A |
 | 8 | OPS-5 PostGIS extension on live cluster, then Phase 2.6 spatial + geocoder | A → B |

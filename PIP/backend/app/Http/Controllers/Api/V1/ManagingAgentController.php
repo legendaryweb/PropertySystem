@@ -16,7 +16,7 @@ class ManagingAgentController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        return ManagingAgentResource::collection(ManagingAgent::query()->where('user_id', $request->user()->id)->latest()->get());
+        return ManagingAgentResource::collection(ManagingAgent::query()->latest()->get());
     }
 
     public function store(StoreManagingAgentRequest $request): ManagingAgentResource
@@ -29,14 +29,11 @@ class ManagingAgentController extends Controller
 
     public function show(Request $request, ManagingAgent $managingAgent): ManagingAgentResource
     {
-        abort_if($managingAgent->user_id !== $request->user()->id, 403);
-
         return new ManagingAgentResource($managingAgent);
     }
 
     public function update(UpdateManagingAgentRequest $request, ManagingAgent $managingAgent): ManagingAgentResource
     {
-        abort_if($managingAgent->user_id !== $request->user()->id, 403);
         $managingAgent->update($request->validated());
         IndexEntityJob::dispatch('managing_agent', $managingAgent->id);
 
@@ -45,7 +42,6 @@ class ManagingAgentController extends Controller
 
     public function destroy(Request $request, ManagingAgent $managingAgent, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
-        abort_if($managingAgent->user_id !== $request->user()->id, 403);
         $managingAgent->delete();
         $searchService->delete('managing_agent', $managingAgent->id);
 

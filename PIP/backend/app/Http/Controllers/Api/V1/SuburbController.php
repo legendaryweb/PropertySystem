@@ -16,7 +16,7 @@ class SuburbController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        return SuburbResource::collection(Suburb::query()->where('user_id', $request->user()->id)->with('municipality')->latest()->get());
+        return SuburbResource::collection(Suburb::query()->with('municipality')->latest()->get());
     }
 
     public function store(StoreSuburbRequest $request): SuburbResource
@@ -29,14 +29,11 @@ class SuburbController extends Controller
 
     public function show(Request $request, Suburb $suburb): SuburbResource
     {
-        abort_if($suburb->user_id !== $request->user()->id, 403);
-
         return new SuburbResource($suburb->load('municipality'));
     }
 
     public function update(UpdateSuburbRequest $request, Suburb $suburb): SuburbResource
     {
-        abort_if($suburb->user_id !== $request->user()->id, 403);
         $suburb->update($request->validated());
         IndexEntityJob::dispatch('suburb', $suburb->id);
 
@@ -45,7 +42,6 @@ class SuburbController extends Controller
 
     public function destroy(Request $request, Suburb $suburb, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
-        abort_if($suburb->user_id !== $request->user()->id, 403);
         $suburb->delete();
         $searchService->delete('suburb', $suburb->id);
 

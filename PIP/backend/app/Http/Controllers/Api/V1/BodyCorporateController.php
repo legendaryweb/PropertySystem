@@ -16,7 +16,7 @@ class BodyCorporateController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        return BodyCorporateResource::collection(BodyCorporate::query()->where('user_id', $request->user()->id)->latest()->get());
+        return BodyCorporateResource::collection(BodyCorporate::query()->latest()->get());
     }
 
     public function store(StoreBodyCorporateRequest $request): BodyCorporateResource
@@ -29,14 +29,11 @@ class BodyCorporateController extends Controller
 
     public function show(Request $request, BodyCorporate $bodyCorporate): BodyCorporateResource
     {
-        abort_if($bodyCorporate->user_id !== $request->user()->id, 403);
-
         return new BodyCorporateResource($bodyCorporate);
     }
 
     public function update(UpdateBodyCorporateRequest $request, BodyCorporate $bodyCorporate): BodyCorporateResource
     {
-        abort_if($bodyCorporate->user_id !== $request->user()->id, 403);
         $bodyCorporate->update($request->validated());
         IndexEntityJob::dispatch('body_corporate', $bodyCorporate->id);
 
@@ -45,7 +42,6 @@ class BodyCorporateController extends Controller
 
     public function destroy(Request $request, BodyCorporate $bodyCorporate, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
-        abort_if($bodyCorporate->user_id !== $request->user()->id, 403);
         $bodyCorporate->delete();
         $searchService->delete('body_corporate', $bodyCorporate->id);
 

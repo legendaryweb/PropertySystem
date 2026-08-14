@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'PIP Admin',
                 'password' => Hash::make('password'),
+                'is_admin' => true,
             ],
         );
 

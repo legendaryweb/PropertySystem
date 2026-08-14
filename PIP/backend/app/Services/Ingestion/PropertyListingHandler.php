@@ -30,7 +30,7 @@ class PropertyListingHandler implements IngestionHandlerInterface
      */
     public function handle(array $payload, int $userId): array
     {
-        $existing = $this->findExisting($payload, $userId);
+        $existing = $this->findExisting($payload);
         $property = $existing === null
             ? $this->createProperty($payload, $userId)
             : $this->updateProperty($existing, $payload);
@@ -83,7 +83,7 @@ class PropertyListingHandler implements IngestionHandlerInterface
      *
      * @param  array<string, mixed>  $payload
      */
-    private function findExisting(array $payload, int $userId): ?Property
+    private function findExisting(array $payload): ?Property
     {
         $source = $payload['external_source'] ?? null;
         $externalId = $payload['external_id'] ?? null;
@@ -93,7 +93,6 @@ class PropertyListingHandler implements IngestionHandlerInterface
         }
 
         return Property::query()
-            ->where('user_id', $userId)
             ->where('external_source', $source)
             ->where('external_id', $externalId)
             ->first();

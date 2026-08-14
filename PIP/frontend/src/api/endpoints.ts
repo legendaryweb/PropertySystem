@@ -124,6 +124,43 @@ export async function getUser(): Promise<User> {
   return data.data
 }
 
+// Admin users
+export interface StoreAdminUserPayload {
+  name: string
+  email: string
+  password: string
+  is_admin?: boolean
+}
+
+export interface UpdateAdminUserPayload {
+  name?: string
+  email?: string
+  is_admin?: boolean
+  is_active?: boolean
+}
+
+export async function getUsers(): Promise<User[]> {
+  const { data } = await apiClient.get<ApiListResponse<User>>('/admin/users')
+  return data.data
+}
+
+export async function createUser(payload: StoreAdminUserPayload): Promise<User> {
+  await initCsrf()
+  const { data } = await apiClient.post<ApiItemResponse<User>>('/admin/users', payload)
+  return data.data
+}
+
+export async function updateUser(id: number, payload: UpdateAdminUserPayload): Promise<User> {
+  await initCsrf()
+  const { data } = await apiClient.patch<ApiItemResponse<User>>(`/admin/users/${id}`, payload)
+  return data.data
+}
+
+export async function resetUserPassword(id: number, password: string): Promise<void> {
+  await initCsrf()
+  await apiClient.post(`/admin/users/${id}/reset-password`, { password })
+}
+
 // Dashboard
 export async function getDashboardSummary(): Promise<DashboardSummary> {
   const { data } = await apiClient.get<DashboardSummary>('/dashboard/summary')

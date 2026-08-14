@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { Layout } from './components/ui/Layout'
+import { AdminUsersPage } from './features/admin/AdminUsersPage'
 import { LoginForm } from './features/auth/LoginForm'
 import { useAuth } from './features/auth/context'
 import { DashboardPage } from './features/dashboard/DashboardPage'
@@ -67,6 +68,7 @@ export default function App() {
         <Route path="knowledge/:type/:id" element={<EntityDetailPage />} />
         <Route path="ingest" element={<IngestPage />} />
         <Route path="search" element={<SearchPage />} />
+        <Route path="admin/users" element={<AdminUsersPage />} />
         <Route path="documents/:id" element={<DocumentDetailPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

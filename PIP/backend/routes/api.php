@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminUserController;
 use App\Http\Controllers\Api\V1\AiController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BodyCorporateController;
@@ -81,6 +82,13 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::get('search', [SearchController::class, 'index']);
+
+    Route::middleware('admin')->prefix('admin')->group(function () {
+        Route::get('/users', [AdminUserController::class, 'index']);
+        Route::post('/users', [AdminUserController::class, 'store']);
+        Route::patch('/users/{user}', [AdminUserController::class, 'update']);
+        Route::post('/users/{user}/reset-password', [AdminUserController::class, 'resetPassword']);
+    });
 
     Route::prefix('ai')->group(function () {
         Route::post('/complete', [AiController::class, 'complete']);

@@ -16,7 +16,7 @@ class DeveloperController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        return DeveloperResource::collection(Developer::query()->where('user_id', $request->user()->id)->latest()->get());
+        return DeveloperResource::collection(Developer::query()->latest()->get());
     }
 
     public function store(StoreDeveloperRequest $request): DeveloperResource
@@ -29,14 +29,11 @@ class DeveloperController extends Controller
 
     public function show(Request $request, Developer $developer): DeveloperResource
     {
-        abort_if($developer->user_id !== $request->user()->id, 403);
-
         return new DeveloperResource($developer);
     }
 
     public function update(UpdateDeveloperRequest $request, Developer $developer): DeveloperResource
     {
-        abort_if($developer->user_id !== $request->user()->id, 403);
         $developer->update($request->validated());
         IndexEntityJob::dispatch('developer', $developer->id);
 
@@ -45,7 +42,6 @@ class DeveloperController extends Controller
 
     public function destroy(Request $request, Developer $developer, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
-        abort_if($developer->user_id !== $request->user()->id, 403);
         $developer->delete();
         $searchService->delete('developer', $developer->id);
 

@@ -16,7 +16,7 @@ class MunicipalityController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        return MunicipalityResource::collection(Municipality::query()->where('user_id', $request->user()->id)->latest()->get());
+        return MunicipalityResource::collection(Municipality::query()->latest()->get());
     }
 
     public function store(StoreMunicipalityRequest $request): MunicipalityResource
@@ -29,14 +29,11 @@ class MunicipalityController extends Controller
 
     public function show(Request $request, Municipality $municipality): MunicipalityResource
     {
-        abort_if($municipality->user_id !== $request->user()->id, 403);
-
         return new MunicipalityResource($municipality);
     }
 
     public function update(UpdateMunicipalityRequest $request, Municipality $municipality): MunicipalityResource
     {
-        abort_if($municipality->user_id !== $request->user()->id, 403);
         $municipality->update($request->validated());
         IndexEntityJob::dispatch('municipality', $municipality->id);
 
@@ -45,7 +42,6 @@ class MunicipalityController extends Controller
 
     public function destroy(Request $request, Municipality $municipality, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
-        abort_if($municipality->user_id !== $request->user()->id, 403);
         $municipality->delete();
         $searchService->delete('municipality', $municipality->id);
 

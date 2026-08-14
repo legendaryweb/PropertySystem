@@ -17,7 +17,7 @@ class ComplexController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         return ComplexResource::collection(
-            Complex::query()->where('user_id', $request->user()->id)->with(['suburb', 'developer', 'managingAgent', 'bodyCorporate'])->latest()->get()
+            Complex::query()->with(['suburb', 'developer', 'managingAgent', 'bodyCorporate'])->latest()->get()
         );
     }
 
@@ -31,14 +31,11 @@ class ComplexController extends Controller
 
     public function show(Request $request, Complex $complex): ComplexResource
     {
-        abort_if($complex->user_id !== $request->user()->id, 403);
-
         return new ComplexResource($complex->load(['suburb', 'developer', 'managingAgent', 'bodyCorporate']));
     }
 
     public function update(UpdateComplexRequest $request, Complex $complex): ComplexResource
     {
-        abort_if($complex->user_id !== $request->user()->id, 403);
         $complex->update($request->validated());
         IndexEntityJob::dispatch('complex', $complex->id);
 
@@ -47,7 +44,6 @@ class ComplexController extends Controller
 
     public function destroy(Request $request, Complex $complex, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
-        abort_if($complex->user_id !== $request->user()->id, 403);
         $complex->delete();
         $searchService->delete('complex', $complex->id);
 

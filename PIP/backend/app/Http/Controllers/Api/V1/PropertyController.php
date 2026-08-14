@@ -22,7 +22,6 @@ class PropertyController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $items = Property::query()
-            ->where('user_id', $request->user()->id)
             ->with(['complex', 'suburb', 'estateAgent'])
             ->latest()
             ->get();
@@ -55,15 +54,11 @@ class PropertyController extends Controller
 
     public function show(Request $request, Property $property): PropertyResource
     {
-        abort_if($property->user_id !== $request->user()->id, 403);
-
         return new PropertyResource($property->load(['complex', 'suburb', 'estateAgent']));
     }
 
     public function update(UpdatePropertyRequest $request, Property $property): PropertyResource
     {
-        abort_if($property->user_id !== $request->user()->id, 403);
-
         $validated = $request->validated();
 
         if (isset($validated['listing_price'])) {
@@ -83,7 +78,6 @@ class PropertyController extends Controller
 
     public function destroy(Request $request, Property $property, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
-        abort_if($property->user_id !== $request->user()->id, 403);
         $property->delete();
         $searchService->delete('property', $property->id);
 
@@ -92,8 +86,6 @@ class PropertyController extends Controller
 
     public function priceHistory(Request $request, Property $property): AnonymousResourceCollection
     {
-        abort_if($property->user_id !== $request->user()->id, 403);
-
         $history = $this->priceHistoryService->getPriceHistory($property);
 
         return ListingPricePointResource::collection($history);

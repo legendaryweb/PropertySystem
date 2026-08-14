@@ -22,7 +22,6 @@ class EvidenceController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $items = Evidence::query()
-            ->where('user_id', $request->user()->id)
             ->when($request->query('entity_type'), fn ($q, $type) => $q->where('entity_type', $type))
             ->when($request->integer('entity_id'), fn ($q, $id) => $q->where('entity_id', $id))
             ->latest()
@@ -41,15 +40,11 @@ class EvidenceController extends Controller
 
     public function show(Request $request, Evidence $evidence): EvidenceResource
     {
-        abort_if($evidence->user_id !== $request->user()->id, 403);
-
         return new EvidenceResource($evidence->load('document'));
     }
 
     public function update(UpdateEvidenceRequest $request, Evidence $evidence): EvidenceResource
     {
-        abort_if($evidence->user_id !== $request->user()->id, 403);
-
         $updated = $this->evidenceService->update($evidence, $request->validated());
         IndexEntityJob::dispatch('evidence', $updated->id);
 
@@ -58,7 +53,6 @@ class EvidenceController extends Controller
 
     public function destroy(Request $request, Evidence $evidence, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
     {
-        abort_if($evidence->user_id !== $request->user()->id, 403);
         $evidence->delete();
         $searchService->delete('evidence', $evidence->id);
 
