@@ -72,7 +72,7 @@ class AdminUserTest extends TestCase
 
         $this->assertDatabaseHas('users', ['id' => $user->id, 'is_active' => false]);
 
-        $this->assertFalse(Auth::attempt([
+        $this->assertFalse(Auth::guard('web')->attempt([
             'email' => $user->email,
             'password' => 'correct-horse-battery',
             'is_active' => true,
@@ -90,7 +90,7 @@ class AdminUserTest extends TestCase
             'password' => 'brand-new-password',
         ])->assertOk();
 
-        $this->assertTrue(Auth::attempt([
+        $this->assertTrue(Auth::guard('web')->attempt([
             'email' => $user->email,
             'password' => 'brand-new-password',
             'is_active' => true,

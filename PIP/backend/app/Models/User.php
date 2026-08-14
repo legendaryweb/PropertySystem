@@ -28,6 +28,18 @@ class User extends Authenticatable
     ];
 
     /**
+     * The model's default values for attributes. Keeps the boolean flags
+     * non-null on freshly created instances so `UserResource` never casts
+     * `null` to `false` (matching the migration defaults).
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_admin' => false,
+        'is_active' => true,
+    ];
+
+    /**
      * The attributes that should be hidden for serialization.
      *
      * @var list<string>

@@ -40,7 +40,7 @@ class CalculationTest extends TestCase
             'maintenance_percent' => 5,
             'management_percent' => 8,
         ])
-            ->assertOk()
+            ->assertCreated()
             ->assertJsonPath('data.engine', 'financial')
             ->assertJsonPath('data.entity_type', 'property')
             ->assertJsonPath('data.entity_id', $property->id);
@@ -59,7 +59,7 @@ class CalculationTest extends TestCase
         $property = $this->makeProperty($user);
 
         $this->postJson("/api/v1/calculations/risk/{$property->id}", [])
-            ->assertOk()
+            ->assertCreated()
             ->assertJsonPath('data.engine', 'risk')
             ->assertJsonPath('data.entity_id', $property->id);
     }
@@ -77,7 +77,7 @@ class CalculationTest extends TestCase
             'monthly_cash_flow' => 2_000,
             'risk_score' => 40,
         ])
-            ->assertOk()
+            ->assertCreated()
             ->assertJsonPath('data.engine', 'investment')
             ->assertJsonPath('data.entity_id', $property->id);
     }
