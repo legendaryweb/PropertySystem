@@ -237,9 +237,9 @@ connection-string change.
 
 ---
 
-### Phase 1 — Architecture discovery deliverables (Track B) — **IN PROGRESS**
+### Phase 1 — Architecture discovery deliverables (Track B) — **DONE**
 
-**A, C, D and E written 2026-08-12** — the exit gate (C, D, E) is met pending sign-off. B, F, G, H, I, J outstanding.
+**A–J written 2026-08-12 → 2026-08-14** — the exit gate (C, D, E) is met pending sign-off, and the full deliverable set (A–J) is complete.
 
 Master plan §16/§17 demand a written discovery report before significant change. Much is now known; write it down.
 
@@ -248,15 +248,15 @@ Master plan §16/§17 demand a written discovery report before significant chang
 | ID | File | Content |
 |----|------|---------|
 | A | `A-current-pip-architecture.md` | **DONE** — table-by-table schema, model relationships, request lifecycle, engine formulas, caching layers, verified gap register |
-| B | `B-target-ecosystem.md` | §2.1 topology expanded; what each system may and may not do |
+| B | `B-target-ecosystem.md` | **DONE** — §2.1 topology expanded; what each system may and may not do |
 | C | `C-domain-ownership.md` | **DONE** — §2.2 matrix expanded with per-field detail and worked examples |
 | D | `D-integration-contracts.md` | **DONE** — endpoint shapes, auth, error envelope, idempotency, versioning, change notification |
 | E | `E-shared-data-model.md` | **DONE** — `property_uid` registry design, resolution rules, reference envelope |
-| F | `F-document-architecture.md` | Storage layout, checksum dedupe, original-preservation rule, OCR-as-derived-data |
-| G | `G-ai-architecture.md` | Rules → cache → Ollama → OpenAI → Null chain; Hermes responsibilities; what AI may never decide |
-| H | `H-security-model.md` | Personal vs business separation, service tokens, ability scopes, localhost-only surfaces |
-| I | `I-migration-strategy.md` | How PIP evolves without breaking live data; expand-migrate-contract pattern |
-| J | `J-roadmap.md` | Pointer to this file |
+| F | `F-document-architecture.md` | **DONE** — Storage layout, checksum dedupe, original-preservation rule, OCR-as-derived-data |
+| G | `G-ai-architecture.md` | **DONE** — Rules → cache → Ollama → OpenAI → Null chain; Hermes responsibilities; what AI may never decide |
+| H | `H-security-model.md` | **DONE** — Personal vs business separation, service tokens, ability scopes, localhost-only surfaces |
+| I | `I-migration-strategy.md` | **DONE** — How PIP evolves without breaking live data; expand-migrate-contract pattern |
+| J | `J-roadmap.md` | **DONE** — Pointer to this file (see `docs/architecture/README.md`) |
 
 **Acceptance:** each document reviewed against the live schema, no aspirational claims about code that does not exist.
 **Exit gate:** C, D, and E signed off — these three constrain every later phase.
