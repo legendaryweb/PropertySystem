@@ -5,7 +5,7 @@ This document is deliverable **J (Development Roadmap)** from master plan §17, 
 to hand any phase to an engineer or agent without further interpretation.
 
 Last updated: 2026-08-14
-Status legend: **DONE** / **IN PROGRESS** / **NOT STARTED** / **BLOCKED**
+Status legend: **DONE** / **IN PROGRESS** / **NOT STARTED** / **BLOCKED** — **DS** = completed by the DeepSeek agent in this development cycle (2026-08-14)
 
 ---
 
@@ -239,7 +239,7 @@ connection-string change.
 
 ### Phase 1 — Architecture discovery deliverables (Track B) — **DONE**
 
-**A–J written 2026-08-12 → 2026-08-14** — the exit gate (C, D, E) is met pending sign-off, and the full deliverable set (A–J) is complete.
+**A, C, D, E written 2026-08-12; B, F, G, H, I, J written 2026-08-14 (DS)** — the exit gate (C, D, E) is met pending sign-off, and the full deliverable set (A–J) is complete.
 
 Master plan §16/§17 demand a written discovery report before significant change. Much is now known; write it down.
 
@@ -248,15 +248,15 @@ Master plan §16/§17 demand a written discovery report before significant chang
 | ID | File | Content |
 |----|------|---------|
 | A | `A-current-pip-architecture.md` | **DONE** — table-by-table schema, model relationships, request lifecycle, engine formulas, caching layers, verified gap register |
-| B | `B-target-ecosystem.md` | **DONE** — §2.1 topology expanded; what each system may and may not do |
+| B | `B-target-ecosystem.md` | **DONE (DS)** — §2.1 topology expanded; what each system may and may not do |
 | C | `C-domain-ownership.md` | **DONE** — §2.2 matrix expanded with per-field detail and worked examples |
 | D | `D-integration-contracts.md` | **DONE** — endpoint shapes, auth, error envelope, idempotency, versioning, change notification |
 | E | `E-shared-data-model.md` | **DONE** — `property_uid` registry design, resolution rules, reference envelope |
-| F | `F-document-architecture.md` | **DONE** — Storage layout, checksum dedupe, original-preservation rule, OCR-as-derived-data |
-| G | `G-ai-architecture.md` | **DONE** — Rules → cache → Ollama → OpenAI → Null chain; Hermes responsibilities; what AI may never decide |
-| H | `H-security-model.md` | **DONE** — Personal vs business separation, service tokens, ability scopes, localhost-only surfaces |
-| I | `I-migration-strategy.md` | **DONE** — How PIP evolves without breaking live data; expand-migrate-contract pattern |
-| J | `J-roadmap.md` | **DONE** — Pointer to this file (see `docs/architecture/README.md`) |
+| F | `F-document-architecture.md` | **DONE (DS)** — Storage layout, checksum dedupe, original-preservation rule, OCR-as-derived-data |
+| G | `G-ai-architecture.md` | **DONE (DS)** — Rules → cache → Ollama → OpenAI → Null chain; Hermes responsibilities; what AI may never decide |
+| H | `H-security-model.md` | **DONE (DS)** — Personal vs business separation, service tokens, ability scopes, localhost-only surfaces |
+| I | `I-migration-strategy.md` | **DONE (DS)** — How PIP evolves without breaking live data; expand-migrate-contract pattern |
+| J | `J-roadmap.md` | **DONE (DS)** — Pointer to this file (see `docs/architecture/README.md`) |
 
 **Acceptance:** each document reviewed against the live schema, no aspirational claims about code that does not exist.
 **Exit gate:** C, D, and E signed off — these three constrain every later phase.
@@ -268,7 +268,7 @@ Master plan §16/§17 demand a written discovery report before significant chang
 
 Objective: make PIP trustworthy before other systems depend on it. No new domains.
 
-**2.1 Wire the Confidence engine (G1) — DONE 2026-08-14**
+**2.1 Wire the Confidence engine (G1) — DONE 2026-08-14 (DS)**
 - Inject `ConfidenceEngine` into `Services/Knowledge/KnowledgeService.php`
 - Compute on fact create/update from `confidence`, `verification_status`, `source_count`, `evidence_count`, `last_verified_at`
 - Expose `presentation_level` (`fact` / `likely` / `uncertain` / `speculative` / `unsupported`) through `KnowledgeFactResource`
@@ -276,12 +276,12 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 - *Acceptance:* a fact with zero evidence can never present as `fact`; unit test covers all five levels
 - **Scope note (2026-08-12):** smaller than it appears. `ConfidenceEngine::presentationLevel()` already returns `unsupported` whenever evidence count is zero, so the stated acceptance criterion is satisfied by the engine as written. The work is wiring and the badge change, not new logic
 
-**2.2 Honour `DEAL_NOTIFY_ENABLED` (G2) — DONE 2026-08-14**
+**2.2 Honour `DEAL_NOTIFY_ENABLED` (G2) — DONE 2026-08-14 (DS)**
 - Add `DEAL_NOTIFY_ENABLED` to `PIP/.env.example` (via Ops) and a `notify_enabled` key to `config/deal.php` — **neither exists today**
 - Read `config('deal.notify_enabled')` in `Services/Deal/DealEngineService.php` before both `notify()` and the `SendDealDigestJob` dispatch in `runDailyScan()`
 - *Acceptance:* feature test proves no notification dispatched when disabled
 
-**2.3 Search index lifecycle (G3, G4) — DONE 2026-08-14**
+**2.3 Search index lifecycle (G3, G4) — DONE 2026-08-14 (DS)**
 - Call `EntitySearchService::delete()` from each `destroy()` in `app/Http/Controllers/Api/V1/`
 - Dispatch `IndexEntityJob` after document creation
 - *Acceptance:* deleting a property removes it from `/search` results (test with SQL fallback and with OpenSearch profile)
@@ -313,13 +313,13 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 - Geocoder behind `App\Contracts\GeocoderInterface`, with a Null implementation so local dev needs no API key
 - *Acceptance:* "properties within 5 km of X" returns correct results locally and live; migration is reversible
 
-**2.7 Test coverage (G12, G13) — DONE 2026-08-14**
+**2.7 Test coverage (G12, G13) — DONE 2026-08-14 (DS)**
 - ✅ Backend feature tests: `AuthTest` (login/logout/inactive/unauthenticated), `IngestTest` (manual note, listing + dedupe, pdf), `DealTest` (index/show/dismiss/rescore), `SearchTest` (SQL-fallback search), `CalculationTest` (financial/risk/investment)
 - ✅ Frontend: Vitest + Testing Library added; `client.test.ts` (CSRF memoise/reset/419), `ConfidenceBadge.test.tsx`, `LoginForm.test.tsx`, `PropertiesPage.test.tsx` — 12 tests, `npm test` green
 - ✅ `PIP/testing/smoke-test.sh` extended with ingest (listing + note) and deal-dismiss round trips → 16 checks when the frontend is up
 - *Note:* `php artisan test` cannot run in the local sandbox (no `pdo_sqlite`); the new feature tests are written and `php -l` clean, but unexecuted locally until a SQLite/Postgres test database is available
 
-**2.8 API contract surface (G15, G22, G23) — DONE 2026-08-14**
+**2.8 API contract surface (G15, G22, G23) — DONE 2026-08-14 (DS)**
 - ✅ Pagination on every list endpoint (G22) via a shared `Controller::paginateOrAll()` helper; opt-in `?paginate=1`, `per_page` default 50 / max 200. Applied to properties, complexes, suburbs, municipalities, developers, managing agents, body corporates, estate agents, inspections, evidence, observations, documents, deals, knowledge facts, timelines and admin users
 - ✅ Standard error envelope (G23) — `App\Exceptions\ErrorEnvelope` registers a machine-readable `code` (`validation_failed`, `not_found`, `unauthenticated`, …) plus a generic message for 404/5xx, wired into the previously empty `withExceptions()`
 - ✅ OpenAPI 3.1 spec committed at [`docs/api/openapi.yaml`](api/openapi.yaml) — every `/api/v1` route, the envelopes, every error code, both security schemes; refs self-validate
@@ -328,7 +328,7 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 - *Acceptance:* pagination is opt-in so the SPA is untouched; making it the default (and migrating the SPA) is the follow-on expand-migrate-contract step
 - *Note:* `php artisan test` still cannot run in the local sandbox (no `pdo_sqlite`); tests are `php -l` clean
 
-**2.9 Admin profile / user management + shared PIP intelligence (new)**
+**2.9 Admin profile / user management + shared PIP intelligence — DONE 2026-08-14 (DS)**
 - `users.is_admin` (or equivalent role); seed `admin@pip.local` as admin
 - Admin-only API + SPA section: list users, create user, disable user, reset password — **no self-registration**
 - Stop treating `user_id` as tenancy for PIP list/show queries: all authorised humans see the same intelligence; keep `user_id` / `created_by` as provenance
@@ -543,10 +543,11 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | ~~1~~ | ~~Write deliverables **C**, **D**, **E**~~ — done + signed off 2026-08-12 | B |
 | ~~2~~ | ~~Phase 2.4 property identity migration + ingest dedupe~~ — done 2026-08-12 | B |
 | ~~3~~ | ~~Phase 2.5 ownership entity model~~ — deferred to PMD Phase 5 (PIP has no entity scope) | B |
-| ~~4~~ | ~~Phase 2.1–2.3 quick correctness fixes (confidence, notify flag, index lifecycle)~~ — done 2026-08-14 | B |
-| ~~5~~ | ~~Phase 2.9 admin user management + shared PIP reads~~ — done 2026-08-14 | B |
-| ~~6~~ | ~~Phase 2.7 test coverage~~ — done 2026-08-14 | B |
-| ~~6b~~ | ~~Phase 2.8 pagination + error envelope + OpenAPI~~ — done 2026-08-14 | B |
+| ~~4~~ | ~~Phase 2.1–2.3 quick correctness fixes (confidence, notify flag, index lifecycle)~~ — done 2026-08-14 (DS) | B |
+| ~~5~~ | ~~Phase 2.9 admin user management + shared PIP reads~~ — done 2026-08-14 (DS) | B |
+| ~~6~~ | ~~Phase 2.7 test coverage~~ — done 2026-08-14 (DS) | B |
+| ~~6b~~ | ~~Phase 2.8 pagination + error envelope + OpenAPI~~ — done 2026-08-14 (DS) | B |
+| ~~6c~~ | ~~Phase 1 architecture docs B, F, G, H, I~~ — done 2026-08-14 (DS) | B |
 | 7 | Deploy 2.4 migration to Contabo (Track A runs `deploy.sh`) | A |
 | 8 | OPS-5 PostGIS extension on live cluster, then Phase 2.6 spatial + geocoder | A → B |
 | 7 | OPS-1 deploy key, OPS-3 password rotation | A |
