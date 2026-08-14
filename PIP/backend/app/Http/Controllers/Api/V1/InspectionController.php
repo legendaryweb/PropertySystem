@@ -17,7 +17,7 @@ class InspectionController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         return InspectionResource::collection(
-            Inspection::query()->with('property')->latest()->get()
+            $this->paginateOrAll(Inspection::query()->with('property')->latest(), $request)
         );
     }
 

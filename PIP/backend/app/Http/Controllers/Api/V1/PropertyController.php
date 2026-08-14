@@ -21,12 +21,11 @@ class PropertyController extends Controller
     ) {}
     public function index(Request $request): AnonymousResourceCollection
     {
-        $items = Property::query()
+        $query = Property::query()
             ->with(['complex', 'suburb', 'estateAgent'])
-            ->latest()
-            ->get();
+            ->latest();
 
-        return PropertyResource::collection($items);
+        return PropertyResource::collection($this->paginateOrAll($query, $request));
     }
 
     public function store(StorePropertyRequest $request): PropertyResource

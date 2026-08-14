@@ -179,7 +179,6 @@ class KnowledgeService
             ->when($minConfidence !== null, fn ($q) => $q->where('confidence', '>=', $minConfidence))
             ->whereDoesntHave('supersededBy')
             ->with('evidence')
-            ->latest('id')
-            ->get();
+            ->latest('id');
     }
 }

@@ -16,7 +16,9 @@ class ManagingAgentController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        return ManagingAgentResource::collection(ManagingAgent::query()->latest()->get());
+        return ManagingAgentResource::collection(
+            $this->paginateOrAll(ManagingAgent::query()->latest(), $request)
+        );
     }
 
     public function store(StoreManagingAgentRequest $request): ManagingAgentResource

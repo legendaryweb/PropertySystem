@@ -23,13 +23,12 @@ class DealController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $deals = Deal::query()
+        $query = Deal::query()
             ->with('property')
             ->when($request->query('stage'), fn ($q, $stage) => $q->where('stage', $stage))
-            ->orderByDesc('composite_rank')
-            ->get();
+            ->orderByDesc('composite_rank');
 
-        return DealResource::collection($deals);
+        return DealResource::collection($this->paginateOrAll($query, $request));
     }
 
     public function show(Request $request, Deal $deal): DealResource

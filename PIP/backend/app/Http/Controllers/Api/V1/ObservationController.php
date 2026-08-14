@@ -21,13 +21,12 @@ class ObservationController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $items = Observation::query()
+        $query = Observation::query()
             ->when($request->query('entity_type'), fn ($q, $type) => $q->where('entity_type', $type))
             ->when($request->integer('entity_id'), fn ($q, $id) => $q->where('entity_id', $id))
-            ->latest('observed_at')
-            ->get();
+            ->latest('observed_at');
 
-        return ObservationResource::collection($items);
+        return ObservationResource::collection($this->paginateOrAll($query, $request));
     }
 
     public function store(StoreObservationRequest $request): ObservationResource

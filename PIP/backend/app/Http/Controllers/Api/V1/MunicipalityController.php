@@ -16,7 +16,9 @@ class MunicipalityController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        return MunicipalityResource::collection(Municipality::query()->latest()->get());
+        return MunicipalityResource::collection(
+            $this->paginateOrAll(Municipality::query()->latest(), $request)
+        );
     }
 
     public function store(StoreMunicipalityRequest $request): MunicipalityResource

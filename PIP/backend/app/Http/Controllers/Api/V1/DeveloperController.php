@@ -16,7 +16,9 @@ class DeveloperController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        return DeveloperResource::collection(Developer::query()->latest()->get());
+        return DeveloperResource::collection(
+            $this->paginateOrAll(Developer::query()->latest(), $request)
+        );
     }
 
     public function store(StoreDeveloperRequest $request): DeveloperResource

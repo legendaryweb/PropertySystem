@@ -9,13 +9,16 @@ use App\Http\Requests\Admin\UpdateAdminUserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class AdminUserController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
-        return UserResource::collection(User::query()->orderBy('id')->get());
+        return UserResource::collection(
+            $this->paginateOrAll(User::query()->orderBy('id'), $request)
+        );
     }
 
     public function store(StoreAdminUserRequest $request): UserResource

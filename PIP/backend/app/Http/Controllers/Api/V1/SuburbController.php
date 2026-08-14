@@ -16,7 +16,9 @@ class SuburbController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        return SuburbResource::collection(Suburb::query()->with('municipality')->latest()->get());
+        return SuburbResource::collection(
+            $this->paginateOrAll(Suburb::query()->with('municipality')->latest(), $request)
+        );
     }
 
     public function store(StoreSuburbRequest $request): SuburbResource

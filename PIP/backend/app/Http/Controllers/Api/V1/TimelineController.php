@@ -19,9 +19,9 @@ class TimelineController extends Controller
 
     public function index(Request $request, string $entityType, int $entityId): AnonymousResourceCollection
     {
-        $events = $this->timelineService->forEntity($entityType, $entityId);
+        $query = $this->timelineService->forEntity($entityType, $entityId);
 
-        return TimelineEventResource::collection($events);
+        return TimelineEventResource::collection($this->paginateOrAll($query, $request));
     }
 
     public function store(StoreTimelineEventRequest $request): TimelineEventResource

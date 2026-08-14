@@ -16,7 +16,9 @@ class EstateAgentController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        return EstateAgentResource::collection(EstateAgent::query()->latest()->get());
+        return EstateAgentResource::collection(
+            $this->paginateOrAll(EstateAgent::query()->latest(), $request)
+        );
     }
 
     public function store(StoreEstateAgentRequest $request): EstateAgentResource

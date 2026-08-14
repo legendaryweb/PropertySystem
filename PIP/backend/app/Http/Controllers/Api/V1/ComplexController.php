@@ -17,7 +17,10 @@ class ComplexController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         return ComplexResource::collection(
-            Complex::query()->with(['suburb', 'developer', 'managingAgent', 'bodyCorporate'])->latest()->get()
+            $this->paginateOrAll(
+                Complex::query()->with(['suburb', 'developer', 'managingAgent', 'bodyCorporate'])->latest(),
+                $request,
+            )
         );
     }
 

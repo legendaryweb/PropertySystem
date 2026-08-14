@@ -16,7 +16,9 @@ class BodyCorporateController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        return BodyCorporateResource::collection(BodyCorporate::query()->latest()->get());
+        return BodyCorporateResource::collection(
+            $this->paginateOrAll(BodyCorporate::query()->latest(), $request)
+        );
     }
 
     public function store(StoreBodyCorporateRequest $request): BodyCorporateResource

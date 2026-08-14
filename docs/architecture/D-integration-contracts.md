@@ -137,12 +137,13 @@ Matches Laravel's default and today's behaviour. No change.
 ```json
 {
   "data": [ … ],
-  "meta": { "page": 1, "per_page": 50, "total": 213, "last_page": 5 },
-  "links": { "first": "…", "prev": null, "next": "…", "last": "…" }
+  "meta": { "current_page": 1, "from": 1, "to": 50, "per_page": 50, "total": 213, "last_page": 5 },
+  "links": { "first": "…", "last": "…", "prev": null, "next": "…" }
 }
 ```
 
-Default `per_page` 50, maximum 200. `page` and `per_page` are query parameters.
+This is Laravel's native paginator shape and is the contract. Default `per_page` 50,
+maximum 200. `page` and `per_page` are query parameters.
 
 Adding pagination changes the shape of every list response, so it is a **breaking change to the SPA**
 and must land with the frontend update in the same deployment. This is the clearest early candidate

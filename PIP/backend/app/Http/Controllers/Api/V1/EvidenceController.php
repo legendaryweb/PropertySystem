@@ -21,13 +21,12 @@ class EvidenceController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $items = Evidence::query()
+        $query = Evidence::query()
             ->when($request->query('entity_type'), fn ($q, $type) => $q->where('entity_type', $type))
             ->when($request->integer('entity_id'), fn ($q, $id) => $q->where('entity_id', $id))
-            ->latest()
-            ->get();
+            ->latest();
 
-        return EvidenceResource::collection($items);
+        return EvidenceResource::collection($this->paginateOrAll($query, $request));
     }
 
     public function store(StoreEvidenceRequest $request): EvidenceResource

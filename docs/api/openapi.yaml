@@ -1,0 +1,3614 @@
+openapi: 3.1.0
+info:
+  title: PIP API
+  version: 1.0.0
+  description: |
+    Machine-readable contract for the PIP (market/opportunity intelligence) system.
+
+    Companion to `docs/architecture/D-integration-contracts.md`. This document is
+    the contract: where it disagrees with the implementation, that is a bug in one
+    of them.
+
+    Conventions
+    - Base path: `/api/v1`
+    - Auth: Sanctum cookie/session (human SPA) or bearer token (machine, Phase 3)
+    - Money is a **decimal string** with an explicit currency, never a float
+    - Every list endpoint paginates behind the opt-in `?paginate=1` flag
+      (`per_page` default 50, max 200)
+    - Every error carries a stable, machine-readable `code`
+  contact:
+    name: Property Intelligence Ecosystem
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local
+  - url: https://pip.example.com/api/v1
+    description: Production (Contabo)
+tags:
+  - name: Auth
+  - name: Dashboard
+  - name: Knowledge
+  - name: Evidence
+  - name: Observations
+  - name: Timeline
+  - name: Properties
+  - name: Complexes
+  - name: Suburbs
+  - name: Municipalities
+  - name: Developers
+  - name: Managing Agents
+  - name: Body Corporates
+  - name: Estate Agents
+  - name: Inspections
+  - name: Documents
+  - name: Ingest
+  - name: Calculations
+  - name: Deals
+  - name: Search
+  - name: Admin
+  - name: AI
+security:
+  - cookieAuth: []
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate a human user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Invalidate the current session
+      responses:
+        '200':
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/user:
+    get:
+      tags: [Auth]
+      summary: Return the authenticated user
+      responses:
+        '200':
+          description: The current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: Aggregate counts and top deals
+      responses:
+        '200':
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /knowledge/facts:
+    get:
+      tags: [Knowledge]
+      summary: List knowledge facts (non-superseded)
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+        - name: entity_type
+          in: query
+          schema: { type: string }
+        - name: entity_id
+          in: query
+          schema: { type: integer }
+        - name: fact_key
+          in: query
+          schema: { type: string }
+        - name: min_confidence
+          in: query
+          schema: { type: number, minimum: 0, maximum: 1 }
+      responses:
+        '200':
+          description: Facts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeFactCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Knowledge]
+      summary: Create (or supersede) a knowledge fact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreKnowledgeFactRequest'
+      responses:
+        '200':
+          description: Created fact
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeFact'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /knowledge/facts/{knowledgeFact}:
+    get:
+      tags: [Knowledge]
+      summary: Show a knowledge fact
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeFactId'
+      responses:
+        '200':
+          description: Fact
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/KnowledgeFact'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /knowledge/facts/{knowledgeFact}/evidence:
+    get:
+      tags: [Knowledge]
+      summary: List evidence backing a knowledge fact
+      parameters:
+        - $ref: '#/components/parameters/KnowledgeFactId'
+      responses:
+        '200':
+          description: Evidence
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenceCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /evidence:
+    get:
+      tags: [Evidence]
+      summary: List evidence
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/EntityType'
+        - $ref: '#/components/parameters/EntityId'
+      responses:
+        '200':
+          description: Evidence
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenceCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Evidence]
+      summary: Create evidence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreEvidenceRequest'
+      responses:
+        '201':
+          description: Created evidence
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Evidence'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /evidence/{evidence}:
+    get:
+      tags: [Evidence]
+      summary: Show evidence
+      parameters:
+        - $ref: '#/components/parameters/EvidenceId'
+      responses:
+        '200':
+          description: Evidence
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Evidence'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Evidence]
+      summary: Replace evidence
+      parameters:
+        - $ref: '#/components/parameters/EvidenceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEvidenceRequest'
+      responses:
+        '200':
+          description: Updated evidence
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Evidence'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Evidence]
+      summary: Update evidence (partial)
+      parameters:
+        - $ref: '#/components/parameters/EvidenceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEvidenceRequest'
+      responses:
+        '200':
+          description: Updated evidence
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Evidence'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Evidence]
+      summary: Delete evidence
+      parameters:
+        - $ref: '#/components/parameters/EvidenceId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /observations:
+    get:
+      tags: [Observations]
+      summary: List observations
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/EntityType'
+        - $ref: '#/components/parameters/EntityId'
+      responses:
+        '200':
+          description: Observations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Observations]
+      summary: Create an observation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreObservationRequest'
+      responses:
+        '201':
+          description: Created observation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Observation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /observations/{observation}:
+    get:
+      tags: [Observations]
+      summary: Show an observation
+      parameters:
+        - $ref: '#/components/parameters/ObservationId'
+      responses:
+        '200':
+          description: Observation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Observation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Observations]
+      summary: Replace an observation
+      parameters:
+        - $ref: '#/components/parameters/ObservationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateObservationRequest'
+      responses:
+        '200':
+          description: Updated observation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Observation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Observations]
+      summary: Update an observation (partial)
+      parameters:
+        - $ref: '#/components/parameters/ObservationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateObservationRequest'
+      responses:
+        '200':
+          description: Updated observation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Observation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Observations]
+      summary: Delete an observation
+      parameters:
+        - $ref: '#/components/parameters/ObservationId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /timeline/{entityType}/{entityId}:
+    get:
+      tags: [Timeline]
+      summary: List timeline events for an entity
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+        - name: entityType
+          in: path
+          required: true
+          schema: { type: string }
+        - name: entityId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Timeline events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineEventCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /timeline:
+    post:
+      tags: [Timeline]
+      summary: Append a timeline event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreTimelineEventRequest'
+      responses:
+        '201':
+          description: Created event
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TimelineEvent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /properties:
+    get:
+      tags: [Properties]
+      summary: List properties
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Properties
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Properties]
+      summary: Create a property
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorePropertyRequest'
+      responses:
+        '201':
+          description: Created property
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Property'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /properties/{property}:
+    get:
+      tags: [Properties]
+      summary: Show a property
+      parameters:
+        - $ref: '#/components/parameters/PropertyId'
+      responses:
+        '200':
+          description: Property
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Property'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Properties]
+      summary: Replace a property
+      parameters:
+        - $ref: '#/components/parameters/PropertyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePropertyRequest'
+      responses:
+        '200':
+          description: Updated property
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Property'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Properties]
+      summary: Update a property (partial)
+      parameters:
+        - $ref: '#/components/parameters/PropertyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePropertyRequest'
+      responses:
+        '200':
+          description: Updated property
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Property'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Properties]
+      summary: Delete a property
+      parameters:
+        - $ref: '#/components/parameters/PropertyId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /properties/{property}/price-history:
+    get:
+      tags: [Properties]
+      summary: List a property's listing price history
+      parameters:
+        - $ref: '#/components/parameters/PropertyId'
+      responses:
+        '200':
+          description: Price points
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingPricePointCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complexes:
+    get:
+      tags: [Complexes]
+      summary: List complexes
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Complexes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplexCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Complexes]
+      summary: Create a complex
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreComplexRequest'
+      responses:
+        '201':
+          description: Created complex
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Complex'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /complexes/{complex}:
+    get:
+      tags: [Complexes]
+      summary: Show a complex
+      parameters:
+        - $ref: '#/components/parameters/ComplexId'
+      responses:
+        '200':
+          description: Complex
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Complex'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Complexes]
+      summary: Replace a complex
+      parameters:
+        - $ref: '#/components/parameters/ComplexId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateComplexRequest'
+      responses:
+        '200':
+          description: Updated complex
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Complex'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Complexes]
+      summary: Update a complex (partial)
+      parameters:
+        - $ref: '#/components/parameters/ComplexId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateComplexRequest'
+      responses:
+        '200':
+          description: Updated complex
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Complex'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Complexes]
+      summary: Delete a complex
+      parameters:
+        - $ref: '#/components/parameters/ComplexId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /suburbs:
+    get:
+      tags: [Suburbs]
+      summary: List suburbs
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Suburbs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuburbCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Suburbs]
+      summary: Create a suburb
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreSuburbRequest'
+      responses:
+        '201':
+          description: Created suburb
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Suburb'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /suburbs/{suburb}:
+    get:
+      tags: [Suburbs]
+      summary: Show a suburb
+      parameters:
+        - $ref: '#/components/parameters/SuburbId'
+      responses:
+        '200':
+          description: Suburb
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Suburb'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Suburbs]
+      summary: Replace a suburb
+      parameters:
+        - $ref: '#/components/parameters/SuburbId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSuburbRequest'
+      responses:
+        '200':
+          description: Updated suburb
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Suburb'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Suburbs]
+      summary: Update a suburb (partial)
+      parameters:
+        - $ref: '#/components/parameters/SuburbId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSuburbRequest'
+      responses:
+        '200':
+          description: Updated suburb
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Suburb'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Suburbs]
+      summary: Delete a suburb
+      parameters:
+        - $ref: '#/components/parameters/SuburbId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /municipalities:
+    get:
+      tags: [Municipalities]
+      summary: List municipalities
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Municipalities
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MunicipalityCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Municipalities]
+      summary: Create a municipality
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreMunicipalityRequest'
+      responses:
+        '201':
+          description: Created municipality
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Municipality'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /municipalities/{municipality}:
+    get:
+      tags: [Municipalities]
+      summary: Show a municipality
+      parameters:
+        - $ref: '#/components/parameters/MunicipalityId'
+      responses:
+        '200':
+          description: Municipality
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Municipality'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Municipalities]
+      summary: Replace a municipality
+      parameters:
+        - $ref: '#/components/parameters/MunicipalityId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMunicipalityRequest'
+      responses:
+        '200':
+          description: Updated municipality
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Municipality'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Municipalities]
+      summary: Update a municipality (partial)
+      parameters:
+        - $ref: '#/components/parameters/MunicipalityId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMunicipalityRequest'
+      responses:
+        '200':
+          description: Updated municipality
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Municipality'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Municipalities]
+      summary: Delete a municipality
+      parameters:
+        - $ref: '#/components/parameters/MunicipalityId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /developers:
+    get:
+      tags: [Developers]
+      summary: List developers
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Developers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeveloperCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Developers]
+      summary: Create a developer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreDeveloperRequest'
+      responses:
+        '201':
+          description: Created developer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Developer'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /developers/{developer}:
+    get:
+      tags: [Developers]
+      summary: Show a developer
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+      responses:
+        '200':
+          description: Developer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Developer'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Developers]
+      summary: Replace a developer
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDeveloperRequest'
+      responses:
+        '200':
+          description: Updated developer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Developer'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Developers]
+      summary: Update a developer (partial)
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDeveloperRequest'
+      responses:
+        '200':
+          description: Updated developer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Developer'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Developers]
+      summary: Delete a developer
+      parameters:
+        - $ref: '#/components/parameters/DeveloperId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /managing-agents:
+    get:
+      tags: [Managing Agents]
+      summary: List managing agents
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Managing agents
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagingAgentCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Managing Agents]
+      summary: Create a managing agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreManagingAgentRequest'
+      responses:
+        '201':
+          description: Created managing agent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManagingAgent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /managing-agents/{managingAgent}:
+    get:
+      tags: [Managing Agents]
+      summary: Show a managing agent
+      parameters:
+        - $ref: '#/components/parameters/ManagingAgentId'
+      responses:
+        '200':
+          description: Managing agent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManagingAgent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Managing Agents]
+      summary: Replace a managing agent
+      parameters:
+        - $ref: '#/components/parameters/ManagingAgentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateManagingAgentRequest'
+      responses:
+        '200':
+          description: Updated managing agent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManagingAgent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Managing Agents]
+      summary: Update a managing agent (partial)
+      parameters:
+        - $ref: '#/components/parameters/ManagingAgentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateManagingAgentRequest'
+      responses:
+        '200':
+          description: Updated managing agent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManagingAgent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Managing Agents]
+      summary: Delete a managing agent
+      parameters:
+        - $ref: '#/components/parameters/ManagingAgentId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /body-corporates:
+    get:
+      tags: [Body Corporates]
+      summary: List body corporates
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Body corporates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BodyCorporateCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Body Corporates]
+      summary: Create a body corporate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreBodyCorporateRequest'
+      responses:
+        '201':
+          description: Created body corporate
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BodyCorporate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /body-corporates/{bodyCorporate}:
+    get:
+      tags: [Body Corporates]
+      summary: Show a body corporate
+      parameters:
+        - $ref: '#/components/parameters/BodyCorporateId'
+      responses:
+        '200':
+          description: Body corporate
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BodyCorporate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Body Corporates]
+      summary: Replace a body corporate
+      parameters:
+        - $ref: '#/components/parameters/BodyCorporateId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBodyCorporateRequest'
+      responses:
+        '200':
+          description: Updated body corporate
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BodyCorporate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Body Corporates]
+      summary: Update a body corporate (partial)
+      parameters:
+        - $ref: '#/components/parameters/BodyCorporateId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBodyCorporateRequest'
+      responses:
+        '200':
+          description: Updated body corporate
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BodyCorporate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Body Corporates]
+      summary: Delete a body corporate
+      parameters:
+        - $ref: '#/components/parameters/BodyCorporateId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /estate-agents:
+    get:
+      tags: [Estate Agents]
+      summary: List estate agents
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Estate agents
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstateAgentCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Estate Agents]
+      summary: Create an estate agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreEstateAgentRequest'
+      responses:
+        '201':
+          description: Created estate agent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EstateAgent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /estate-agents/{estateAgent}:
+    get:
+      tags: [Estate Agents]
+      summary: Show an estate agent
+      parameters:
+        - $ref: '#/components/parameters/EstateAgentId'
+      responses:
+        '200':
+          description: Estate agent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EstateAgent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Estate Agents]
+      summary: Replace an estate agent
+      parameters:
+        - $ref: '#/components/parameters/EstateAgentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEstateAgentRequest'
+      responses:
+        '200':
+          description: Updated estate agent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EstateAgent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Estate Agents]
+      summary: Update an estate agent (partial)
+      parameters:
+        - $ref: '#/components/parameters/EstateAgentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEstateAgentRequest'
+      responses:
+        '200':
+          description: Updated estate agent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EstateAgent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Estate Agents]
+      summary: Delete an estate agent
+      parameters:
+        - $ref: '#/components/parameters/EstateAgentId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /inspections:
+    get:
+      tags: [Inspections]
+      summary: List inspections
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Inspections
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Inspections]
+      summary: Create an inspection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreInspectionRequest'
+      responses:
+        '201':
+          description: Created inspection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Inspection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /inspections/{inspection}:
+    get:
+      tags: [Inspections]
+      summary: Show an inspection
+      parameters:
+        - $ref: '#/components/parameters/InspectionId'
+      responses:
+        '200':
+          description: Inspection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Inspection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Inspections]
+      summary: Replace an inspection
+      parameters:
+        - $ref: '#/components/parameters/InspectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateInspectionRequest'
+      responses:
+        '200':
+          description: Updated inspection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Inspection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Inspections]
+      summary: Update an inspection (partial)
+      parameters:
+        - $ref: '#/components/parameters/InspectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateInspectionRequest'
+      responses:
+        '200':
+          description: Updated inspection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Inspection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Inspections]
+      summary: Delete an inspection
+      parameters:
+        - $ref: '#/components/parameters/InspectionId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Deleted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /documents:
+    get:
+      tags: [Documents]
+      summary: List documents
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Documents
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /documents/{document}:
+    get:
+      tags: [Documents]
+      summary: Show a document
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      responses:
+        '200':
+          description: Document
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Document'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /ingest:
+    post:
+      tags: [Ingest]
+      summary: Ingest a listing, note, or document
+      description: |
+        Multipart when uploading a file (`type: pdf` or `type: document`); JSON
+        otherwise. Re-ingesting the same `(external_source, external_id)` upserts
+        rather than duplicating.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IngestRequest'
+      responses:
+        '201':
+          description: Ingested
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /calculations/financial/{property}:
+    post:
+      tags: [Calculations]
+      summary: Run the financial calculation for a property
+      parameters:
+        - $ref: '#/components/parameters/PropertyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunFinancialCalculationRequest'
+      responses:
+        '200':
+          description: Calculation snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CalculationSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /calculations/risk/{property}:
+    post:
+      tags: [Calculations]
+      summary: Run the risk calculation for a property
+      parameters:
+        - $ref: '#/components/parameters/PropertyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunRiskCalculationRequest'
+      responses:
+        '200':
+          description: Calculation snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CalculationSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /calculations/investment/{property}:
+    post:
+      tags: [Calculations]
+      summary: Run the investment calculation for a property
+      parameters:
+        - $ref: '#/components/parameters/PropertyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunInvestmentCalculationRequest'
+      responses:
+        '200':
+          description: Calculation snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CalculationSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /deals:
+    get:
+      tags: [Deals]
+      summary: List deals
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+        - name: stage
+          in: query
+          schema:
+            $ref: '#/components/schemas/DealStage'
+      responses:
+        '200':
+          description: Deals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /deals/{deal}:
+    get:
+      tags: [Deals]
+      summary: Show a deal
+      parameters:
+        - $ref: '#/components/parameters/DealId'
+      responses:
+        '200':
+          description: Deal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Deal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /deals/{deal}/dismiss:
+    patch:
+      tags: [Deals]
+      summary: Dismiss a deal
+      parameters:
+        - $ref: '#/components/parameters/DealId'
+      responses:
+        '200':
+          description: Dismissed deal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Deal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /deals/{deal}/rescore:
+    post:
+      tags: [Deals]
+      summary: Rescore a deal
+      parameters:
+        - $ref: '#/components/parameters/DealId'
+      responses:
+        '200':
+          description: Rescored deal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Deal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /deals/{deal}/explain:
+    post:
+      tags: [Deals]
+      summary: Explain a deal (AI)
+      parameters:
+        - $ref: '#/components/parameters/DealId'
+      responses:
+        '200':
+          description: Explanation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /search:
+    get:
+      tags: [Search]
+      summary: Search entities
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: entity_type
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: List users (admin only)
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserCollection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Admin]
+      summary: Create a user (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreAdminUserRequest'
+      responses:
+        '201':
+          description: Created user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/users/{user}:
+    patch:
+      tags: [Admin]
+      summary: Update a user (admin only)
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAdminUserRequest'
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/users/{user}/reset-password:
+    post:
+      tags: [Admin]
+      summary: Reset a user's password (admin only)
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetAdminUserPasswordRequest'
+      responses:
+        '200':
+          description: Password reset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /ai/complete:
+    post:
+      tags: [AI]
+      summary: Run an AI task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteAiRequest'
+      responses:
+        '200':
+          description: AI response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: laravel_session
+      description: |
+        Sanctum cookie/session SPA auth. Clients first call
+        `/sanctum/csrf-cookie` to receive the XSRF token, then
+        `POST /auth/login`.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Sanctum personal access token (machine consumers, Phase 3).
+  parameters:
+    Paginate:
+      name: paginate
+      in: query
+      description: Opt in to pagination. When absent, the full result set is returned.
+      schema:
+        type: boolean
+        default: false
+    PerPage:
+      name: per_page
+      in: query
+      description: Page size (only when `paginate=1`).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Page:
+      name: page
+      in: query
+      description: Page number (only when `paginate=1`).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    EntityType:
+      name: entity_type
+      in: query
+      schema: { type: string }
+    EntityId:
+      name: entity_id
+      in: query
+      schema: { type: integer }
+    PropertyId:
+      name: property
+      in: path
+      required: true
+      schema: { type: integer }
+    ComplexId:
+      name: complex
+      in: path
+      required: true
+      schema: { type: integer }
+    SuburbId:
+      name: suburb
+      in: path
+      required: true
+      schema: { type: integer }
+    MunicipalityId:
+      name: municipality
+      in: path
+      required: true
+      schema: { type: integer }
+    DeveloperId:
+      name: developer
+      in: path
+      required: true
+      schema: { type: integer }
+    ManagingAgentId:
+      name: managingAgent
+      in: path
+      required: true
+      schema: { type: integer }
+    BodyCorporateId:
+      name: bodyCorporate
+      in: path
+      required: true
+      schema: { type: integer }
+    EstateAgentId:
+      name: estateAgent
+      in: path
+      required: true
+      schema: { type: integer }
+    InspectionId:
+      name: inspection
+      in: path
+      required: true
+      schema: { type: integer }
+    EvidenceId:
+      name: evidence
+      in: path
+      required: true
+      schema: { type: integer }
+    ObservationId:
+      name: observation
+      in: path
+      required: true
+      schema: { type: integer }
+    DocumentId:
+      name: document
+      in: path
+      required: true
+      schema: { type: integer }
+    DealId:
+      name: deal
+      in: path
+      required: true
+      schema: { type: integer }
+    KnowledgeFactId:
+      name: knowledgeFact
+      in: path
+      required: true
+      schema: { type: integer }
+    UserId:
+      name: user
+      in: path
+      required: true
+      schema: { type: integer }
+  responses:
+    Unauthorized:
+      description: No or invalid credentials
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Unauthenticated.
+            code: unauthenticated
+    Forbidden:
+      description: Authenticated but not permitted
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Administrator access required.
+            code: forbidden
+    NotFound:
+      description: Resource does not exist or is not visible to this caller
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Not found.
+            code: not_found
+    ValidationError:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: The given data was invalid.
+            code: validation_failed
+            errors:
+              email:
+                - The email field is required.
+    Deleted:
+      description: Deleted
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+          example:
+            message: Deleted
+  schemas:
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+    Error:
+      type: object
+      required: [message, code]
+      properties:
+        message:
+          type: string
+        code:
+          type: string
+          enum:
+            - bad_request
+            - unauthenticated
+            - forbidden
+            - not_found
+            - method_not_allowed
+            - conflict
+            - csrf_token_mismatch
+            - validation_failed
+            - too_many_requests
+            - service_unavailable
+            - server_error
+            - entity_scope_violation
+            - idempotency_key_reuse
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    PaginationMeta:
+      type: object
+      description: Laravel paginator metadata (present only when `?paginate=1`).
+      properties:
+        current_page:
+          type: integer
+        from:
+          type: [integer, 'null']
+        to:
+          type: [integer, 'null']
+        last_page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+        path:
+          type: string
+    PaginationLinks:
+      type: object
+      description: Absolute URLs to adjacent pages (present only when `?paginate=1`).
+      properties:
+        first:
+          type: [string, 'null']
+        last:
+          type: [string, 'null']
+        prev:
+          type: [string, 'null']
+        next:
+          type: [string, 'null']
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        is_admin:
+          type: boolean
+        is_active:
+          type: boolean
+    Property:
+      type: object
+      properties:
+        id:
+          type: integer
+        address:
+          type: string
+        erf_number:
+          type: [string, 'null']
+        scheme_name:
+          type: [string, 'null']
+        scheme_number:
+          type: [string, 'null']
+        unit_number:
+          type: [string, 'null']
+        title_deed_number:
+          type: [string, 'null']
+        external_source:
+          type: [string, 'null']
+        external_id:
+          type: [string, 'null']
+        latitude:
+          type: [number, 'null']
+        longitude:
+          type: [number, 'null']
+        bedrooms:
+          type: [integer, 'null']
+        bathrooms:
+          type: [integer, 'null']
+        listing_price:
+          type: [string, 'null']
+          description: Decimal string (ZAR)
+        monthly_levies:
+          type: [string, 'null']
+          description: Decimal string (ZAR)
+        monthly_rates:
+          type: [string, 'null']
+          description: Decimal string (ZAR)
+        description:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+        complex:
+          $ref: '#/components/schemas/Complex'
+        suburb:
+          $ref: '#/components/schemas/Suburb'
+        estate_agent:
+          $ref: '#/components/schemas/EstateAgent'
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    Complex:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        construction_year:
+          type: [integer, 'null']
+        unit_count:
+          type: [integer, 'null']
+        metadata:
+          type: [object, 'null']
+        suburb:
+          $ref: '#/components/schemas/Suburb'
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    Suburb:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        postal_code:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+        municipality:
+          $ref: '#/components/schemas/Municipality'
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    Municipality:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        province:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    Developer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        contact_email:
+          type: [string, 'null']
+        contact_phone:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    ManagingAgent:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        contact_email:
+          type: [string, 'null']
+        contact_phone:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    BodyCorporate:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        registration_number:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    EstateAgent:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        agency:
+          type: [string, 'null']
+        contact_email:
+          type: [string, 'null']
+        contact_phone:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    Inspection:
+      type: object
+      properties:
+        id:
+          type: integer
+        property_id:
+          type: integer
+        type:
+          type: [string, 'null']
+        findings:
+          type: [string, 'null']
+        inspected_at:
+          type: [string, 'null']
+          format: date
+        metadata:
+          type: [object, 'null']
+        property:
+          $ref: '#/components/schemas/Property'
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    Evidence:
+      type: object
+      properties:
+        id:
+          type: integer
+        source:
+          type: string
+        source_type:
+          type: string
+          enum: [manual, document, listing, inspection, web, email, phone, ai, other]
+        document_id:
+          type: [integer, 'null']
+        url:
+          type: [string, 'null']
+        captured_date:
+          type: [string, 'null']
+          format: date
+        verified_date:
+          type: [string, 'null']
+          format: date
+        confidence:
+          type: [number, 'null']
+        verified:
+          type: boolean
+        checksum:
+          type: [string, 'null']
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    Observation:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [inspection, phone_call, resident_feedback, agent_discussion, visit, neighbour_interview, ai_summary, other]
+        content:
+          type: string
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+        observed_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    Document:
+      type: object
+      properties:
+        id:
+          type: integer
+        original_filename:
+          type: string
+        mime_type:
+          type: [string, 'null']
+        checksum:
+          type: [string, 'null']
+        document_type:
+          type: [string, 'null']
+          enum: [agm_minutes, financial_statement, inspection_report, municipal_notice, listing, contract, image, email, other]
+        ocr_text:
+          type: [string, 'null']
+        ingested_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    DealStage:
+      type: string
+      enum: [discovered, analysing, researching, scored, ranked, notified, dismissed]
+    Deal:
+      type: object
+      properties:
+        id:
+          type: integer
+        property_id:
+          type: integer
+        stage:
+          $ref: '#/components/schemas/DealStage'
+        investment_score:
+          type: [number, 'null']
+        risk_score:
+          type: [number, 'null']
+        composite_rank:
+          type: [number, 'null']
+        notified:
+          type: boolean
+        notified_at:
+          type: [string, 'null']
+          format: date-time
+        dismissed_at:
+          type: [string, 'null']
+          format: date-time
+        metadata:
+          type: [object, 'null']
+        property:
+          $ref: '#/components/schemas/Property'
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    KnowledgeFact:
+      type: object
+      properties:
+        id:
+          type: integer
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+        fact_key:
+          type: string
+        fact_value:
+          type: object
+        confidence:
+          type: number
+        verification_status:
+          type: string
+          enum: [unverified, pending, verified, disputed, superseded]
+        presentation_level:
+          type: string
+          enum: [fact, likely, uncertain, speculative, unsupported]
+        source_count:
+          type: integer
+        evidence_count:
+          type: integer
+        last_verified_at:
+          type: [string, 'null']
+          format: date-time
+        supersedes_id:
+          type: [integer, 'null']
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    TimelineEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+        event_type:
+          type: string
+        payload:
+          type: [object, 'null']
+        occurred_at:
+          type: [string, 'null']
+          format: date-time
+        created_by:
+          type: [integer, 'null']
+        created_at:
+          type: [string, 'null']
+          format: date-time
+    CalculationSnapshot:
+      type: object
+      properties:
+        id:
+          type: integer
+        engine:
+          type: string
+        engine_version:
+          type: string
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+        inputs:
+          type: object
+        outputs:
+          type: object
+        calculated_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: [string, 'null']
+          format: date-time
+    ListingPricePoint:
+      type: object
+      properties:
+        id:
+          type: integer
+        property_id:
+          type: integer
+        amount:
+          type: string
+          description: Decimal string (ZAR)
+        currency:
+          type: string
+        observed_at:
+          type: string
+          format: date-time
+        previous_amount:
+          type: [string, 'null']
+          description: Decimal string (ZAR)
+        source:
+          type: string
+        evidence_id:
+          type: [integer, 'null']
+        user_id:
+          type: [integer, 'null']
+        created_at:
+          type: string
+          format: date-time
+    DashboardSummary:
+      type: object
+      properties:
+        properties:
+          type: integer
+        knowledge_facts:
+          type: integer
+        evidence:
+          type: integer
+        active_deals:
+          type: integer
+        top_deals:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              property_address:
+                type: [string, 'null']
+              composite_rank:
+                type: [number, 'null']
+              investment_score:
+                type: [number, 'null']
+              risk_score:
+                type: [number, 'null']
+              stage:
+                $ref: '#/components/schemas/DealStage'
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    StoreAdminUserRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        is_admin:
+          type: boolean
+    UpdateAdminUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        is_admin:
+          type: boolean
+        is_active:
+          type: boolean
+    ResetAdminUserPasswordRequest:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+          minLength: 8
+    StoreKnowledgeFactRequest:
+      type: object
+      required: [entity_type, entity_id, fact_key, fact_value, evidence_ids]
+      properties:
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+        fact_key:
+          type: string
+        fact_value:
+          type: object
+        evidence_ids:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        verification_status:
+          type: string
+          enum: [unverified, pending, verified, disputed, superseded]
+    StoreTimelineEventRequest:
+      type: object
+      required: [entity_type, entity_id, event_type]
+      properties:
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+        event_type:
+          type: string
+        payload:
+          type: object
+        occurred_at:
+          type: string
+          format: date
+    IngestRequest:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [manual_note, property_listing, pdf, document]
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+        content:
+          type: string
+        address:
+          type: string
+        erf_number:
+          type: string
+        scheme_name:
+          type: string
+        scheme_number:
+          type: string
+        unit_number:
+          type: string
+        title_deed_number:
+          type: string
+        external_source:
+          type: string
+        external_id:
+          type: string
+        description:
+          type: string
+        listing_price:
+          type: number
+        file:
+          type: string
+          format: binary
+        document_type:
+          type: string
+        source:
+          type: string
+        url:
+          type: string
+        observed_at:
+          type: string
+          format: date
+        complex_id:
+          type: integer
+        suburb_id:
+          type: integer
+        estate_agent_id:
+          type: integer
+        metadata:
+          type: object
+    StorePropertyRequest:
+      type: object
+      required: [address]
+      properties:
+        complex_id:
+          type: [integer, 'null']
+        suburb_id:
+          type: [integer, 'null']
+        estate_agent_id:
+          type: [integer, 'null']
+        address:
+          type: string
+        erf_number:
+          type: [string, 'null']
+        scheme_name:
+          type: [string, 'null']
+        scheme_number:
+          type: [string, 'null']
+        unit_number:
+          type: [string, 'null']
+        title_deed_number:
+          type: [string, 'null']
+        external_source:
+          type: [string, 'null']
+        external_id:
+          type: [string, 'null']
+        latitude:
+          type: [number, 'null']
+        longitude:
+          type: [number, 'null']
+        bedrooms:
+          type: [integer, 'null']
+        bathrooms:
+          type: [integer, 'null']
+        listing_price:
+          type: [number, 'null']
+        monthly_levies:
+          type: [number, 'null']
+        monthly_rates:
+          type: [number, 'null']
+        description:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    UpdatePropertyRequest:
+      type: object
+      properties:
+        complex_id:
+          type: [integer, 'null']
+        suburb_id:
+          type: [integer, 'null']
+        estate_agent_id:
+          type: [integer, 'null']
+        address:
+          type: string
+        erf_number:
+          type: [string, 'null']
+        scheme_name:
+          type: [string, 'null']
+        scheme_number:
+          type: [string, 'null']
+        unit_number:
+          type: [string, 'null']
+        title_deed_number:
+          type: [string, 'null']
+        external_source:
+          type: [string, 'null']
+        external_id:
+          type: [string, 'null']
+        latitude:
+          type: [number, 'null']
+        longitude:
+          type: [number, 'null']
+        bedrooms:
+          type: [integer, 'null']
+        bathrooms:
+          type: [integer, 'null']
+        listing_price:
+          type: [number, 'null']
+        monthly_levies:
+          type: [number, 'null']
+        monthly_rates:
+          type: [number, 'null']
+        description:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    StoreComplexRequest:
+      type: object
+      required: [name]
+      properties:
+        suburb_id:
+          type: [integer, 'null']
+        developer_id:
+          type: [integer, 'null']
+        managing_agent_id:
+          type: [integer, 'null']
+        body_corporate_id:
+          type: [integer, 'null']
+        name:
+          type: string
+        construction_year:
+          type: [integer, 'null']
+        unit_count:
+          type: [integer, 'null']
+        metadata:
+          type: [object, 'null']
+    UpdateComplexRequest:
+      type: object
+      properties:
+        suburb_id:
+          type: [integer, 'null']
+        developer_id:
+          type: [integer, 'null']
+        managing_agent_id:
+          type: [integer, 'null']
+        body_corporate_id:
+          type: [integer, 'null']
+        name:
+          type: string
+        construction_year:
+          type: [integer, 'null']
+        unit_count:
+          type: [integer, 'null']
+        metadata:
+          type: [object, 'null']
+    StoreSuburbRequest:
+      type: object
+      required: [name]
+      properties:
+        municipality_id:
+          type: [integer, 'null']
+        name:
+          type: string
+        postal_code:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    UpdateSuburbRequest:
+      type: object
+      properties:
+        municipality_id:
+          type: [integer, 'null']
+        name:
+          type: string
+        postal_code:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    StoreMunicipalityRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        province:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    UpdateMunicipalityRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        province:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    StoreDeveloperRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        contact_email:
+          type: [string, 'null']
+          format: email
+        contact_phone:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    UpdateDeveloperRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        contact_email:
+          type: [string, 'null']
+          format: email
+        contact_phone:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    StoreManagingAgentRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        contact_email:
+          type: [string, 'null']
+          format: email
+        contact_phone:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    UpdateManagingAgentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        contact_email:
+          type: [string, 'null']
+          format: email
+        contact_phone:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    StoreBodyCorporateRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        registration_number:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    UpdateBodyCorporateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        registration_number:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    StoreEstateAgentRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        agency:
+          type: [string, 'null']
+        contact_email:
+          type: [string, 'null']
+          format: email
+        contact_phone:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    UpdateEstateAgentRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        agency:
+          type: [string, 'null']
+        contact_email:
+          type: [string, 'null']
+          format: email
+        contact_phone:
+          type: [string, 'null']
+        metadata:
+          type: [object, 'null']
+    StoreEvidenceRequest:
+      type: object
+      required: [source, source_type, entity_type, entity_id]
+      properties:
+        source:
+          type: string
+        source_type:
+          type: string
+          enum: [manual, document, listing, inspection, web, email, phone, ai, other]
+        document_id:
+          type: [integer, 'null']
+        url:
+          type: [string, 'null']
+        captured_date:
+          type: [string, 'null']
+          format: date
+        verified_date:
+          type: [string, 'null']
+          format: date
+        confidence:
+          type: [number, 'null']
+        verified:
+          type: [boolean, 'null']
+        checksum:
+          type: [string, 'null']
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+    UpdateEvidenceRequest:
+      type: object
+      properties:
+        source:
+          type: string
+        source_type:
+          type: string
+          enum: [manual, document, listing, inspection, web, email, phone, ai, other]
+        document_id:
+          type: [integer, 'null']
+        url:
+          type: [string, 'null']
+        captured_date:
+          type: [string, 'null']
+          format: date
+        verified_date:
+          type: [string, 'null']
+          format: date
+        confidence:
+          type: [number, 'null']
+        verified:
+          type: [boolean, 'null']
+        checksum:
+          type: [string, 'null']
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+    StoreObservationRequest:
+      type: object
+      required: [type, content, entity_type, entity_id]
+      properties:
+        type:
+          type: string
+          enum: [inspection, phone_call, resident_feedback, agent_discussion, visit, neighbour_interview, ai_summary, other]
+        content:
+          type: string
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+        observed_at:
+          type: [string, 'null']
+          format: date
+    UpdateObservationRequest:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [inspection, phone_call, resident_feedback, agent_discussion, visit, neighbour_interview, ai_summary, other]
+        content:
+          type: string
+        entity_type:
+          type: string
+        entity_id:
+          type: integer
+        observed_at:
+          type: [string, 'null']
+          format: date
+    StoreInspectionRequest:
+      type: object
+      required: [property_id, inspected_at]
+      properties:
+        property_id:
+          type: integer
+        type:
+          type: [string, 'null']
+        findings:
+          type: [string, 'null']
+        inspected_at:
+          type: string
+          format: date
+        metadata:
+          type: [object, 'null']
+    UpdateInspectionRequest:
+      type: object
+      properties:
+        property_id:
+          type: integer
+        type:
+          type: [string, 'null']
+        findings:
+          type: [string, 'null']
+        inspected_at:
+          type: string
+          format: date
+        metadata:
+          type: [object, 'null']
+    RunFinancialCalculationRequest:
+      type: object
+      required: [monthly_rent, deposit, bond_rate_annual, bond_term_years, monthly_insurance, vacancy_percent, maintenance_percent, management_percent]
+      properties:
+        purchase_price:
+          type: [number, 'null']
+        monthly_rent:
+          type: number
+        deposit:
+          type: number
+        bond_rate_annual:
+          type: number
+        bond_term_years:
+          type: integer
+        monthly_levies:
+          type: [number, 'null']
+        monthly_rates:
+          type: [number, 'null']
+        monthly_insurance:
+          type: number
+        vacancy_percent:
+          type: number
+        maintenance_percent:
+          type: number
+        management_percent:
+          type: number
+        entity_type:
+          type: [string, 'null']
+        discount_rate:
+          type: [number, 'null']
+    RunRiskCalculationRequest:
+      type: object
+      properties:
+        category_scores:
+          type: object
+          additionalProperties:
+            type: number
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+    RunInvestmentCalculationRequest:
+      type: object
+      required: [net_yield, gross_yield, monthly_cash_flow, risk_score]
+      properties:
+        net_yield:
+          type: number
+        gross_yield:
+          type: number
+        monthly_cash_flow:
+          type: number
+        risk_score:
+          type: number
+        location_score:
+          type: [number, 'null']
+        growth_potential:
+          type: [number, 'null']
+        liquidity_score:
+          type: [number, 'null']
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+    CompleteAiRequest:
+      type: object
+      required: [task]
+      properties:
+        task:
+          type: string
+        data:
+          type: object
+        facts:
+          type: array
+    PropertyCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Property'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    ComplexCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Complex'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    SuburbCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Suburb'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    MunicipalityCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Municipality'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    DeveloperCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Developer'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    ManagingAgentCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManagingAgent'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    BodyCorporateCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BodyCorporate'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    EstateAgentCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/EstateAgent'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    InspectionCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Inspection'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    EvidenceCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    ObservationCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observation'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    DocumentCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    DealCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Deal'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    KnowledgeFactCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeFact'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    TimelineEventCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+    ListingPricePointCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingPricePoint'
+    UserCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'

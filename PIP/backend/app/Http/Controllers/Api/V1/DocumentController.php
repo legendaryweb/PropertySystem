@@ -13,7 +13,7 @@ class DocumentController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         return DocumentResource::collection(
-            Document::query()->latest()->get()
+            $this->paginateOrAll(Document::query()->latest(), $request)
         );
     }
 

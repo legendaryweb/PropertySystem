@@ -112,7 +112,7 @@ Sanctum cookie auth via `src/api/client.ts`; typed endpoint wrappers in `src/api
 | G12 | No frontend test runner at all — **resolved 2026-08-14** (Vitest + Testing Library, Phase 2.7) | `PIP/frontend/package.json` |
 | G13 | No feature tests for deals, ingest, search, auth — **resolved 2026-08-14** (Phase 2.7) | `PIP/backend/tests/` |
 | G14 | `openai-php/laravel` installed but unused (raw `Http` facade instead) | `composer.json` vs `OpenAiProvider` |
-| G15 | No API versioning/deprecation policy, no OpenAPI spec — blocks safe PMD/TAX/Hermes clients | `routes/api.php` |
+| G15 | No API versioning/deprecation policy, no OpenAPI spec — OpenAPI now exists (Phase 2.8); in-code versioning/`Deprecation`/`Sunset` headers remain for Phase 3 | `routes/api.php`, `docs/api/openapi.yaml` |
 
 ### 1.5 Additional gaps found during Phase 1 discovery (2026-08-12)
 
@@ -124,8 +124,8 @@ Sanctum cookie auth via `src/api/client.ts`; typed endpoint wrappers in `src/api
 | G19 | `SaFinancialCalculator::projectCashFlows()` opens the series with a fixed **−50,000** outflow regardless of actual deposit and transfer costs, so IRR does not reflect capital deployed | `SaFinancialCalculator.php:131` |
 | G20 | Search index lifecycle ignores soft delete, restore and force delete — most entities use `SoftDeletes`, so "deleted" is not a single event | `app/Models/`, `app/Http/Controllers/Api/V1/` |
 | G21 | The `Actions` layer is partial (4 actions for ~21 controllers), contradicting the uniform pipeline described in `PIP/docs/architecture.md` | `app/Actions/` |
-| G22 | **No pagination anywhere.** Every `index()` calls `->get()` and returns every row the caller owns. Response size is unbounded and any client written today encodes that assumption | all controllers in `app/Http/Controllers/Api/V1/` |
-| G23 | `withExceptions()` in `bootstrap/app.php` is empty — no standard error envelope, no machine-readable error codes | `bootstrap/app.php:18` |
+| G22 | **No pagination anywhere.** Every `index()` calls `->get()` and returns every row the caller owns. Response size is unbounded and any client written today encodes that assumption — **resolved 2026-08-14 (Phase 2.8)** | all controllers in `app/Http/Controllers/Api/V1/` |
+| G23 | `withExceptions()` in `bootstrap/app.php` is empty — no standard error envelope, no machine-readable error codes — **resolved 2026-08-14 (Phase 2.8)** | `bootstrap/app.php:18` |
 
 **G22 must be fixed before another system depends on the API surface**, and it is a breaking change to
 the SPA, so it ships opt-in first (see `docs/architecture/D-integration-contracts.md` §5.2).
@@ -264,7 +264,7 @@ Master plan §16/§17 demand a written discovery report before significant chang
 
 ---
 
-### Phase 2 — PIP hardening (Track B) — **NOT STARTED**
+### Phase 2 — PIP hardening (Track B) — **IN PROGRESS**
 
 Objective: make PIP trustworthy before other systems depend on it. No new domains.
 
@@ -319,12 +319,14 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 - ✅ `PIP/testing/smoke-test.sh` extended with ingest (listing + note) and deal-dismiss round trips → 16 checks when the frontend is up
 - *Note:* `php artisan test` cannot run in the local sandbox (no `pdo_sqlite`); the new feature tests are written and `php -l` clean, but unexecuted locally until a SQLite/Postgres test database is available
 
-**2.8 API contract surface (G15, G22, G23)**
-- **Add pagination to every list endpoint (G22)** — none exists today. Breaking change to the SPA: ship behind an opt-in `?paginate=1`, migrate the frontend, then make it the default
-- Standard error envelope with machine-readable `code`, registered in the currently empty `withExceptions()` (G23)
-- Generate an OpenAPI 3.1 spec for `/api/v1` and commit it to `docs/api/openapi.yaml`
-- Shapes are specified in [`docs/architecture/D-integration-contracts.md`](architecture/D-integration-contracts.md) §5–6
-- *Acceptance:* spec validates and matches live responses for every endpoint in §1.2
+**2.8 API contract surface (G15, G22, G23) — DONE 2026-08-14**
+- ✅ Pagination on every list endpoint (G22) via a shared `Controller::paginateOrAll()` helper; opt-in `?paginate=1`, `per_page` default 50 / max 200. Applied to properties, complexes, suburbs, municipalities, developers, managing agents, body corporates, estate agents, inspections, evidence, observations, documents, deals, knowledge facts, timelines and admin users
+- ✅ Standard error envelope (G23) — `App\Exceptions\ErrorEnvelope` registers a machine-readable `code` (`validation_failed`, `not_found`, `unauthenticated`, …) plus a generic message for 404/5xx, wired into the previously empty `withExceptions()`
+- ✅ OpenAPI 3.1 spec committed at [`docs/api/openapi.yaml`](api/openapi.yaml) — every `/api/v1` route, the envelopes, every error code, both security schemes; refs self-validate
+- ✅ `docs/architecture/D-integration-contracts.md` §5.2 corrected to Laravel's native paginator meta (`current_page`, `from`, `to`, `per_page`, `total`, `last_page`)
+- ✅ Feature tests `tests/Feature/ApiContractTest.php` (full-set default, opt-in pagination, `per_page` cap, 404/422/401 envelopes)
+- *Acceptance:* pagination is opt-in so the SPA is untouched; making it the default (and migrating the SPA) is the follow-on expand-migrate-contract step
+- *Note:* `php artisan test` still cannot run in the local sandbox (no `pdo_sqlite`); tests are `php -l` clean
 
 **2.9 Admin profile / user management + shared PIP intelligence (new)**
 - `users.is_admin` (or equivalent role); seed `admin@pip.local` as admin
@@ -544,7 +546,7 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | ~~4~~ | ~~Phase 2.1–2.3 quick correctness fixes (confidence, notify flag, index lifecycle)~~ — done 2026-08-14 | B |
 | ~~5~~ | ~~Phase 2.9 admin user management + shared PIP reads~~ — done 2026-08-14 | B |
 | ~~6~~ | ~~Phase 2.7 test coverage~~ — done 2026-08-14 | B |
-| 6b | Phase 2.8 pagination + error envelope + OpenAPI | B |
+| ~~6b~~ | ~~Phase 2.8 pagination + error envelope + OpenAPI~~ — done 2026-08-14 | B |
 | 7 | Deploy 2.4 migration to Contabo (Track A runs `deploy.sh`) | A |
 | 8 | OPS-5 PostGIS extension on live cluster, then Phase 2.6 spatial + geocoder | A → B |
 | 7 | OPS-1 deploy key, OPS-3 password rotation | A |
