@@ -21,6 +21,10 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 5173,
+      // Allow importing shared UI kit from monorepo packages/ (Docker mounts it at /packages)
+      fs: {
+        allow: [path.resolve(__dirname), path.resolve(__dirname, '../../packages')],
+      },
       proxy: {
         '/api': {
           target: proxyTarget,

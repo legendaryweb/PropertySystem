@@ -40,8 +40,8 @@ Optional profiles:
 
 Env keys (same for live vs local): see [docs/env.md](docs/env.md).
 
-- API: http://localhost:8081/api/v1
-- Frontend: http://localhost:5174
+- API: http://localhost:8081/api/v1 (browsing `/` redirects to the SPA)
+- Frontend (use this in the browser): http://localhost:5174
 - Default login: admin@pip.local / password
 
 Run `./testing/smoke-test.sh` after startup to verify everything works.

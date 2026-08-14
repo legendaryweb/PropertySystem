@@ -150,7 +150,9 @@ services:
     ports:
       - "5174:5173"
     volumes:
+      # Vite aliases @property-system/ui -> ../../packages/ui (resolves to /packages/ui in-container)
       - ./frontend:/app
+      - ../packages:/packages
     depends_on:
       - nginx
     environment:
