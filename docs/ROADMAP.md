@@ -268,7 +268,7 @@ Master plan §16/§17 demand a written discovery report before significant chang
 
 Objective: make PIP trustworthy before other systems depend on it. No new domains.
 
-**2.1 Wire the Confidence engine (G1)**
+**2.1 Wire the Confidence engine (G1) — DONE 2026-08-14**
 - Inject `ConfidenceEngine` into `Services/Knowledge/KnowledgeService.php`
 - Compute on fact create/update from `confidence`, `verification_status`, `source_count`, `evidence_count`, `last_verified_at`
 - Expose `presentation_level` (`fact` / `likely` / `uncertain` / `speculative` / `unsupported`) through `KnowledgeFactResource`
@@ -276,12 +276,12 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 - *Acceptance:* a fact with zero evidence can never present as `fact`; unit test covers all five levels
 - **Scope note (2026-08-12):** smaller than it appears. `ConfidenceEngine::presentationLevel()` already returns `unsupported` whenever evidence count is zero, so the stated acceptance criterion is satisfied by the engine as written. The work is wiring and the badge change, not new logic
 
-**2.2 Honour `DEAL_NOTIFY_ENABLED` (G2)**
+**2.2 Honour `DEAL_NOTIFY_ENABLED` (G2) — DONE 2026-08-14**
 - Add `DEAL_NOTIFY_ENABLED` to `PIP/.env.example` (via Ops) and a `notify_enabled` key to `config/deal.php` — **neither exists today**
 - Read `config('deal.notify_enabled')` in `Services/Deal/DealEngineService.php` before both `notify()` and the `SendDealDigestJob` dispatch in `runDailyScan()`
 - *Acceptance:* feature test proves no notification dispatched when disabled
 
-**2.3 Search index lifecycle (G3, G4)**
+**2.3 Search index lifecycle (G3, G4) — DONE 2026-08-14**
 - Call `EntitySearchService::delete()` from each `destroy()` in `app/Http/Controllers/Api/V1/`
 - Dispatch `IndexEntityJob` after document creation
 - *Acceptance:* deleting a property removes it from `/search` results (test with SQL fallback and with OpenSearch profile)
@@ -541,7 +541,7 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | ~~1~~ | ~~Write deliverables **C**, **D**, **E**~~ — done + signed off 2026-08-12 | B |
 | ~~2~~ | ~~Phase 2.4 property identity migration + ingest dedupe~~ — done 2026-08-12 | B |
 | ~~3~~ | ~~Phase 2.5 ownership entity model~~ — deferred to PMD Phase 5 (PIP has no entity scope) | B |
-| 4 | Phase 2.1–2.3 quick correctness fixes (confidence, notify flag, index lifecycle) | B |
+| ~~4~~ | ~~Phase 2.1–2.3 quick correctness fixes (confidence, notify flag, index lifecycle)~~ — done 2026-08-14 | B |
 | 5 | Phase 2.9 admin user management + shared PIP reads | B |
 | 6 | Phase 2.7 test coverage; Phase 2.8 pagination + error envelope + OpenAPI | B |
 | 7 | Deploy 2.4 migration to Contabo (Track A runs `deploy.sh`) | A |
