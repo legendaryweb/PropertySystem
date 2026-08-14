@@ -118,10 +118,14 @@ When continuing this project:
 
 ### Suggested next steps (priority)
 
+Full phase-by-phase detail — gap register, ownership matrix, acceptance criteria — lives in
+[docs/ROADMAP.md](../ROADMAP.md). Summary:
+
 1. ~~Merge vite aliases / delete stale `cursor/*`~~ — done (Track A, 2026-08-12).  
-2. **Engineering Track B:** architecture deliverables A–J, Hermes integration code, PIP gaps, then PMD.  
-3. Add a GitHub **deploy key** on Contabo so the server can `git pull` without workstation rsync (`scripts/sync-to-contabo.sh` is the interim path).  
-4. Point a domain + HTTPS (Certbot) at Contabo when ready.
+2. **Track B Phase 1:** architecture deliverables C, D, E first (ownership, contracts, shared data model).  
+3. **Track B Phase 2:** property identity columns (G5) and ownership-entity model (G6) — the two structural blockers for PMD/TAX.  
+4. Add a GitHub **deploy key** on Contabo so the server can `git pull` without workstation rsync (`scripts/sync-to-contabo.sh` is the interim path).  
+5. Point a domain + HTTPS (Certbot) at Contabo when ready.
 
 ---
 
