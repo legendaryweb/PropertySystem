@@ -9,24 +9,19 @@ use App\Models\Evidence;
 use App\Models\KnowledgeFact;
 use App\Models\Property;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function summary(Request $request): JsonResponse
+    public function summary(): JsonResponse
     {
-        $userId = $request->user()->id;
-
         return response()->json([
-            'properties' => Property::query()->where('user_id', $userId)->count(),
-            'knowledge_facts' => KnowledgeFact::query()->where('user_id', $userId)->count(),
-            'evidence' => Evidence::query()->where('user_id', $userId)->count(),
+            'properties' => Property::query()->count(),
+            'knowledge_facts' => KnowledgeFact::query()->count(),
+            'evidence' => Evidence::query()->count(),
             'active_deals' => Deal::query()
-                ->where('user_id', $userId)
                 ->whereNotIn('stage', [DealStage::Dismissed])
                 ->count(),
             'top_deals' => Deal::query()
-                ->where('user_id', $userId)
                 ->whereNotIn('stage', [DealStage::Dismissed])
                 ->orderByDesc('composite_rank')
                 ->limit(5)

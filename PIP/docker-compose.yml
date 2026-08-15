@@ -10,24 +10,16 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+    # Same key contract as Contabo (backend/.env). Only Docker DNS hostnames
+    # are overridden here so local mirrors live behaviour.
+    env_file:
+      - ./backend/.env
     environment:
-      APP_ENV: local
-      APP_KEY: base64:Tk+BaP8O7Aoh1r7hpfYG7m/DgDVHOZFgREBHbWrPezs=
-      DB_CONNECTION: pgsql
       DB_HOST: postgres
-      DB_PORT: 5432
-      DB_DATABASE: pip
-      DB_USERNAME: pip
-      DB_PASSWORD: pip
       REDIS_HOST: redis
       OPENSEARCH_HOST: opensearch
-      OPENSEARCH_PORT: 9200
-      AI_PROVIDER: null
       OLLAMA_HOST: ollama
-      OLLAMA_PORT: 11434
       SANCTUM_STATEFUL_DOMAINS: localhost:5174,localhost:8081,127.0.0.1:5174
-      SESSION_DOMAIN: localhost
-      FRONTEND_URL: http://localhost:5174
 
   nginx:
     image: nginx:alpine
@@ -91,20 +83,13 @@ services:
     command: php artisan queue:work --sleep=3 --tries=3
     volumes:
       - ./backend:/var/www/html
+    env_file:
+      - ./backend/.env
     environment:
-      APP_ENV: local
-      DB_CONNECTION: pgsql
       DB_HOST: postgres
-      DB_PORT: 5432
-      DB_DATABASE: pip
-      DB_USERNAME: pip
-      DB_PASSWORD: pip
       REDIS_HOST: redis
       OPENSEARCH_HOST: opensearch
-      OPENSEARCH_PORT: 9200
-      AI_PROVIDER: null
       OLLAMA_HOST: ollama
-      OLLAMA_PORT: 11434
     depends_on:
       app:
         condition: service_started
@@ -121,20 +106,13 @@ services:
     command: php artisan schedule:work
     volumes:
       - ./backend:/var/www/html
+    env_file:
+      - ./backend/.env
     environment:
-      APP_ENV: local
-      DB_CONNECTION: pgsql
       DB_HOST: postgres
-      DB_PORT: 5432
-      DB_DATABASE: pip
-      DB_USERNAME: pip
-      DB_PASSWORD: pip
       REDIS_HOST: redis
       OPENSEARCH_HOST: opensearch
-      OPENSEARCH_PORT: 9200
-      AI_PROVIDER: null
       OLLAMA_HOST: ollama
-      OLLAMA_PORT: 11434
     depends_on:
       app:
         condition: service_started
@@ -150,7 +128,9 @@ services:
     ports:
       - "5174:5173"
     volumes:
+      # Vite aliases @property-system/ui -> ../../packages/ui (resolves to /packages/ui in-container)
       - ./frontend:/app
+      - ../packages:/packages
     depends_on:
       - nginx
     environment:

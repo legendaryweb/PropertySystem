@@ -4,9 +4,9 @@ namespace App\Services\Ingestion;
 
 use App\Contracts\IngestionHandlerInterface;
 use App\Domain\Knowledge\SourceType;
-use App\Domain\Knowledge\TimelineEventType;
 use App\Models\Property;
 use App\Services\Ai\AiDecisionPipeline;
+use App\Services\Geocoding\GeocodingService;
 use App\Services\Knowledge\EvidenceService;
 use App\Services\Knowledge\TimelineService;
 use App\Services\ListingPriceHistoryService;
@@ -18,6 +18,7 @@ class PropertyListingHandler implements IngestionHandlerInterface
         private TimelineService $timelineService,
         private AiDecisionPipeline $aiPipeline,
         private ListingPriceHistoryService $priceHistoryService,
+        private GeocodingService $geocodingService,
     ) {}
 
     public function supports(string $type): bool
@@ -31,22 +32,10 @@ class PropertyListingHandler implements IngestionHandlerInterface
      */
     public function handle(array $payload, int $userId): array
     {
-        $property = Property::query()->create([
-            'user_id' => $userId,
-            'complex_id' => $payload['complex_id'] ?? null,
-            'suburb_id' => $payload['suburb_id'] ?? null,
-            'estate_agent_id' => $payload['estate_agent_id'] ?? null,
-            'address' => $payload['address'],
-            'latitude' => $payload['latitude'] ?? null,
-            'longitude' => $payload['longitude'] ?? null,
-            'bedrooms' => $payload['bedrooms'] ?? null,
-            'bathrooms' => $payload['bathrooms'] ?? null,
-            'listing_price' => $payload['listing_price'] ?? null,
-            'monthly_levies' => $payload['monthly_levies'] ?? null,
-            'monthly_rates' => $payload['monthly_rates'] ?? null,
-            'description' => $payload['description'] ?? null,
-            'metadata' => $payload['metadata'] ?? null,
-        ]);
+        $existing = $this->findExisting($payload);
+        $property = $existing === null
+            ? $this->createProperty($payload, $userId)
+            : $this->updateProperty($existing, $payload);
 
         $evidence = $this->evidenceService->create($userId, [
             'source' => $payload['source'] ?? 'Property listing',
@@ -68,9 +57,11 @@ class PropertyListingHandler implements IngestionHandlerInterface
         }
 
         if ($property->listing_price !== null) {
-            $this->priceHistoryService->record(
+            // handlePriceChange, not record: a re-ingest at an unchanged price must
+            // not append a second point, whatever day it arrives on.
+            $this->priceHistoryService->handlePriceChange(
                 property: $property,
-                amount: $property->listing_price,
+                newPrice: $property->listing_price,
                 userId: $userId,
                 source: 'ingestion',
                 evidenceId: $evidence->id,
@@ -83,6 +74,107 @@ class PropertyListingHandler implements IngestionHandlerInterface
             'evidence_id' => $evidence->id,
             'entity_type' => 'property',
             'entity_id' => $property->id,
+            'deduplicated' => $existing !== null,
         ];
+    }
+
+    /**
+     * Dedupe on the listing's own identifiers. Address is deliberately not used —
+     * SA listing addresses are too inconsistent to match on safely
+     * (deliverable E §2.2).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function findExisting(array $payload): ?Property
+    {
+        $source = $payload['external_source'] ?? null;
+        $externalId = $payload['external_id'] ?? null;
+
+        if (blank($source) || blank($externalId)) {
+            return null;
+        }
+
+        return Property::query()
+            ->where('external_source', $source)
+            ->where('external_id', $externalId)
+            ->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function createProperty(array $payload, int $userId): Property
+    {
+        $attributes = $this->attributesFrom($payload);
+        $coordinates = $this->geocodingService->coordinates(
+            $payload['address'],
+            $attributes['latitude'],
+            $attributes['longitude'],
+        );
+        $attributes['latitude'] = $coordinates['latitude'];
+        $attributes['longitude'] = $coordinates['longitude'];
+
+        return Property::query()->create([
+            'user_id' => $userId,
+            ...$attributes,
+            'address' => $payload['address'],
+        ]);
+    }
+
+    /**
+     * Only overwrite what the new listing actually asserts. A field absent from
+     * the payload keeps its existing value rather than being nulled.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function updateProperty(Property $property, array $payload): Property
+    {
+        $attributes = array_filter(
+            $this->attributesFrom($payload),
+            static fn ($value) => $value !== null,
+        );
+
+        if (isset($payload['address'])) {
+            $attributes['address'] = $payload['address'];
+        }
+
+        $coordinates = $this->geocodingService->coordinates(
+            $payload['address'] ?? $property->address,
+            $attributes['latitude'] ?? $property->latitude,
+            $attributes['longitude'] ?? $property->longitude,
+        );
+
+        if ($coordinates['latitude'] !== null && $coordinates['longitude'] !== null) {
+            $attributes['latitude'] = $coordinates['latitude'];
+            $attributes['longitude'] = $coordinates['longitude'];
+        }
+
+        $property->fill($attributes)->save();
+
+        return $property;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function attributesFrom(array $payload): array
+    {
+        $keys = [
+            'complex_id', 'suburb_id', 'estate_agent_id',
+            'erf_number', 'scheme_name', 'scheme_number', 'unit_number',
+            'title_deed_number', 'external_source', 'external_id',
+            'latitude', 'longitude', 'bedrooms', 'bathrooms',
+            'listing_price', 'monthly_levies', 'monthly_rates',
+            'description', 'metadata',
+        ];
+
+        $attributes = [];
+
+        foreach ($keys as $key) {
+            $attributes[$key] = $payload[$key] ?? null;
+        }
+
+        return $attributes;
     }
 }

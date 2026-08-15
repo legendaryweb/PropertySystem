@@ -236,7 +236,7 @@ class PriceHistoryTest extends TestCase
     }
 
     #[Test]
-    public function it_enforces_ownership_for_price_history_endpoint(): void
+    public function any_authenticated_user_can_read_price_history(): void
     {
         $user1 = User::factory()->create();
         $user2 = User::factory()->create();
@@ -251,6 +251,6 @@ class PriceHistoryTest extends TestCase
 
         $response = $this->getJson("/api/v1/properties/{$property->id}/price-history");
 
-        $response->assertForbidden();
+        $response->assertOk();
     }
 }

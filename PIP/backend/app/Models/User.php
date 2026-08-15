@@ -23,6 +23,20 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'is_admin',
+        'is_active',
+    ];
+
+    /**
+     * The model's default values for attributes. Keeps the boolean flags
+     * non-null on freshly created instances so `UserResource` never casts
+     * `null` to `false` (matching the migration defaults).
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_admin' => false,
+        'is_active' => true,
     ];
 
     /**
@@ -45,6 +59,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
+            'is_active' => 'boolean',
         ];
     }
 }

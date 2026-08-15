@@ -2,18 +2,17 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
     /**
-     * A basic test example.
+     * The root route redirects browsers to the SPA (Track A local gateway).
      */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_the_root_route_redirects_to_the_spa(): void
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        $response->assertRedirect('http://localhost:5174');
     }
 }

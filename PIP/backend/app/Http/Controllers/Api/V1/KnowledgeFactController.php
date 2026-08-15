@@ -21,15 +21,14 @@ class KnowledgeFactController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $facts = $this->knowledgeService->queryFacts(
-            userId: $request->user()->id,
+        $query = $this->knowledgeService->queryFacts(
             entityType: $request->query('entity_type'),
             entityId: $request->integer('entity_id') ?: null,
             factKey: $request->query('fact_key'),
             minConfidence: $request->has('min_confidence') ? (float) $request->query('min_confidence') : null,
         );
 
-        return KnowledgeFactResource::collection($facts);
+        return KnowledgeFactResource::collection($this->paginateOrAll($query, $request));
     }
 
     public function store(StoreKnowledgeFactRequest $request): KnowledgeFactResource
@@ -48,17 +47,13 @@ class KnowledgeFactController extends Controller
         return new KnowledgeFactResource($fact);
     }
 
-    public function show(Request $request, KnowledgeFact $knowledgeFact): KnowledgeFactResource
+    public function show(KnowledgeFact $knowledgeFact): KnowledgeFactResource
     {
-        abort_if($knowledgeFact->user_id !== $request->user()->id, 403);
-
         return new KnowledgeFactResource($knowledgeFact->load('evidence'));
     }
 
-    public function evidence(Request $request, KnowledgeFact $knowledgeFact): AnonymousResourceCollection
+    public function evidence(KnowledgeFact $knowledgeFact): AnonymousResourceCollection
     {
-        abort_if($knowledgeFact->user_id !== $request->user()->id, 403);
-
         return \App\Http\Resources\EvidenceResource::collection($knowledgeFact->evidence);
     }
 }

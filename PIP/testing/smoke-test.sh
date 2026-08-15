@@ -117,6 +117,94 @@ search_status=$(curl -s -o /dev/null -w "%{http_code}" -b "$COOKIE_JAR" \
   "$API_BASE/api/v1/search?q=test")
 assert_status "GET /search" "200" "$search_status"
 
+# 8b. Knowledge facts (shared intelligence read)
+facts_status=$(curl -s -o /dev/null -w "%{http_code}" -b "$COOKIE_JAR" \
+  "${CURL_ORIGIN[@]}" \
+  -H "Accept: application/json" \
+  -H "X-Requested-With: XMLHttpRequest" \
+  ${XSRF:+-H "X-XSRF-TOKEN: $XSRF"} \
+  "$API_BASE/api/v1/knowledge/facts")
+assert_status "GET /knowledge/facts" "200" "$facts_status"
+
+# 8c. Write round trips: ingest + deal dismiss
+log ""
+log "--- Write round trips ---"
+
+INGEST_PAYLOAD='{"type":"property_listing","address":"Smoke Test Listing","listing_price":1250000,"external_source":"smoke-test","external_id":"smoke-listing-1"}'
+ingest_response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" \
+  "${CURL_ORIGIN[@]}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "X-Requested-With: XMLHttpRequest" \
+  ${XSRF:+-H "X-XSRF-TOKEN: $XSRF"} \
+  -X POST "$API_BASE/api/v1/ingest" \
+  -d "$INGEST_PAYLOAD")
+ingest_status=$(echo "$ingest_response" | tail -1)
+ingest_json=$(echo "$ingest_response" | sed '$d')
+assert_status "POST /ingest (property_listing)" "201" "$ingest_status"
+echo "$ingest_json" >> "$REPORT"
+
+property_id=$(echo "$ingest_json" | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['property_id'])" 2>/dev/null || echo "")
+if [[ -n "$property_id" ]]; then
+  prop_status=$(curl -s -o /dev/null -w "%{http_code}" -b "$COOKIE_JAR" \
+    "${CURL_ORIGIN[@]}" \
+    -H "Accept: application/json" \
+    -H "X-Requested-With: XMLHttpRequest" \
+    ${XSRF:+-H "X-XSRF-TOKEN: $XSRF"} \
+    "$API_BASE/api/v1/properties/$property_id")
+  assert_status "GET /properties/{ingested_id}" "200" "$prop_status"
+else
+  log "  FAIL  POST /ingest (missing property_id in response)"
+  fail=$((fail + 1))
+fi
+
+NOTE_PAYLOAD='{"type":"manual_note","entity_type":"property","entity_id":1,"content":"Smoke test observation"}'
+note_response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" \
+  "${CURL_ORIGIN[@]}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "X-Requested-With: XMLHttpRequest" \
+  ${XSRF:+-H "X-XSRF-TOKEN: $XSRF"} \
+  -X POST "$API_BASE/api/v1/ingest" \
+  -d "$NOTE_PAYLOAD")
+note_status=$(echo "$note_response" | tail -1)
+assert_status "POST /ingest (manual_note)" "201" "$note_status"
+
+deals_body=$(curl -s -b "$COOKIE_JAR" \
+  "${CURL_ORIGIN[@]}" \
+  -H "Accept: application/json" \
+  -H "X-Requested-With: XMLHttpRequest" \
+  ${XSRF:+-H "X-XSRF-TOKEN: $XSRF"} \
+  "$API_BASE/api/v1/deals")
+deal_id=$(echo "$deals_body" | python3 -c "import sys,json; d=json.load(sys.stdin)['data']; print(d[0]['id'] if d else '')" 2>/dev/null || echo "")
+
+if [[ -n "$deal_id" ]]; then
+  dismiss_status=$(curl -s -o /dev/null -w "%{http_code}" -b "$COOKIE_JAR" \
+    "${CURL_ORIGIN[@]}" \
+    -H "Accept: application/json" \
+    -H "X-Requested-With: XMLHttpRequest" \
+    ${XSRF:+-H "X-XSRF-TOKEN: $XSRF"} \
+    -X PATCH "$API_BASE/api/v1/deals/$deal_id/dismiss")
+  assert_status "PATCH /deals/{id}/dismiss" "200" "$dismiss_status"
+
+  deal_detail=$(curl -s -b "$COOKIE_JAR" \
+    "${CURL_ORIGIN[@]}" \
+    -H "Accept: application/json" \
+    -H "X-Requested-With: XMLHttpRequest" \
+    ${XSRF:+-H "X-XSRF-TOKEN: $XSRF"} \
+    "$API_BASE/api/v1/deals/$deal_id")
+  deal_stage=$(echo "$deal_detail" | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['stage'])" 2>/dev/null || echo "")
+  if [[ "$deal_stage" == "dismissed" ]]; then
+    log "  PASS  Deal dismissed (stage=dismissed)"
+    pass=$((pass + 1))
+  else
+    log "  FAIL  Deal dismiss verification (expected dismissed, got $deal_stage)"
+    fail=$((fail + 1))
+  fi
+else
+  log "  SKIP  Deal dismiss round trip (no deals present)"
+fi
+
 # 9. Unauthenticated should 401
 unauth_status=$(curl -s -o /dev/null -w "%{http_code}" \
   -H "Accept: application/json" \

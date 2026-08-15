@@ -33,7 +33,6 @@ class TimelineService
         return TimelineEvent::query()
             ->where('entity_type', $entityType)
             ->where('entity_id', $entityId)
-            ->orderByDesc('occurred_at')
-            ->get();
+            ->orderByDesc('occurred_at');
     }
 }

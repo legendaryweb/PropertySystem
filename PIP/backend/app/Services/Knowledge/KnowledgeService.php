@@ -2,6 +2,8 @@
 
 namespace App\Services\Knowledge;
 
+use App\Domain\Confidence\ConfidenceEngine;
+use App\Domain\Confidence\ConfidenceResult;
 use App\Domain\Knowledge\TimelineEventType;
 use App\Domain\Knowledge\VerificationStatus;
 use App\Models\Evidence;
@@ -13,6 +15,7 @@ class KnowledgeService
 {
     public function __construct(
         private TimelineService $timelineService,
+        private ConfidenceEngine $confidenceEngine,
     ) {}
 
     /**
@@ -34,7 +37,6 @@ class KnowledgeService
         }
 
         $evidence = Evidence::query()
-            ->where('user_id', $userId)
             ->whereIn('id', $evidenceIds)
             ->get();
 
@@ -55,17 +57,20 @@ class KnowledgeService
                 return $this->supersede($existing, $userId, $factValue, $evidence, $confidence, $status);
             }
 
+            $confidenceResult = $this->computeConfidence($confidence, $status, $evidence);
+
             $fact = KnowledgeFact::query()->create([
                 'user_id' => $userId,
                 'entity_type' => $entityType,
                 'entity_id' => $entityId,
                 'fact_key' => $factKey,
                 'fact_value' => $factValue,
-                'confidence' => $confidence,
+                'confidence' => $confidenceResult->confidence,
                 'verification_status' => $status,
-                'source_count' => $evidence->pluck('source')->unique()->count(),
-                'evidence_count' => $evidence->count(),
-                'last_verified_at' => $evidence->where('verified', true)->max('verified_date'),
+                'presentation_level' => $confidenceResult->presentationLevel,
+                'source_count' => $confidenceResult->sourceCount,
+                'evidence_count' => $confidenceResult->evidenceCount,
+                'last_verified_at' => $confidenceResult->lastVerifiedAt,
             ]);
 
             $fact->evidence()->sync($evidence->pluck('id'));
@@ -96,17 +101,20 @@ class KnowledgeService
     ): KnowledgeFact {
         $existing->update(['verification_status' => VerificationStatus::Superseded]);
 
+        $confidenceResult = $this->computeConfidence($confidence, $status, $evidence);
+
         $fact = KnowledgeFact::query()->create([
             'user_id' => $userId,
             'entity_type' => $existing->entity_type,
             'entity_id' => $existing->entity_id,
             'fact_key' => $existing->fact_key,
             'fact_value' => $factValue,
-            'confidence' => $confidence,
+            'confidence' => $confidenceResult->confidence,
             'verification_status' => $status,
-            'source_count' => $evidence->pluck('source')->unique()->count(),
-            'evidence_count' => $evidence->count(),
-            'last_verified_at' => $evidence->where('verified', true)->max('verified_date'),
+            'presentation_level' => $confidenceResult->presentationLevel,
+            'source_count' => $confidenceResult->sourceCount,
+            'evidence_count' => $confidenceResult->evidenceCount,
+            'last_verified_at' => $confidenceResult->lastVerifiedAt,
             'supersedes_id' => $existing->id,
         ]);
 
@@ -123,22 +131,54 @@ class KnowledgeService
         return $fact->load('evidence');
     }
 
+    /**
+     * @param  \Illuminate\Support\Collection<int, Evidence>  $evidence
+     */
+    private function computeConfidence(
+        float $confidence,
+        VerificationStatus $status,
+        $evidence,
+    ): ConfidenceResult {
+        return $this->confidenceEngine->calculate(
+            confidence: $confidence,
+            verificationStatus: $status,
+            sourceCount: $evidence->pluck('source')->unique()->count(),
+            evidenceCount: $evidence->count(),
+            lastVerifiedAt: $this->resolveLastVerifiedAt($evidence),
+        );
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Evidence>  $evidence
+     */
+    private function resolveLastVerifiedAt($evidence): ?\DateTimeInterface
+    {
+        $value = $evidence->where('verified', true)->max('verified_date');
+
+        if ($value === null) {
+            return null;
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return $value;
+        }
+
+        return new \DateTimeImmutable((string) $value);
+    }
+
     public function queryFacts(
-        int $userId,
         ?string $entityType = null,
         ?int $entityId = null,
         ?string $factKey = null,
         ?float $minConfidence = null,
     ) {
         return KnowledgeFact::query()
-            ->where('user_id', $userId)
             ->when($entityType, fn ($q) => $q->where('entity_type', $entityType))
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
             ->when($factKey, fn ($q) => $q->where('fact_key', $factKey))
             ->when($minConfidence !== null, fn ($q) => $q->where('confidence', '>=', $minConfidence))
             ->whereDoesntHave('supersededBy')
             ->with('evidence')
-            ->latest('id')
-            ->get();
+            ->latest('id');
     }
 }

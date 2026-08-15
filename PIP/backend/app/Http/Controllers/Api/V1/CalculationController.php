@@ -21,8 +21,6 @@ class CalculationController extends Controller
 
     public function financial(RunFinancialCalculationRequest $request, Property $property): CalculationSnapshotResource
     {
-        abort_if($property->user_id !== $request->user()->id, 403);
-
         $inputs = new FinancialInputs(
             purchasePrice: (float) $request->input('purchase_price', $property->listing_price ?? 0),
             monthlyRent: (float) $request->input('monthly_rent'),
@@ -46,8 +44,6 @@ class CalculationController extends Controller
 
     public function risk(RunRiskCalculationRequest $request, Property $property): CalculationSnapshotResource
     {
-        abort_if($property->user_id !== $request->user()->id, 403);
-
         $snapshot = $this->calculationService->runRisk(
             $property,
             $request->user()->id,
@@ -60,8 +56,6 @@ class CalculationController extends Controller
 
     public function investment(RunInvestmentCalculationRequest $request, Property $property): CalculationSnapshotResource
     {
-        abort_if($property->user_id !== $request->user()->id, 403);
-
         $inputs = new InvestmentInputs(
             netYield: (float) $request->input('net_yield'),
             grossYield: (float) $request->input('gross_yield'),

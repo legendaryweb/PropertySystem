@@ -87,12 +87,16 @@ export type EntityType =
 
 export type ConfidenceLevel = 'high' | 'medium' | 'low'
 
+export type PresentationLevel = 'fact' | 'likely' | 'uncertain' | 'speculative' | 'unsupported'
+
 export type IngestType = 'manual_note' | 'property_listing' | 'pdf' | 'document'
 
 export interface User {
   id: number
   name: string
   email: string
+  is_admin: boolean
+  is_active: boolean
 }
 
 export interface Municipality {
@@ -233,6 +237,7 @@ export interface KnowledgeFact {
   fact_value: unknown
   confidence: number
   verification_status: VerificationStatus
+  presentation_level: PresentationLevel | null
   source_count: number
   evidence_count: number
   last_verified_at: string | null

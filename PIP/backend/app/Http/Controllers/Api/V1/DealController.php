@@ -23,34 +23,26 @@ class DealController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $deals = Deal::query()
-            ->where('user_id', $request->user()->id)
+        $query = Deal::query()
             ->with('property')
             ->when($request->query('stage'), fn ($q, $stage) => $q->where('stage', $stage))
-            ->orderByDesc('composite_rank')
-            ->get();
+            ->orderByDesc('composite_rank');
 
-        return DealResource::collection($deals);
+        return DealResource::collection($this->paginateOrAll($query, $request));
     }
 
     public function show(Request $request, Deal $deal): DealResource
     {
-        abort_if($deal->user_id !== $request->user()->id, 403);
-
         return new DealResource($deal->load('property'));
     }
 
     public function dismiss(Request $request, Deal $deal): DealResource
     {
-        abort_if($deal->user_id !== $request->user()->id, 403);
-
         return new DealResource($this->dealEngineService->dismiss($deal)->load('property'));
     }
 
     public function rescore(Request $request, Deal $deal): DealResource
     {
-        abort_if($deal->user_id !== $request->user()->id, 403);
-
         $updated = $this->runDealPipelineAction->execute($deal->property, $request->user()->id);
 
         return new DealResource($updated);
@@ -58,8 +50,6 @@ class DealController extends Controller
 
     public function explain(Request $request, Deal $deal): JsonResponse
     {
-        abort_if($deal->user_id !== $request->user()->id, 403);
-
         $property = $deal->property;
         $response = $this->aiDecisionPipeline->run('explain_deal', [
             'address' => $property->address,

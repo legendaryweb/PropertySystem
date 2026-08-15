@@ -1,4 +1,5 @@
-FROM php:8.4-fpm
+# Contabo runs PHP 8.3 — keep the local image on the same major so behaviour matches.
+FROM php:8.3-fpm
 
 RUN apt-get update && apt-get install -y \
     git curl zip unzip libpq-dev libzip-dev tesseract-ocr \

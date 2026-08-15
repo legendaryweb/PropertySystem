@@ -22,7 +22,7 @@ Knowledge/evidence first. Maths decides; AI explains. Append-only history where 
 ## Working rules
 
 1. Canonical branch is `origin/main` — sync before work (local `main` may be stale).
-2. Read `docs/memory/PROJECT_HANDOFF.md` and `docs/memory/BRANCH_REVIEW.md` for current state.
+2. Read `docs/memory/PROJECT_HANDOFF.md` and `docs/memory/BRANCH_REVIEW.md` for current state, and `docs/ROADMAP.md` for the detailed phase plan, gap register, and domain ownership matrix.
 3. Read `docs/memory/LOCAL_MEMORY.md` when present for live endpoints, deploy SSH, and session notes (gitignored — never commit).
 4. Master plan PDF: `docs/memory/Property-Intelligence-Ecosystem-Master-Project-Plan.pdf`.
 5. Prefer small testable increments. Do not dump PMD/TAX backends into PIP without contracts.

@@ -69,7 +69,9 @@ class DealEngineService
         );
 
         if ($this->isExceptional($deal)) {
-            $this->notify($deal);
+            if (config('deal.notify_enabled')) {
+                $this->notify($deal);
+            }
             $deal->update([
                 'stage' => DealStage::Notified,
                 'notified' => true,
@@ -88,7 +90,9 @@ class DealEngineService
             }
         });
 
-        SendDealDigestJob::dispatch();
+        if (config('deal.notify_enabled')) {
+            SendDealDigestJob::dispatch();
+        }
     }
 
     public function dismiss(Deal $deal): Deal

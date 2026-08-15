@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Deploy PropertySystem PIP on Contabo bare-metal (run as root on the server,
-# or via: ssh root@HOST 'bash -s' < scripts/deploy.sh).
+# or via: ssh root@HOST 'bash /opt/propertysystem/scripts/deploy.sh').
 #
-# Expects /opt/propertysystem to already be a git working tree (sync from
-# workstation with scripts/sync-to-contabo.sh until a GitHub deploy key exists).
+# Prefers git pull via the Contabo read-only GitHub deploy key (OPS-1).
+# Fallback: workstation scripts/sync-to-contabo.sh, then run this script.
+#
+# Env:
+#   DEPLOY_REF   branch/ref to deploy (default: main)
+#   DEPLOY_PULL  1=fetch+hard-reset to origin/DEPLOY_REF (default), 0=skip pull
 set -euo pipefail
 
 ROOT="${PROPERTYSYSTEM_ROOT:-/opt/propertysystem}"
@@ -11,12 +15,24 @@ BACKEND="$ROOT/PIP/backend"
 FRONTEND="$ROOT/PIP/frontend"
 APP_USER="${PROPERTYSYSTEM_USER:-pip}"
 WEB_GROUP="${PROPERTYSYSTEM_WEB_GROUP:-www-data}"
+DEPLOY_REF="${DEPLOY_REF:-main}"
+DEPLOY_PULL="${DEPLOY_PULL:-1}"
 
 cd "$ROOT"
+
+if [[ "$DEPLOY_PULL" == "1" ]]; then
+  echo "==> Git fetch + reset to origin/${DEPLOY_REF}"
+  sudo -u "$APP_USER" git fetch origin --prune
+  sudo -u "$APP_USER" git checkout "$DEPLOY_REF"
+  sudo -u "$APP_USER" git reset --hard "origin/${DEPLOY_REF}"
+fi
 
 echo "==> Git status"
 sudo -u "$APP_USER" git rev-parse --short HEAD
 sudo -u "$APP_USER" git status -sb | head -20
+
+echo "==> Env contract (OPS-4)"
+bash "$ROOT/scripts/check-env-drift.sh" "$BACKEND/.env"
 
 echo "==> Composer (no-dev)"
 cd "$BACKEND"
@@ -42,7 +58,9 @@ if [[ ! -d node_modules ]]; then
 else
   sudo -u "$APP_USER" npm ci --prefer-offline
 fi
-sudo -u "$APP_USER" npm run build
+# Vite resolve aliases cover @property-system/ui + React peers on Contabo.
+# `tsc -b` fails without packages/ui node_modules; production bundle is vite.
+sudo -u "$APP_USER" npx vite build
 
 echo "==> Cache config/routes/views"
 cd "$BACKEND"
