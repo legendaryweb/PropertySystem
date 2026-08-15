@@ -85,6 +85,7 @@ See [BRANCH_REVIEW.md](./BRANCH_REVIEW.md) for full mapping. Headline:
 | Agent env | yes | `.cursor` install/start scripts |
 | Vite aliases | **not yet** | Branch `cursor/contabo-vite-ui-aliases-6cf2` only |
 | **Phase 3.1** | **on branch** | Property registry (`registry` schema, `POST /registry/resolve`, `registry:reconcile`, local uid minting removed) — branch `track-b/phase3-property-registry` |
+| **Phase 3.2** | **on branch** | Service-to-service tokens + abilities (`service:token`, `EnsureTokenAbility`, scoped routes; `pip:read` rejected by `POST /ingest`) — branch `track-b/phase3-property-registry` |
 
 **Local checkout note:** workspace `main` may still be at the initial commit. Always `git fetch` + sync to `origin/main` before coding.
 
@@ -128,7 +129,8 @@ Full phase-by-phase detail — gap register, ownership matrix, acceptance criter
 4. ~~GitHub deploy key on Contabo~~ — done 2026-08-15 (read-only, `deploy.sh` git-pulls `origin/$DEPLOY_REF`).  
 5. Point a domain + HTTPS (Certbot) at Contabo when ready — **deferred** while this is a personal VPS on bare IP.  
 6. ~~**Track B Phase 3.1:** property registry~~ — done 2026-08-15 (branch `track-b/phase3-property-registry`, not yet merged).  
-7. **Next:** Phase 3.2 service tokens + abilities, then 3.3 reference envelope + checksums, then 3.4 outbox `GET /changes?since=`.
+7. ~~**Phase 3.2:** service tokens + abilities~~ — done 2026-08-15 (same branch, not yet merged).  
+8. **Next:** Phase 3.3 reference envelope + checksums, then 3.4 outbox `GET /changes?since=`.
 
 ---
 

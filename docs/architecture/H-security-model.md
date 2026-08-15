@@ -7,7 +7,7 @@ phases — no aspirational claims.
 Companion to [D-integration-contracts.md](D-integration-contracts.md) §4 (auth on the wire) and
 [C-domain-ownership.md](C-domain-ownership.md) §7a (personal vs business).
 
-Last updated: 2026-08-14
+Last updated: 2026-08-15
 
 ---
 
@@ -59,17 +59,22 @@ authenticated users. `user_id` on these rows is retained as *provenance* ("who r
 tenancy filter. This is deliberate: market intelligence is a shared pool, and the personal/business
 split does **not** belong in PIP (C §7a).
 
-## 4. Machine-to-machine authentication (target)
+## 4. Machine-to-machine authentication (implemented 2026-08-15)
 
-`User` already `use HasApiTokens` (Sanctum), but **no token-issuing route exists yet** and no other
-system is a client. The design, from D §4.2:
+`User` already `use HasApiTokens` (Sanctum), but until Phase 3.2 no token-issuing command existed and no
+other system was a client. The design, from D §4.2, is now implemented:
 
-- Each consumer system (Hermes, PMD, TAX, DS) gets a **service token** — a Sanctum personal access token
-  — issued to a dedicated service user.
-- Tokens carry **ability scopes** (`read`, `ingest`, `write:knowledge`, …). A token can read and ingest
-  but never administer users or mint facts as `verified`.
-- Tokens are issued **manually** (Artisan/`tinker`) during Phase 3; there is no public token endpoint,
-  and service tokens are never embedded in frontend code.
+- Each consumer system (Hermes, PMD, DS — `tax` is issued by PMD later) gets a **service token** — a
+  Sanctum personal access token — issued to a dedicated service user (`*@service.local`, `is_active=false`
+  so it is token-only and cannot log in over a password session).
+- Tokens carry **ability scopes** (`pip:read`, `pip:ingest`, `pip:write`, `registry:resolve`). A token can
+  read and ingest but never administer users or mint facts as `verified`; `admin` is never granted to a
+  service user.
+- Tokens are issued **manually** via `php artisan service:token {consumer}`; there is no public token
+  endpoint, the plain text is printed once, and service tokens are never embedded in frontend code or git.
+- `App\Http\Middleware\EnsureTokenAbility` (aliased `abilities`) scopes machine requests only — the
+  presence of a bearer token is the machine signal, so session humans keep full PIP access (C §7a) while
+  service tokens are held to their abilities. A missing ability is 403 `code: forbidden`.
 - Requests arrive on `127.0.0.1`; the nginx/IPtables boundary keeps these surfaces off the public
   interface (D §3).
 
@@ -110,7 +115,7 @@ The rule is enforced by tests that assert the cross-entity and cross-user isolat
 | Inactive-user blocking | ✅ `is_active` in credential check | Same |
 | Admin role | ✅ `is_admin` + `EnsureUserIsAdmin` | Same |
 | User management API/UI | ✅ `/admin/users` + `AdminUsersPage` | Same |
-| Service tokens | ❌ `HasApiTokens` present, no issuance route | Phase 3: manual issuance, ability scopes, localhost-only |
+| Service tokens | ✅ `service:token` issuance, ability scopes, `EnsureTokenAbility`, localhost-only | Same (D §4.2) |
 | Personal/business scope | ❌ not in PIP (by design) | PMD/TAX enforce it (Phase 5/6) |
 | Rate limiting | ❌ `429` exists in the error envelope but no throttler is wired | Add `throttle` middleware to auth + ingest endpoints |
 | Cross-system login | ❌ only PIP has users today | Phase 3: shared identity once PMD/TAX exist |

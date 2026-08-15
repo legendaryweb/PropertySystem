@@ -10,7 +10,7 @@ Companion to [C-domain-ownership.md](C-domain-ownership.md) (who owns what) and
 **Status:** proposed. This document is frozen and versioned at the Phase 3 exit gate. Until then it is
 the target that Phase 2 work is written towards.
 
-Last updated: 2026-08-12
+Last updated: 2026-08-15
 
 ---
 
@@ -119,6 +119,14 @@ without affecting others. A service user is never granted `admin`. Service token
 browser-session routes and vice versa.
 
 *Acceptance (Phase 3.2): a token holding only `pip:read` receives 403 from `POST /api/v1/ingest`.*
+
+**Implemented 2026-08-15.** PIP now enforces this via `App\Http\Middleware\EnsureTokenAbility`
+(aliased `abilities`), which scopes machine requests only: the presence of a bearer token is the
+machine signal, so session-authenticated humans keep full PIP access (C §7a) while every service
+token is held to the abilities it was issued. A missing ability is a 403 `code: forbidden`, not 404.
+Tokens are issued/rotated by `php artisan service:token {consumer}` for `hermes`, `pmd`, `ds`
+(`tax`'s token carries `pmd:read` and is issued by PMD in Phase 5). Tokens are non-expiring by
+default (see D-Q4).
 
 ---
 
@@ -409,6 +417,6 @@ A cross-system call never retries a non-idempotent write without an idempotency 
 |---|----------|-------------------|
 | D-Q1 | Cursor or offset pagination? Offset is simpler and the datasets are small; cursor is correct for the append-only tables. Possibly offset for entities, cursor for timelines and price points. | Phase 2.8 |
 | D-Q2 | Does PIP need an outbox, or is it read-only to the rest of the ecosystem? Depends on **C-Q4**. | Phase 3.4 |
-| D-Q3 | Where does the registry sit in the ability namespace — `registry:resolve` as its own system, or an ability on each caller? | Phase 3.1 |
-| D-Q4 | Do service tokens expire, and if so who rotates them? Non-expiring tokens are simpler but weaker. | Phase 3.2 |
+| D-Q3 | Where does the registry sit in the ability namespace — `registry:resolve` as its own system, or an ability on each caller? | **Resolved 2026-08-15**: `registry:resolve` is its own ability, issued to PMD (Phase 3.2) |
+| D-Q4 | Do service tokens expire, and if so who rotates them? Non-expiring tokens are simpler but weaker. | **Resolved 2026-08-15**: non-expiring by default (self-hosted, small consumer set); rotation is `php artisan service:token {consumer}`, which revokes the consumer's previous token |
 | D-Q5 | Should `request_id` be accepted from the caller for cross-system tracing, or always server-generated? | Phase 3 |

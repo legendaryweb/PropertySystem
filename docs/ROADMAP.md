@@ -358,11 +358,15 @@ Objective: define how systems talk **before** any of them exist, so PMD is not r
 - *Acceptance met:* the same physical unit ingested by PIP and captured by PMD resolves to one `property_uid`; full suite green (96 tests, 293 assertions) against PostgreSQL + PostGIS
 - *Note:* the registry is currently called in-process via the `RegistryResolver` contract, so PIP property creation does not fail when the HTTP surface is down; PMD/TAX will call it over HTTP in Phase 5
 
-**3.2 Service-to-service auth**
-- Sanctum personal access tokens for machine users (`hermes`, `pmd`, `tax`, `ds`)
-- Ability scopes: `pip:read`, `pip:ingest`, `pmd:read`, etc.
-- Tokens never in git; issued by an artisan command, stored in each system's `.env`
-- *Acceptance:* a `pip:read` token is rejected by `POST /ingest`
+**3.2 Service-to-service auth — DONE 2026-08-15**
+- ✅ `personal_access_tokens` migration published (`2026_08_15_111702_create_personal_access_tokens_table.php`) — `User` already had `HasApiTokens` but no table existed, so `createToken()` was latent until now
+- ✅ `Ability` vocabulary (`App\Domain\Auth\Ability`): `pip:read`, `pip:write`, `pip:ingest`, `registry:resolve`. `pmd:*`/`tax:*` are defined by those systems when they exist (PIP enforces only its own + the registry's)
+- ✅ `abilities` middleware alias → `App\Http\Middleware\EnsureTokenAbility`. It scopes **machine** requests only: the presence of a bearer token is the machine signal, so session-authenticated humans keep full PIP access (C §7a) while every service token is held to the abilities it was issued (D §4.2 — "rejected on browser-session routes and vice versa")
+- ✅ `service:token {consumer}` artisan command issues/rotates a scoped token for `hermes` (`pip:read`, `pip:ingest`), `pmd` (`pip:read`, `registry:resolve`), `ds` (`pip:read`); service users are `*@service.local`, never `admin`, `is_active=false` (token-only). Plain text printed once. `tax` is omitted — its token carries `pmd:read`, enforced by PMD (Phase 5)
+- ✅ Routes gated by ability: reads → `pip:read`, `POST /ingest` → `pip:ingest`, direct mutations → `pip:write`, `POST /registry/resolve` → `registry:resolve`; a missing ability is 403 `code: forbidden`
+- ✅ Tests: `ServiceTokenTest` (11) — the acceptance, ability scoping, registry gating, session passthrough, command issuance/rotation
+- *Acceptance met:* a `pip:read` token receives 403 from `POST /api/v1/ingest`; full suite green (107 tests, 315 assertions)
+- *Deferred:* token expiry is non-expiring by default (D-Q4 — self-hosted, rotation is `service:token {consumer}`); service tokens can technically reach `/auth/*` (harmless no-op) — enforced separation only if a need arises
 
 **3.3 Reference envelope**
 - Canonical shape for cross-system references:
@@ -563,4 +567,4 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | ~~11~~ | ~~Contabo first git-pull deploy from `main`~~ — done 2026-08-15 (`b209b9e`; `/up`+SPA+login 200) | A |
 | ~~12~~ | ~~OPS-2 domain + HTTPS~~ — **deferred** (personal VPS / bare IP for now; required later) | A |
 | ~~13~~ | ~~Phase 3.1 — property identity registry~~ — done 2026-08-15 (registry schema, `/registry/resolve`, reconcile, local minting removed) | B |
-| 14 | Phase 3.2 — service-to-service tokens + abilities (`pip:read` rejected by `POST /ingest`) | B |
+| ~~14~~ | ~~Phase 3.2 — service-to-service tokens + abilities~~ — done 2026-08-15 (`service:token`, `EnsureTokenAbility`, scoped routes; `pip:read` rejected by `POST /ingest`) | B |
