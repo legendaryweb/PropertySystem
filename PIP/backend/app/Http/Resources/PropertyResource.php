@@ -8,9 +8,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class PropertyResource extends JsonResource
 {
     /**
-     * `property_uid` is deliberately withheld until the registry is live
-     * (deliverable E open question E-Q2): a consumer that cached a provisional
-     * uid would be holding one that Phase 3.1 reconciliation may rewrite.
+     * `property_uid` stays withheld (deliverable E-Q2): it is the registry's
+     * identity and PIP exposes the uid only via the reference envelope, never
+     * as a bare resource field. `checksum` (E §4.1) is exposed so a consumer can
+     * detect a material change without re-reading the whole entity.
      */
     public function toArray(Request $request): array
     {
@@ -33,6 +34,7 @@ class PropertyResource extends JsonResource
             'monthly_rates' => $this->monthly_rates,
             'description' => $this->description,
             'metadata' => $this->metadata,
+            'checksum' => $this->referenceChecksum(),
             'complex' => new ComplexResource($this->whenLoaded('complex')),
             'suburb' => new SuburbResource($this->whenLoaded('suburb')),
             'estate_agent' => new EstateAgentResource($this->whenLoaded('estateAgent')),

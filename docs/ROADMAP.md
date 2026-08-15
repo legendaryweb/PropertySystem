@@ -368,11 +368,14 @@ Objective: define how systems talk **before** any of them exist, so PMD is not r
 - *Acceptance met:* a `pip:read` token receives 403 from `POST /api/v1/ingest`; full suite green (107 tests, 315 assertions)
 - *Deferred:* token expiry is non-expiring by default (D-Q4 — self-hosted, rotation is `service:token {consumer}`); service tokens can technically reach `/auth/*` (harmless no-op) — enforced separation only if a need arises
 
-**3.3 Reference envelope**
-- Canonical shape for cross-system references:
-  `{ "system": "pmd", "entity": "transaction", "id": 4211, "property_uid": "...", "as_of": "2026-08-12T10:00:00Z", "checksum": "..." }`
-- Consumers store the checksum; a changed checksum means "source changed, re-verify"
-- *Acceptance:* TAX can detect that a referenced PMD expense amount changed
+**3.3 Reference envelope — DONE 2026-08-15**
+- ✅ `App\Domain\Reference\Checksum` — canonical `sha256:<hex>` digest over an entity's material fields (key-sorted, type-stable JSON), so two processes always agree regardless of field order
+- ✅ `App\Domain\Reference\ReferenceEnvelope` — the E §4 shape (`system`, `entity`, `id`, `uid`, `property_uid`, `as_of`, `checksum`, `display`) as an immutable value object with `changed()` for checksum comparison
+- ✅ `ChecksumSource` interface + `ComputesChecksum` trait; `Property` and `Deal` declare their **material** field lists (identity + money + scores), excluding cosmetic/internal fields (`description`, `metadata`, `notified`, timestamps)
+- ✅ `checksum` exposed on `PropertyResource` and `DealResource` (additive; `property_uid` stays withheld per E-Q2). Model factories `Property::referenceEnvelope()` / `Deal::referenceEnvelope()` assemble the full envelope
+- ✅ Tests: `ReferenceEnvelopeTest` (9) — material change moves the checksum, cosmetic change does not, order-independence, canonical shape, `changed()` detection, resource exposure, deal anchoring
+- *Acceptance met:* a changed `listing_price` (the money PIP owns today) produces a different checksum while a cosmetic edit does not — the exact mechanism TAX will use to detect a changed PMD expense amount. Full suite green (116 tests, 336 assertions)
+- *Note:* the checksum algorithm and per-entity field lists resolve **E-Q3** for PIP's entities; PMD/TAX define their own when built. Transport (outbox carrying the checksum) is 3.4
 
 **3.4 Change notification**
 - Outbox table + polling endpoint (`GET /changes?since=`) per system. Webhooks only later, via Hermes
@@ -568,3 +571,4 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | ~~12~~ | ~~OPS-2 domain + HTTPS~~ — **deferred** (personal VPS / bare IP for now; required later) | A |
 | ~~13~~ | ~~Phase 3.1 — property identity registry~~ — done 2026-08-15 (registry schema, `/registry/resolve`, reconcile, local minting removed) | B |
 | ~~14~~ | ~~Phase 3.2 — service-to-service tokens + abilities~~ — done 2026-08-15 (`service:token`, `EnsureTokenAbility`, scoped routes; `pip:read` rejected by `POST /ingest`) | B |
+| ~~15~~ | ~~Phase 3.3 — reference envelope + checksums~~ — done 2026-08-15 (`Checksum`, `ReferenceEnvelope`, per-entity material fields; `PropertyResource`/`DealResource` expose `checksum`) | B |

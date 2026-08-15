@@ -222,6 +222,11 @@ The owning system publishes which fields feed its checksum, and computes it over
 for a PMD expense: amount, currency, incurred date, category and property uid. Cosmetic edits do not
 churn it; material edits always do.
 
+**Implemented 2026-08-15 in PIP** (`App\Domain\Reference\`): `Checksum::for()` is `sha256:<hex>` over
+key-sorted, type-stable JSON; `Property` and `Deal` implement `ChecksumSource` and declare their
+material fields. `PropertyResource`/`DealResource` expose `checksum`, and
+`Property::referenceEnvelope()` / `Deal::referenceEnvelope()` assemble the full envelope.
+
 A consumer comparing a stored checksum against a fresh one gets exactly three outcomes:
 
 | Comparison | Meaning | Action |
@@ -299,7 +304,7 @@ already coerces; that convention becomes the contract.
 | 3 | 2.4 | Backfill the five seeded Centurion properties with provisional uids |
 | 4 | 2.5 | `ownership_entities` with a UUID key |
 | 5 | 3.1 | ~~Stand up the registry; reconcile PIP's provisional uids; remove local minting~~ — done 2026-08-15 |
-| 6 | 3.3 | Implement the envelope and per-entity checksum definitions |
+| 6 | 3.3 | ~~Implement the envelope and per-entity checksum definitions~~ — done 2026-08-15 (`App\Domain\Reference\`: `Checksum`, `ReferenceEnvelope`, `ChecksumSource`; wired on `Property`/`Deal`) |
 | 7 | 5 | PMD resolves through the registry from its first property |
 
 Steps 1 to 3 are additive and reversible — new nullable columns and new indexes only, no data loss on
@@ -315,5 +320,5 @@ against live data.
 |---|----------|-------------------|
 | E-Q1 | ~~Does the registry expose a merge API?~~ Resolved: admin-only, no API in Phase 3.1. `merge_log` table exists as the audit record; merging is a manual operation for now. | Phase 3.1 |
 | E-Q2 | ~~Should `property_uid` be exposed in PIP's public API before the registry is real?~~ Resolved: withheld until Phase 3.1; still withheld post-3.1 — `PropertyResource` does not expose `property_uid`. | Phase 2.4 |
-| E-Q3 | Checksum algorithm and field list per entity — needs fixing per entity in deliverable D before TAX is built | Phase 3.3 |
+| E-Q3 | Checksum algorithm and field list per entity — needs fixing per entity in deliverable D before TAX is built | **Resolved 2026-08-15** for PIP's entities: `sha256:<hex>` over key-sorted, type-stable JSON (`App\Domain\Reference\Checksum`); `Property` and `Deal` declare material fields (`ChecksumSource`). PMD/TAX define their own when built |
 | E-Q4 | ~~Does the registry need its own evidence trail, or is `property_aliases.claimed_identity` sufficient?~~ Resolved: `claimed_identity` jsonb is sufficient for now; no separate trail. | Phase 3.1 |

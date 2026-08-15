@@ -299,6 +299,11 @@ outbox_events
   occurred_at  timestamptz
 ```
 
+The checksum is the reference-envelope checksum from [E](E-shared-data-model.md) §4, implemented in
+Phase 3.3 as `sha256:<hex>` over key-sorted, type-stable JSON (`App\Domain\Reference\Checksum`), with
+per-entity material fields declared via `ChecksumSource`. Phase 3.4 wires this primitive into the
+outbox.
+
 ### 10.2 Polling endpoint
 
 ```

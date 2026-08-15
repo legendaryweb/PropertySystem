@@ -3,6 +3,10 @@
 namespace App\Models;
 
 use App\Contracts\RegistryResolver;
+use App\Domain\Reference\ChecksumSource;
+use App\Domain\Reference\ComputesChecksum;
+use App\Domain\Reference\ReferenceEnvelope;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,9 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 
-class Property extends Model
+class Property extends Model implements ChecksumSource
 {
-    use HasFactory, SoftDeletes;
+    use ComputesChecksum, HasFactory, SoftDeletes;
 
     protected $fillable = [
         'user_id',
@@ -104,6 +108,58 @@ class Property extends Model
         }
 
         return $claims;
+    }
+
+    /**
+     * Material fields for a cross-system reference checksum (deliverable E §4.1).
+     *
+     * Material = facts a consumer renders or reasons over: the identity of the
+     * unit, the asking price and running costs, and its location. Excluded on
+     * purpose: `description`/`metadata` (marketing copy), `external_source`/
+     * `external_id` (PIP's internal dedupe key), relationship ids and
+     * timestamps — so a cosmetic edit never churns the checksum.
+     *
+     * @return array<string, mixed>
+     */
+    public function checksumFields(): array
+    {
+        return [
+            'address' => $this->address,
+            'erf_number' => $this->erf_number,
+            'scheme_name' => $this->scheme_name,
+            'scheme_number' => $this->scheme_number,
+            'unit_number' => $this->unit_number,
+            'title_deed_number' => $this->title_deed_number,
+            'bedrooms' => $this->bedrooms,
+            'bathrooms' => $this->bathrooms,
+            'listing_price' => $this->listing_price,
+            'monthly_levies' => $this->monthly_levies,
+            'monthly_rates' => $this->monthly_rates,
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
+            'property_uid' => $this->property_uid,
+        ];
+    }
+
+    /**
+     * A cross-system reference envelope for this property (deliverable E §4),
+     * read at `$asOf`. `display` is a render-only cache; the checksum is the
+     * part a consumer compares to detect a material change.
+     *
+     * @param  array<string, mixed>  $display
+     */
+    public function referenceEnvelope(DateTimeInterface $asOf, array $display = []): ReferenceEnvelope
+    {
+        return new ReferenceEnvelope(
+            system: ReferenceEnvelope::SYSTEM_PIP,
+            entity: 'property',
+            id: $this->id,
+            checksum: $this->referenceChecksum(),
+            asOf: $asOf->format('Y-m-d\TH:i:s\Z'),
+            uid: $this->property_uid,
+            propertyUid: $this->property_uid,
+            display: $display,
+        );
     }
 
     /**
