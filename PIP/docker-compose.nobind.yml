@@ -11,22 +11,13 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+    env_file:
+      - ./backend/.env
     environment:
-      APP_ENV: local
-      APP_KEY: base64:Tk+BaP8O7Aoh1r7hpfYG7m/DgDVHOZFgREBHbWrPezs=
-      DB_CONNECTION: pgsql
       DB_HOST: postgres
-      DB_PORT: 5432
-      DB_DATABASE: pip
-      DB_USERNAME: pip
-      DB_PASSWORD: pip
       REDIS_HOST: redis
       OPENSEARCH_HOST: opensearch
-      OPENSEARCH_PORT: 9200
-      AI_PROVIDER: null
       SANCTUM_STATEFUL_DOMAINS: localhost:5174,localhost:8081,127.0.0.1:5174
-      SESSION_DOMAIN: localhost
-      FRONTEND_URL: http://localhost:5174
 
   nginx:
     build:

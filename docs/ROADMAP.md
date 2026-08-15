@@ -4,7 +4,7 @@ Companion to `docs/memory/Property-Intelligence-Ecosystem-Master-Project-Plan.pd
 This document is deliverable **J (Development Roadmap)** from master plan §17, and carries enough detail
 to hand any phase to an engineer or agent without further interpretation.
 
-Last updated: 2026-08-14
+Last updated: 2026-08-15
 Status legend: **DONE** / **IN PROGRESS** / **NOT STARTED** / **BLOCKED** — **DS** = completed by the DeepSeek agent in this development cycle (2026-08-14)
 
 ---
@@ -104,8 +104,8 @@ Sanctum cookie auth via `src/api/client.ts`; typed endpoint wrappers in `src/api
 | G4 | Document indexing gap. **Corrected 2026-08-12:** `DocumentController` has only `index`/`show` — there is *no* document creation endpoint to hook. Documents are created by `Ingestion/PdfDocumentHandler` via `POST /ingest`, and `IngestionPipeline` already dispatches `IndexEntityJob` when the handler returns `entity_type`/`entity_id`. The fix belongs in the handler. The controller does carry a stale unused `IndexEntityJob` import | `Ingestion/PdfDocumentHandler.php`, `IngestionPipeline:36` |
 | G5 | **No property identity fields** — `properties` has no erf number, scheme number, unit number, or `external_id`; dedupe and cross-system linking are impossible | `database/migrations/..._create_properties_table.php` |
 | G6 | **Ownership-entity access in PIP — deferred.** PIP is shared intelligence with no Personal/Business scope. Entity SoR + scoping land in **PMD (Phase 5)**; TAX personal = per-user, TAX business = admin-assigned (C §7a). Original G6 ("every table keys on user_id; no ownership entity") remains true as a *schema observation*, but fixing it inside PIP Phase 2 is **cancelled** | C §7a, Phase 2.5 narrowed |
-| G7 | **PostGIS is entirely unadopted.** Only the Docker image references it — no spatial column, no spatial index, no PHP spatial package, no spatial query anywhere in `app/`. `latitude`/`longitude` are plain `decimal(10,7)`. Phase 2.6 is a from-scratch adoption, not an improvement | properties migration, `composer.json` |
-| G8 | No geocoding service — lat/lng only populated if supplied | no geocoder in `app/` |
+| G7 | **PostGIS is entirely unadopted.** Only the Docker image references it — no spatial column, no spatial index, no PHP spatial package, no spatial query anywhere in `app/`. `latitude`/`longitude` are plain `decimal(10,7)`. Phase 2.6 is a from-scratch adoption, not an improvement — **resolved 2026-08-14 (Phase 2.6)**: `location geography(Point,4326)` + GiST indexes on `properties`/`complexes`, `scopeWithinRadius` | properties migration, `composer.json` |
+| G8 | No geocoding service — lat/lng only populated if supplied — **resolved 2026-08-14 (Phase 2.6)**: `GeocoderInterface` + `NullGeocoder`, `GeocodingService` fills missing coords on create | no geocoder in `app/` |
 | G9 | No listing discovery/scraping — `property_listing` ingest expects a hand-built payload | `Ingestion/PropertyListingHandler.php` |
 | G10 | No comparable-sales / rental-estimate engine, despite master plan §3 requiring both | `app/Domain/` |
 | G11 | Zero Hermes integration | no match for "hermes" in `PIP/` |
@@ -122,7 +122,7 @@ Sanctum cookie auth via `src/api/client.ts`; typed endpoint wrappers in `src/api
 | G17 | `DocumentController` carries a stale unused `IndexEntityJob` import | `DocumentController.php:7` |
 | G18 | Financial modelling assumptions (estimated rent, deposit, bond rate, term, insurance, vacancy, maintenance, management) live in unvalidated `property.metadata` JSON with hardcoded fallbacks | `DealEngineService:104-119` |
 | G19 | `SaFinancialCalculator::projectCashFlows()` opens the series with a fixed **−50,000** outflow regardless of actual deposit and transfer costs, so IRR does not reflect capital deployed | `SaFinancialCalculator.php:131` |
-| G20 | Search index lifecycle ignores soft delete, restore and force delete — most entities use `SoftDeletes`, so "deleted" is not a single event | `app/Models/`, `app/Http/Controllers/Api/V1/` |
+| G20 | Search index lifecycle ignores soft delete, restore and force delete — most entities use `SoftDeletes`, so "deleted" is not a single event — **resolved 2026-08-15 (Phase 2.3)**: soft delete removes the entity from the index (`destroy()` → `EntitySearchService::delete()` on all 11 controllers, `SearchIndexLifecycleTest`); restore and force-delete are not exposed as API routes, so there is no re-index path to wire in Phase 2 — they land with restore/forceDelete endpoints in a later phase | `app/Models/`, `app/Http/Controllers/Api/V1/` |
 | G21 | The `Actions` layer is partial (4 actions for ~21 controllers), contradicting the uniform pipeline described in `PIP/docs/architecture.md` | `app/Actions/` |
 | G22 | **No pagination anywhere.** Every `index()` calls `->get()` and returns every row the caller owns. Response size is unbounded and any client written today encodes that assumption — **resolved 2026-08-14 (Phase 2.8)** | all controllers in `app/Http/Controllers/Api/V1/` |
 | G23 | `withExceptions()` in `bootstrap/app.php` is empty — no standard error envelope, no machine-readable error codes — **resolved 2026-08-14 (Phase 2.8)** | `bootstrap/app.php:18` |
@@ -232,8 +232,8 @@ connection-string change.
 - OPS-1 GitHub deploy key on Contabo so the box can `git pull` (removes rsync step)
 - OPS-2 Domain + HTTPS via Certbot (needs a hostname from you)
 - OPS-3 Rotate `pmd`/`tax` bootstrap passwords before real data lands
-- OPS-4 `.env` drift check in `deploy.sh` (fail if a key in `.env.example` is missing live)
-- OPS-5 Install the `postgis` extension on the live cluster — **blocks Phase 2.6 deployment**
+- OPS-4 `.env` drift check in `deploy.sh` (fail if a key in `.env.example` is missing live) — **done 2026-08-15**: `scripts/check-env-drift.sh`, wired into `deploy.sh`
+- ~~OPS-5 Install the `postgis` extension on the live cluster~~ — **done 2026-08-14**: `postgresql-16-postgis-3` (3.4.2) + `CREATE EXTENSION postgis` in `pip`. Phase 2.6 migrate unblocked; Contabo `deploy.sh` for 2.4/2.6 still outstanding (§7 items 7–8)
 
 ---
 
@@ -264,7 +264,7 @@ Master plan §16/§17 demand a written discovery report before significant chang
 
 ---
 
-### Phase 2 — PIP hardening (Track B) — **IN PROGRESS**
+### Phase 2 — PIP hardening (Track B) — **DONE**
 
 Objective: make PIP trustworthy before other systems depend on it. No new domains.
 
@@ -305,19 +305,20 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 - Do **not** add `ownership_entity_id` filters to PIP list/show queries
 - *Acceptance:* documented in C; no PIP feature test required for entity isolation (that lands with PMD/TAX)
 
-**2.6 Geocoding (G8) + PostGIS (G7) — decided 2026-08-12: adopt PostGIS**
-- Migration adding `geography(Point,4326)` to `properties` and `complexes`, with a GiST index
-- Backfill from existing `latitude`/`longitude`; keep the decimal columns as the plain-JSON API representation
-- `Property::scopeWithinRadius($lat, $lng, $km)` and a `near=` filter on `GET /properties`
-- **Track A follow-up (OPS-5):** Contabo Postgres is currently stock — the `postgis` extension must be installed on the live cluster before this migration deploys, or `deploy.sh` will fail
-- Geocoder behind `App\Contracts\GeocoderInterface`, with a Null implementation so local dev needs no API key
-- *Acceptance:* "properties within 5 km of X" returns correct results locally and live; migration is reversible
+**2.6 Geocoding (G8) + PostGIS (G7) — DONE 2026-08-14 (DS)**
+- ✅ Migration `2026_08_14_000003_add_location_geography_to_properties_and_complexes.php` adds `geography(Point, 4326)` to `properties` and `complexes`, each with a GiST index; guarded to PostgreSQL (no-op on SQLite, which the feature tests run on). `CREATE EXTENSION IF NOT EXISTS postgis` runs automatically — the local Docker image is `postgis/postgis:16-3.4`
+- ✅ Backfill: `properties.location` populated from `latitude`/`longitude` via `ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography`; the decimal columns remain the plain-JSON API representation and are never dropped. `complexes.location` starts NULL (no coordinate source yet). `location` is also kept in sync on every property save (`Property::saved()` hook) since PostgreSQL `geography` is not an Eloquent-castable type
+- ✅ `Property::scopeWithinRadius($lat, $lng, $km)` — `ST_DWithin` on PostGIS (exact great-circle distance); bounding-box fallback on non-Postgres drivers. Wired as `near=lat,lng,km` on `GET /properties`; malformed/zero input → 422 `validation_failed`
+- ✅ Geocoder behind `App\Contracts\GeocoderInterface` with a `NullGeocoder` default (`GEOCODING_DRIVER=null`), bound in `AppServiceProvider`; `GeocodingService` fills missing coordinates on property create (controller + ingest listing handler) only when neither coordinate is supplied
+- ✅ Feature tests `tests/Feature/SpatialTest.php` (radius filter, malformed input, geocoding)
+- *Acceptance met:* radius filter correct locally; migration reversible (down drops the geography columns and indexes, leaving the decimal columns intact)
+- **Track A:** OPS-5 PostGIS package/extension on Contabo is done (2026-08-14). Remaining: run `sync-to-contabo.sh` + `deploy.sh` so Phase 2.6 (and 2.4 identity) migrations land live (§7 items 7–8)
 
 **2.7 Test coverage (G12, G13) — DONE 2026-08-14 (DS)**
 - ✅ Backend feature tests: `AuthTest` (login/logout/inactive/unauthenticated), `IngestTest` (manual note, listing + dedupe, pdf), `DealTest` (index/show/dismiss/rescore), `SearchTest` (SQL-fallback search), `CalculationTest` (financial/risk/investment)
 - ✅ Frontend: Vitest + Testing Library added; `client.test.ts` (CSRF memoise/reset/419), `ConfidenceBadge.test.tsx`, `LoginForm.test.tsx`, `PropertiesPage.test.tsx` — 12 tests, `npm test` green
 - ✅ `PIP/testing/smoke-test.sh` extended with ingest (listing + note) and deal-dismiss round trips → 16 checks when the frontend is up
-- *Note:* `php artisan test` cannot run in the local sandbox (no `pdo_sqlite`); the new feature tests are written and `php -l` clean, but unexecuted locally until a SQLite/Postgres test database is available
+- *Note:* feature tests run in Docker against PostgreSQL + PostGIS (`pip_testing`). Host PHP without `pdo_pgsql` cannot run them.
 
 **2.8 API contract surface (G15, G22, G23) — DONE 2026-08-14 (DS)**
 - ✅ Pagination on every list endpoint (G22) via a shared `Controller::paginateOrAll()` helper; opt-in `?paginate=1`, `per_page` default 50 / max 200. Applied to properties, complexes, suburbs, municipalities, developers, managing agents, body corporates, estate agents, inspections, evidence, observations, documents, deals, knowledge facts, timelines and admin users
@@ -326,7 +327,7 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 - ✅ `docs/architecture/D-integration-contracts.md` §5.2 corrected to Laravel's native paginator meta (`current_page`, `from`, `to`, `per_page`, `total`, `last_page`)
 - ✅ Feature tests `tests/Feature/ApiContractTest.php` (full-set default, opt-in pagination, `per_page` cap, 404/422/401 envelopes)
 - *Acceptance:* pagination is opt-in so the SPA is untouched; making it the default (and migrating the SPA) is the follow-on expand-migrate-contract step
-- *Note:* `php artisan test` still cannot run in the local sandbox (no `pdo_sqlite`); tests are `php -l` clean
+- *Note:* feature tests run in Docker against PostgreSQL + PostGIS (`pip_testing`). Host PHP without `pdo_pgsql` cannot run them.
 
 **2.9 Admin profile / user management + shared PIP intelligence — DONE 2026-08-14 (DS)**
 - `users.is_admin` (or equivalent role); seed `admin@pip.local` as admin
@@ -336,7 +337,7 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 - Cross-system single login is **out of scope** here — Phase 3 / deliverable H when PMD/TAX backends exist
 - *Acceptance:* admin creates a second user; that user logs in and sees the same properties/deals/knowledge as admin; non-admin cannot call user-admin endpoints (403)
 
-**Exit gate:** 2.4 merged and deployed; test suite green; OpenAPI published. 2.5 no longer blocks Phase 2 (deferred to PMD). 2.9 may ship in the same window but must not break seed login/smoke.
+**Exit gate:** code complete and tested — 80 passing tests (243 assertions) against PostgreSQL + PostGIS; OpenAPI published with the `near` param. 2.5 no longer blocks Phase 2 (deferred to PMD). 2.9 shipped without breaking seed login/smoke. **Contabo deploy of the 2.4 identity and 2.6 geography migrations remains a Track A follow-up** (§7 item 8) — no code change blocks the deploy.
 
 ---
 
@@ -548,6 +549,6 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | ~~6~~ | ~~Phase 2.7 test coverage~~ — done 2026-08-14 (DS) | B |
 | ~~6b~~ | ~~Phase 2.8 pagination + error envelope + OpenAPI~~ — done 2026-08-14 (DS) | B |
 | ~~6c~~ | ~~Phase 1 architecture docs B, F, G, H, I~~ — done 2026-08-14 (DS) | B |
-| 7 | Deploy 2.4 migration to Contabo (Track A runs `deploy.sh`) | A |
-| 8 | OPS-5 PostGIS extension on live cluster, then Phase 2.6 spatial + geocoder | A → B |
-| 7 | OPS-1 deploy key, OPS-3 password rotation | A |
+| ~~7~~ | ~~Phase 2 (2.1–2.9) code complete + tested locally (80 tests)~~ — done 2026-08-15 | B |
+| 8 | Deploy the 2.4 identity + 2.6 geography migrations to Contabo (Track A runs `deploy.sh`; OPS-5 PostGIS already installed live) | A |
+| 9 | OPS-1 deploy key, OPS-3 password rotation | A |

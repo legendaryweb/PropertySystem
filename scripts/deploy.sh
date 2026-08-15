@@ -18,6 +18,9 @@ echo "==> Git status"
 sudo -u "$APP_USER" git rev-parse --short HEAD
 sudo -u "$APP_USER" git status -sb | head -20
 
+echo "==> Env contract (OPS-4)"
+bash "$ROOT/scripts/check-env-drift.sh" "$BACKEND/.env"
+
 echo "==> Composer (no-dev)"
 cd "$BACKEND"
 sudo -u "$APP_USER" composer install --no-dev --optimize-autoloader --no-interaction
