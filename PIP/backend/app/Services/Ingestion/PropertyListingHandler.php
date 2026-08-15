@@ -6,6 +6,7 @@ use App\Contracts\IngestionHandlerInterface;
 use App\Domain\Knowledge\SourceType;
 use App\Models\Property;
 use App\Services\Ai\AiDecisionPipeline;
+use App\Services\Geocoding\GeocodingService;
 use App\Services\Knowledge\EvidenceService;
 use App\Services\Knowledge\TimelineService;
 use App\Services\ListingPriceHistoryService;
@@ -17,6 +18,7 @@ class PropertyListingHandler implements IngestionHandlerInterface
         private TimelineService $timelineService,
         private AiDecisionPipeline $aiPipeline,
         private ListingPriceHistoryService $priceHistoryService,
+        private GeocodingService $geocodingService,
     ) {}
 
     public function supports(string $type): bool
@@ -103,9 +105,18 @@ class PropertyListingHandler implements IngestionHandlerInterface
      */
     private function createProperty(array $payload, int $userId): Property
     {
+        $attributes = $this->attributesFrom($payload);
+        $coordinates = $this->geocodingService->coordinates(
+            $payload['address'],
+            $attributes['latitude'],
+            $attributes['longitude'],
+        );
+        $attributes['latitude'] = $coordinates['latitude'];
+        $attributes['longitude'] = $coordinates['longitude'];
+
         return Property::query()->create([
             'user_id' => $userId,
-            ...$this->attributesFrom($payload),
+            ...$attributes,
             'address' => $payload['address'],
         ]);
     }
@@ -125,6 +136,17 @@ class PropertyListingHandler implements IngestionHandlerInterface
 
         if (isset($payload['address'])) {
             $attributes['address'] = $payload['address'];
+        }
+
+        $coordinates = $this->geocodingService->coordinates(
+            $payload['address'] ?? $property->address,
+            $attributes['latitude'] ?? $property->latitude,
+            $attributes['longitude'] ?? $property->longitude,
+        );
+
+        if ($coordinates['latitude'] !== null && $coordinates['longitude'] !== null) {
+            $attributes['latitude'] = $coordinates['latitude'];
+            $attributes['longitude'] = $coordinates['longitude'];
         }
 
         $property->fill($attributes)->save();

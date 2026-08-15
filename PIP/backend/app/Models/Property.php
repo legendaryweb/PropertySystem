@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Property extends Model
@@ -61,6 +63,35 @@ class Property extends Model
                 $property->property_uid = (string) Str::uuid7();
             }
         });
+
+        static::saved(function (self $property): void {
+            static::syncLocation($property);
+        });
+    }
+
+    /**
+     * Keep the PostGIS `location` geography column in sync with the decimal
+     * `latitude`/`longitude` columns, which remain the plain-JSON API
+     * representation. `location` has no Eloquent cast (PostgreSQL geography is
+     * not an attribute type Laravel can round-trip), so it is written directly
+     * after the row is persisted.
+     *
+     * PostgreSQL-only: the geography type and PostGIS functions do not exist on
+     * other drivers, and on those the radius query uses a decimal bounding box
+     * instead (see scopeWithinRadius).
+     */
+    private static function syncLocation(self $property): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            return;
+        }
+
+        // ST_MakePoint(longitude, latitude): x first, then y. NULL coordinates
+        // produce a NULL point, clearing the location when coords are removed.
+        DB::update(
+            'UPDATE properties SET location = ST_SetSRID(ST_MakePoint(?::float8, ?::float8), 4326)::geography WHERE id = ?',
+            [$property->longitude, $property->latitude, $property->id],
+        );
     }
 
     public function user(): BelongsTo
@@ -96,5 +127,44 @@ class Property extends Model
     public function priceHistory(): HasMany
     {
         return $this->hasMany(ListingPricePoint::class);
+    }
+
+    /**
+     * Restrict to properties within `$kilometers` of a point.
+     *
+     * On PostgreSQL this uses the PostGIS `geography` column added in Phase 2.6
+     * (`ST_DWithin`, exact great-circle distance). On any other driver — which
+     * has no spatial type — it falls back to a latitude/longitude bounding box:
+     * a superset, not an exact radius.
+     */
+    public function scopeWithinRadius(Builder $query, ?float $latitude, ?float $longitude, ?float $kilometers): Builder
+    {
+        if ($latitude === null || $longitude === null || $kilometers === null || $kilometers <= 0) {
+            return $query;
+        }
+
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            return $query->whereRaw(
+                'ST_DWithin(location, ST_SetSRID(ST_MakePoint(?::float8, ?::float8), 4326)::geography, ?::float8)',
+                [$longitude, $latitude, $kilometers * 1000],
+            );
+        }
+
+        return $this->boundingBox($query, $latitude, $longitude, $kilometers);
+    }
+
+    /**
+     * Approximate fallback: ~111.32 km per degree of longitude at the equator,
+     * scaled by cos(latitude). The cosine is clamped to avoid division by zero
+     * near the poles.
+     */
+    private function boundingBox(Builder $query, float $latitude, float $longitude, float $kilometers): Builder
+    {
+        $latDelta = $kilometers / 110.574;
+        $lngDelta = $kilometers / (111.320 * max(cos(deg2rad($latitude)), 0.0001));
+
+        return $query
+            ->whereBetween('latitude', [$latitude - $latDelta, $latitude + $latDelta])
+            ->whereBetween('longitude', [$longitude - $lngDelta, $longitude + $lngDelta]);
     }
 }
