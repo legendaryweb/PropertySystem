@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Push local git tree to Contabo /opt/propertysystem (preserves live .env).
-# Use until the server has a read-only GitHub deploy key and can git pull.
+# Fallback: rsync local tree to Contabo /opt/propertysystem (preserves live .env).
+# Preferred path (OPS-1): Contabo has a read-only GitHub deploy key — run
+#   ssh root@HOST 'bash /opt/propertysystem/scripts/deploy.sh'
+# which fetches origin/main (or DEPLOY_REF) then builds/migrates.
+# Keep this script for emergency pushes of unpushed local commits.
 set -euo pipefail
 
 HOST="${CONTABO_HOST:-169.58.168.18}"
@@ -13,8 +16,11 @@ echo "==> Rsync $REPO_ROOT -> root@$HOST:$REMOTE_ROOT"
 rsync -az --delete \
   --exclude 'PIP/backend/.env' \
   --exclude 'PIP/backend/vendor/' \
+  --exclude 'PIP/backend/storage/' \
+  --exclude 'PIP/backend/bootstrap/cache/' \
   --exclude 'PIP/backend/node_modules/' \
   --exclude 'PIP/frontend/node_modules/' \
+  --exclude 'PIP/frontend/dist/' \
   --exclude '**/node_modules/' \
   --exclude 'docs/memory/LOCAL_MEMORY.md' \
   --exclude 'Property Intelligence Ecosystem Master Project Plan.pdf' \

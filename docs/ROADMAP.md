@@ -229,11 +229,13 @@ connection-string change.
 | Smoke | 11/11 local, 11/11 live |
 
 **Outstanding Track A follow-ups** (small, not blocking Track B):
-- OPS-1 GitHub deploy key on Contabo so the box can `git pull` (removes rsync step)
+- ~~OPS-1 GitHub deploy key on Contabo so the box can `git pull`~~ — **done 2026-08-15**: read-only deploy key as `pip`; `deploy.sh` fetches `origin/$DEPLOY_REF`
 - OPS-2 Domain + HTTPS via Certbot (needs a hostname from you)
-- OPS-3 Rotate `pmd`/`tax` bootstrap passwords before real data lands
+- ~~OPS-3 Rotate `pmd`/`tax` bootstrap passwords~~ — **done 2026-08-15**: `scripts/rotate-pmd-tax-passwords.sh` (live + local); secrets in `LOCAL_MEMORY.md`
 - OPS-4 `.env` drift check in `deploy.sh` (fail if a key in `.env.example` is missing live) — **done 2026-08-15**: `scripts/check-env-drift.sh`, wired into `deploy.sh`
-- ~~OPS-5 Install the `postgis` extension on the live cluster~~ — **done 2026-08-14**: `postgresql-16-postgis-3` (3.4.2) + `CREATE EXTENSION postgis` in `pip`. Phase 2.6 migrate unblocked; Contabo `deploy.sh` for 2.4/2.6 still outstanding (§7 items 7–8)
+- ~~OPS-5 Install the `postgis` extension on the live cluster~~ — **done 2026-08-14**: `postgresql-16-postgis-3` (3.4.2) + `CREATE EXTENSION postgis` in `pip`
+- ~~Contabo deploy of Phase 2.4 identity + 2.6 geography migrations~~ — **done 2026-08-15** (§7 item 8)
+- **Caveat:** Phase 2 tree (`0c1a69e`) is not on `origin/main` yet — keep `DEPLOY_PULL=0` + sync until that merge lands, or Contabo would regress to `e365696`
 
 ---
 
@@ -312,7 +314,7 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 - ✅ Geocoder behind `App\Contracts\GeocoderInterface` with a `NullGeocoder` default (`GEOCODING_DRIVER=null`), bound in `AppServiceProvider`; `GeocodingService` fills missing coordinates on property create (controller + ingest listing handler) only when neither coordinate is supplied
 - ✅ Feature tests `tests/Feature/SpatialTest.php` (radius filter, malformed input, geocoding)
 - *Acceptance met:* radius filter correct locally; migration reversible (down drops the geography columns and indexes, leaving the decimal columns intact)
-- **Track A:** OPS-5 PostGIS package/extension on Contabo is done (2026-08-14). Remaining: run `sync-to-contabo.sh` + `deploy.sh` so Phase 2.6 (and 2.4 identity) migrations land live (§7 items 7–8)
+- **Track A:** OPS-5 PostGIS package/extension on Contabo done (2026-08-14). Contabo migrate of 2.4 + 2.6 done 2026-08-15 (§7 item 8)
 
 **2.7 Test coverage (G12, G13) — DONE 2026-08-14 (DS)**
 - ✅ Backend feature tests: `AuthTest` (login/logout/inactive/unauthenticated), `IngestTest` (manual note, listing + dedupe, pdf), `DealTest` (index/show/dismiss/rescore), `SearchTest` (SQL-fallback search), `CalculationTest` (financial/risk/investment)
@@ -337,7 +339,7 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 - Cross-system single login is **out of scope** here — Phase 3 / deliverable H when PMD/TAX backends exist
 - *Acceptance:* admin creates a second user; that user logs in and sees the same properties/deals/knowledge as admin; non-admin cannot call user-admin endpoints (403)
 
-**Exit gate:** code complete and tested — 80 passing tests (243 assertions) against PostgreSQL + PostGIS; OpenAPI published with the `near` param. 2.5 no longer blocks Phase 2 (deferred to PMD). 2.9 shipped without breaking seed login/smoke. **Contabo deploy of the 2.4 identity and 2.6 geography migrations remains a Track A follow-up** (§7 item 8) — no code change blocks the deploy.
+**Exit gate:** code complete and tested — 80 passing tests (243 assertions) against PostgreSQL + PostGIS; OpenAPI published with the `near` param. 2.5 no longer blocks Phase 2 (deferred to PMD). 2.9 shipped without breaking seed login/smoke. **Contabo deploy of 2.4 identity + 2.6 geography migrations done 2026-08-15** (§7 item 8).
 
 ---
 
@@ -550,5 +552,7 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | ~~6b~~ | ~~Phase 2.8 pagination + error envelope + OpenAPI~~ — done 2026-08-14 (DS) | B |
 | ~~6c~~ | ~~Phase 1 architecture docs B, F, G, H, I~~ — done 2026-08-14 (DS) | B |
 | ~~7~~ | ~~Phase 2 (2.1–2.9) code complete + tested locally (80 tests)~~ — done 2026-08-15 | B |
-| 8 | Deploy the 2.4 identity + 2.6 geography migrations to Contabo (Track A runs `deploy.sh`; OPS-5 PostGIS already installed live) | A |
-| 9 | OPS-1 deploy key, OPS-3 password rotation | A |
+| ~~8~~ | ~~Deploy the 2.4 identity + 2.6 geography migrations to Contabo~~ — done 2026-08-15 (`sync-to-contabo.sh` + `deploy.sh`; batch 3) | A |
+| ~~9~~ | ~~OPS-1 deploy key, OPS-3 password rotation~~ — done 2026-08-15 | A |
+| 10 | Merge Phase 2 (`track-b` / `0c1a69e`) to `origin/main` so Contabo can `DEPLOY_PULL=1` without regressing | A/B |
+| 11 | OPS-2 domain + HTTPS (needs hostname) | A |
