@@ -554,5 +554,6 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | ~~7~~ | ~~Phase 2 (2.1–2.9) code complete + tested locally (80 tests)~~ — done 2026-08-15 | B |
 | ~~8~~ | ~~Deploy the 2.4 identity + 2.6 geography migrations to Contabo~~ — done 2026-08-15 (`sync-to-contabo.sh` + `deploy.sh`; batch 3) | A |
 | ~~9~~ | ~~OPS-1 deploy key, OPS-3 password rotation~~ — done 2026-08-15 | A |
-| 10 | Merge Phase 2 (`track-b` / `0c1a69e`) to `origin/main` so Contabo can `DEPLOY_PULL=1` without regressing | A/B |
-| 11 | OPS-2 domain + HTTPS (needs hostname) | A |
+| ~~10~~ | ~~Merge Phase 2 to `origin/main`~~ — done 2026-08-15 (PR #11) | A/B |
+| ~~11~~ | ~~Contabo first git-pull deploy from `main`~~ — done 2026-08-15 (`b209b9e`; `/up`+SPA+login 200) | A |
+| 12 | OPS-2 domain + HTTPS (needs hostname) | A |

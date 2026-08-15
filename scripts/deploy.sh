@@ -23,8 +23,10 @@ cd "$ROOT"
 if [[ "$DEPLOY_PULL" == "1" ]]; then
   echo "==> Git fetch + reset to origin/${DEPLOY_REF}"
   sudo -u "$APP_USER" git fetch origin --prune
-  sudo -u "$APP_USER" git checkout "$DEPLOY_REF"
+  # -f discards rsync/scp dirt so checkout cannot abort mid-deploy
+  sudo -u "$APP_USER" git checkout -f -B "$DEPLOY_REF" "origin/${DEPLOY_REF}"
   sudo -u "$APP_USER" git reset --hard "origin/${DEPLOY_REF}"
+  sudo -u "$APP_USER" git clean -fd
 fi
 
 echo "==> Git status"
@@ -45,8 +47,8 @@ if [[ -f "$BACKEND/.env" ]]; then
   chown "$APP_USER:$WEB_GROUP" "$BACKEND/.env"
   chmod 640 "$BACKEND/.env"
 fi
-# Public disk symlink (idempotent)
-sudo -u "$WEB_GROUP" php artisan storage:link 2>/dev/null || true
+# Public disk symlink (idempotent; run as app user — www-data cannot write public/)
+sudo -u "$APP_USER" php artisan storage:link 2>/dev/null || true
 
 echo "==> Migrate"
 sudo -u "$WEB_GROUP" php artisan migrate --force
