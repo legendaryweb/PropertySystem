@@ -1,6 +1,6 @@
 # PropertySystem — project handoff / memory
 
-Last updated: 2026-08-12  
+Last updated: 2026-08-15  
 Repo: https://github.com/legendaryweb/PropertySystem  
 Canonical branch: **`origin/main`**  
 Master plan PDF: [Property-Intelligence-Ecosystem-Master-Project-Plan.pdf](./Property-Intelligence-Ecosystem-Master-Project-Plan.pdf)  
@@ -84,6 +84,7 @@ See [BRANCH_REVIEW.md](./BRANCH_REVIEW.md) for full mapping. Headline:
 | **P2** | yes | Asking-price history (`listing_price_points`) + UI + tests |
 | Agent env | yes | `.cursor` install/start scripts |
 | Vite aliases | **not yet** | Branch `cursor/contabo-vite-ui-aliases-6cf2` only |
+| **Phase 3.1** | **on branch** | Property registry (`registry` schema, `POST /registry/resolve`, `registry:reconcile`, local uid minting removed) — branch `track-b/phase3-property-registry` |
 
 **Local checkout note:** workspace `main` may still be at the initial commit. Always `git fetch` + sync to `origin/main` before coding.
 
@@ -122,10 +123,12 @@ Full phase-by-phase detail — gap register, ownership matrix, acceptance criter
 [docs/ROADMAP.md](../ROADMAP.md). Summary:
 
 1. ~~Merge vite aliases / delete stale `cursor/*`~~ — done (Track A, 2026-08-12).  
-2. **Track B Phase 1:** architecture deliverables C, D, E first (ownership, contracts, shared data model).  
-3. **Track B Phase 2:** property identity columns (G5) and ownership-entity model (G6) — the two structural blockers for PMD/TAX.  
-4. Add a GitHub **deploy key** on Contabo so the server can `git pull` without workstation rsync (`scripts/sync-to-contabo.sh` is the interim path).  
-5. Point a domain + HTTPS (Certbot) at Contabo when ready.
+2. ~~**Track B Phase 1:** architecture deliverables C, D, E~~ — done 2026-08-12 (signed off).  
+3. ~~**Track B Phase 2:** property identity columns (G5) + ingest dedupe~~ — done 2026-08-12/15 (live on Contabo).  
+4. ~~GitHub deploy key on Contabo~~ — done 2026-08-15 (read-only, `deploy.sh` git-pulls `origin/$DEPLOY_REF`).  
+5. Point a domain + HTTPS (Certbot) at Contabo when ready — **deferred** while this is a personal VPS on bare IP.  
+6. ~~**Track B Phase 3.1:** property registry~~ — done 2026-08-15 (branch `track-b/phase3-property-registry`, not yet merged).  
+7. **Next:** Phase 3.2 service tokens + abilities, then 3.3 reference envelope + checksums, then 3.4 outbox `GET /changes?since=`.
 
 ---
 

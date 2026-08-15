@@ -230,12 +230,12 @@ connection-string change.
 
 **Outstanding Track A follow-ups** (small, not blocking Track B):
 - ~~OPS-1 GitHub deploy key on Contabo so the box can `git pull`~~ — **done 2026-08-15**: read-only deploy key as `pip`; `deploy.sh` fetches `origin/$DEPLOY_REF`
-- OPS-2 Domain + HTTPS via Certbot (needs a hostname from you)
+- OPS-2 Domain + HTTPS via Certbot — **deferred**: personal VPS stays on bare IP `http://169.58.168.18/` for now; still required before any wider/shared use
 - ~~OPS-3 Rotate `pmd`/`tax` bootstrap passwords~~ — **done 2026-08-15**: `scripts/rotate-pmd-tax-passwords.sh` (live + local); secrets in `LOCAL_MEMORY.md`
-- OPS-4 `.env` drift check in `deploy.sh` (fail if a key in `.env.example` is missing live) — **done 2026-08-15**: `scripts/check-env-drift.sh`, wired into `deploy.sh`
+- ~~OPS-4 `.env` drift check in `deploy.sh`~~ — **done 2026-08-15**: `scripts/check-env-drift.sh`, wired into `deploy.sh`
 - ~~OPS-5 Install the `postgis` extension on the live cluster~~ — **done 2026-08-14**: `postgresql-16-postgis-3` (3.4.2) + `CREATE EXTENSION postgis` in `pip`
 - ~~Contabo deploy of Phase 2.4 identity + 2.6 geography migrations~~ — **done 2026-08-15** (§7 item 8)
-- **Caveat:** Phase 2 tree (`0c1a69e`) is not on `origin/main` yet — keep `DEPLOY_PULL=0` + sync until that merge lands, or Contabo would regress to `e365696`
+- ~~Phase 2 merge to `origin/main` + first Contabo git-pull deploy~~ — **done 2026-08-15** (PR #11 / #12; live on `main`)
 
 ---
 
@@ -343,15 +343,20 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 
 ---
 
-### Phase 3 — Cross-system contracts (Track B) — **NOT STARTED**
+### Phase 3 — Cross-system contracts (Track B) — **IN PROGRESS**
 
 Objective: define how systems talk **before** any of them exist, so PMD is not retrofitted.
 
-**3.1 Property registry**
-- `registry` schema (own database or dedicated schema, per deliverable E)
-- Mint `property_uid` from identity fields; expose `POST /registry/resolve` returning an existing or new uid
-- PIP and PMD both call it; neither owns it
-- *Acceptance:* the same physical unit ingested by PIP and captured by PMD resolves to one `property_uid`
+**3.1 Property registry — DONE 2026-08-15**
+- ✅ `registry` schema in the `pip` database (promotable later, per E §3.5), created by reversible migration `2026_08_15_000001_create_registry_tables.php`: `registry.properties`, `registry.property_aliases`, `registry.merge_log`, with normalised lookup columns and indexes
+- ✅ `POST /registry/resolve` (routes/registry.php, mounted outside `/api/v1` under `auth:sanctum`) — `ResolveRequest` validates claims; `ResolveController` delegates to `PropertyRegistry`
+- ✅ Resolution rules 1–6 per E §3.3 (`App\Services\Registry\PropertyRegistry`): exact on `(source, source_ref)` and `title_deed_number`; strong on `(scheme_number, unit_number)`, `(scheme_name, unit_number, suburb)`, `(erf_number, municipality)`; mints a new uid only when nothing matches. Normalisation case-folds, strips punctuation, drops noise words and concatenates tokens. No fuzzy address matching.
+- ✅ `RegistryResolver` contract bound in `AppServiceProvider`; `Property` creation resolves through the registry instead of minting a provisional uid (local minting removed — E §3.6)
+- ✅ `properties.property_uid` relaxed from `UNIQUE` to a plain index (`2026_08_15_000002_relax_property_uid_uniqueness.php`) — one physical unit can be several PIP rows (one per listing source), so the uid is a many-to-one reference
+- ✅ `registry:reconcile` artisan command walks PIP properties and adopts registry uids, honouring `proposed_uid` only when minting new; idempotent
+- ✅ Tests: `RegistryTest` (14 — resolution rules, auth, no-PIP-FK, migration reversibility), `RegistryReconcileTest` (2 — legacy uid adoption, idempotency), plus `PropertyIdentityTest` updated for registry minting
+- *Acceptance met:* the same physical unit ingested by PIP and captured by PMD resolves to one `property_uid`; full suite green (96 tests, 293 assertions) against PostgreSQL + PostGIS
+- *Note:* the registry is currently called in-process via the `RegistryResolver` contract, so PIP property creation does not fail when the HTTP surface is down; PMD/TAX will call it over HTTP in Phase 5
 
 **3.2 Service-to-service auth**
 - Sanctum personal access tokens for machine users (`hermes`, `pmd`, `tax`, `ds`)
@@ -556,4 +561,6 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | ~~9~~ | ~~OPS-1 deploy key, OPS-3 password rotation~~ — done 2026-08-15 | A |
 | ~~10~~ | ~~Merge Phase 2 to `origin/main`~~ — done 2026-08-15 (PR #11) | A/B |
 | ~~11~~ | ~~Contabo first git-pull deploy from `main`~~ — done 2026-08-15 (`b209b9e`; `/up`+SPA+login 200) | A |
-| 12 | OPS-2 domain + HTTPS (needs hostname) | A |
+| ~~12~~ | ~~OPS-2 domain + HTTPS~~ — **deferred** (personal VPS / bare IP for now; required later) | A |
+| ~~13~~ | ~~Phase 3.1 — property identity registry~~ — done 2026-08-15 (registry schema, `/registry/resolve`, reconcile, local minting removed) | B |
+| 14 | Phase 3.2 — service-to-service tokens + abilities (`pip:read` rejected by `POST /ingest`) | B |

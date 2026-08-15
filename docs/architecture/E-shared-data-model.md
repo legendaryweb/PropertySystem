@@ -7,7 +7,7 @@ must add in Phase 2.4.
 Companion to [C-domain-ownership.md](C-domain-ownership.md) (who owns what) and
 [D-integration-contracts.md](D-integration-contracts.md) (how they talk).
 
-Last updated: 2026-08-12
+Last updated: 2026-08-15
 
 ---
 
@@ -52,13 +52,16 @@ South African property has better identifiers than an address string, and they s
 | `title_deed_number` | string, nullable | Strongest identifier when known; rarely present in a listing |
 | `external_source` | string, nullable | Which portal or feed the row came from |
 | `external_id` | string, nullable | That source's own identifier for the listing |
-| `property_uid` | uuid, nullable, unique | The registry-minted cross-system identity |
+| `property_uid` | uuid, nullable, indexed (non-unique) | The registry-minted cross-system identity |
 
 Two indexes matter:
 
 - **Unique composite on `(external_source, external_id)`**, partial so that rows with nulls do not
   collide. This is what makes ingest idempotent.
-- **Unique on `property_uid`**, nullable, so that a property can exist before it has been resolved.
+- **Index on `property_uid`**, non-unique. One physical unit can be represented by several PIP rows
+  (one per listing source), so `property_uid` is a many-to-one reference, not a row key. Phase 2.4
+  minted one provisional uid per row, so it carried a `UNIQUE` constraint that was trivially satisfied;
+  Phase 3.1 relaxes it to a plain index once the registry mints one uid per *unit*.
 
 All columns are nullable because listing data is genuinely incomplete — most portal listings give you
 a scheme name and unit number at best, and a title deed number almost never. A schema that demands
@@ -166,14 +169,19 @@ the promotion becomes a migration project — so this rule is worth a test.
 
 This resolves open question **C-Q1**.
 
-### 3.6 Before the registry exists
+### 3.6 Provisional uids and reconciliation
 
-Phase 2.4 lands before Phase 3.1, so PIP needs a `property_uid` with no registry to call.
+Phase 2.4 landed before Phase 3.1, so PIP minted a **provisional** `property_uid` locally in a
+`Property::booted()` creating hook. That provisional minting was removed in Phase 3.1: `Property`
+creation now resolves through the registry (`POST /registry/resolve` semantics in-process via the
+`RegistryResolver` contract), and the registry is the single system of record for `property_uid`.
 
-PIP mints a **provisional** UUID locally and records `external_source = 'pip-provisional'` in the alias
-data it will later submit. When the registry comes up, a one-off reconciliation walks PIP's properties,
-calls `resolve`, and rewrites any uid the registry maps elsewhere. Because nothing outside PIP has
-consumed those uids yet, the rewrite is safe. After Phase 3.1, local minting is removed.
+The one-off reconciliation is the `registry:reconcile` artisan command. It walks every PIP property,
+passes its identity claims (plus the current `property_uid` as `proposed_uid`), and rewrites any uid
+the registry maps elsewhere. The registry only honours `proposed_uid` when it mints a brand-new uid
+(rule 6), so a property that resolves to an existing uid adopts that uid instead of churning it.
+Because nothing outside PIP consumed the provisional uids, the rewrite is safe. The command is
+idempotent — a second run is a no-op.
 
 ---
 
@@ -290,7 +298,7 @@ already coerces; that convention becomes the contract.
 | 2 | 2.4 | `PropertyListingHandler` upserts on `(external_source, external_id)` instead of creating blindly |
 | 3 | 2.4 | Backfill the five seeded Centurion properties with provisional uids |
 | 4 | 2.5 | `ownership_entities` with a UUID key |
-| 5 | 3.1 | Stand up the registry; reconcile PIP's provisional uids; remove local minting |
+| 5 | 3.1 | ~~Stand up the registry; reconcile PIP's provisional uids; remove local minting~~ — done 2026-08-15 |
 | 6 | 3.3 | Implement the envelope and per-entity checksum definitions |
 | 7 | 5 | PMD resolves through the registry from its first property |
 
@@ -305,7 +313,7 @@ against live data.
 
 | # | Question | Needs deciding by |
 |---|----------|-------------------|
-| E-Q1 | Does the registry expose a merge API, or is merging admin-only at first? Leaning admin-only. | Phase 3.1 |
-| E-Q2 | Should `property_uid` be exposed in PIP's public API responses before the registry is real? Exposing a provisional uid risks a consumer caching one that later changes. Leaning: withhold until Phase 3.1. | Phase 2.4 |
+| E-Q1 | ~~Does the registry expose a merge API?~~ Resolved: admin-only, no API in Phase 3.1. `merge_log` table exists as the audit record; merging is a manual operation for now. | Phase 3.1 |
+| E-Q2 | ~~Should `property_uid` be exposed in PIP's public API before the registry is real?~~ Resolved: withheld until Phase 3.1; still withheld post-3.1 — `PropertyResource` does not expose `property_uid`. | Phase 2.4 |
 | E-Q3 | Checksum algorithm and field list per entity — needs fixing per entity in deliverable D before TAX is built | Phase 3.3 |
-| E-Q4 | Does the registry need its own evidence trail for identity claims, or is `property_aliases.claimed_identity` sufficient? | Phase 3.1 |
+| E-Q4 | ~~Does the registry need its own evidence trail, or is `property_aliases.claimed_identity` sufficient?~~ Resolved: `claimed_identity` jsonb is sufficient for now; no separate trail. | Phase 3.1 |

@@ -131,7 +131,7 @@ class PropertyIdentityTest extends TestCase
     }
 
     #[Test]
-    public function it_mints_a_provisional_property_uid_on_creation(): void
+    public function it_mints_a_registry_issued_property_uid_on_creation(): void
     {
         $user = User::factory()->create();
 
