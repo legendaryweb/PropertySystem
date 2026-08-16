@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit;
+namespace Tests\Integration;
 
 use App\Infrastructure\Ai\AiRequest;
 use App\Infrastructure\Ai\NullProvider;
@@ -12,9 +12,9 @@ use App\Services\Ai\PromptBuilder;
 use App\Services\Ai\RuleEngine;
 use App\Services\Knowledge\KnowledgeService;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\IntegrationTestCase;
 
-class AiDecisionPipelineTest extends TestCase
+class AiDecisionPipelineTest extends IntegrationTestCase
 {
     #[Test]
     public function it_returns_rule_engine_result_without_ai(): void

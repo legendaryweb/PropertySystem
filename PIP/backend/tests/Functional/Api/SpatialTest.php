@@ -1,14 +1,13 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Contracts\GeocoderInterface;
 use App\Models\Property;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
 /**
  * Phase 2.6 — spatial radius filter (G7) and geocoding (G8).
@@ -17,9 +16,8 @@ use Tests\TestCase;
  * `location` column; on SQLite it falls back to a latitude/longitude bounding
  * box, so these tests exercise the fallback path.
  */
-class SpatialTest extends TestCase
+class SpatialTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     #[Test]
     public function near_filter_returns_only_properties_within_radius(): void

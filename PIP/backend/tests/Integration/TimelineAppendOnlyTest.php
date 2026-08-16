@@ -1,19 +1,17 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Integration;
 
 use App\Domain\Knowledge\TimelineEventType;
 use App\Models\CalculationSnapshot;
 use App\Models\TimelineEvent;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\IntegrationTestCase;
 
-class TimelineAppendOnlyTest extends TestCase
+class TimelineAppendOnlyTest extends IntegrationTestCase
 {
-    use RefreshDatabase;
 
     #[Test]
     public function timeline_events_cannot_be_updated(): void

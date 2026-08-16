@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Domain\Deal\DealStage;
 use App\Domain\Reference\Checksum;
@@ -8,10 +8,9 @@ use App\Models\Deal;
 use App\Models\Property;
 use App\Models\User;
 use DateTimeImmutable;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
 /**
  * Phase 3.3 — reference envelope + checksums (deliverable E §4).
@@ -21,9 +20,8 @@ use Tests\TestCase;
  * moves the checksum, a cosmetic edit does not. The same proof holds for the
  * PMD expense amount TAX will reference once PMD exists.
  */
-class ReferenceEnvelopeTest extends TestCase
+class ReferenceEnvelopeTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     private function makeProperty(array $overrides = []): Property
     {

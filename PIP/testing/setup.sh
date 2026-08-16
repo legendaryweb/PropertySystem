@@ -14,7 +14,15 @@ until docker-compose exec -T postgres pg_isready -U pip -d pip >/dev/null 2>&1; 
 done
 
 echo "==> Installing PHP dependencies..."
-docker-compose run --rm --no-deps -e DB_WAIT_MAX_ATTEMPTS=1 app composer install --no-interaction --no-progress
+# Match the host UID/GID so vendor/ (esp. vendor/bin) stays writable on the
+# bind mount. Override entrypoint: the FPM entrypoint chowns as root and would
+# fail under --user. COMPOSER_HOME must be somewhere the host user can write.
+docker-compose run --rm --no-deps \
+  --user "$(id -u):$(id -g)" \
+  -e COMPOSER_HOME=/tmp/composer \
+  -e DB_WAIT_MAX_ATTEMPTS=1 \
+  --entrypoint composer \
+  app install --no-interaction --no-progress
 
 echo "==> Running migrations..."
 docker-compose exec -T app php artisan migrate --force

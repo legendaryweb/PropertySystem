@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
-class ExampleTest extends TestCase
+class ExampleTest extends FunctionalTestCase
 {
     /**
      * The root route redirects browsers to the SPA (Track A local gateway).

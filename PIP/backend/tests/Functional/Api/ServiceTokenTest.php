@@ -1,13 +1,12 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
 /**
  * Phase 3.2 — service-to-service tokens with ability scopes (deliverable D §4.2).
@@ -17,9 +16,8 @@ use Tests\TestCase;
  * humans authenticate by session cookie and are not ability-scoped, machines
  * authenticate by bearer token and are scoped to the abilities they were issued.
  */
-class ServiceTokenTest extends TestCase
+class ServiceTokenTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     /**
      * @param  list<string>  $abilities

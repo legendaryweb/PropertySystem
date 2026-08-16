@@ -1,20 +1,18 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Domain\Knowledge\TimelineEventType;
 use App\Models\ListingPricePoint;
 use App\Models\Property;
 use App\Models\TimelineEvent;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
-class PriceHistoryTest extends TestCase
+class PriceHistoryTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     #[Test]
     public function it_records_price_on_property_creation(): void

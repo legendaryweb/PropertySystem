@@ -1,18 +1,16 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Models\Property;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
-class AdminUserTest extends TestCase
+class AdminUserTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     #[Test]
     public function non_admin_cannot_access_user_admin_endpoints(): void

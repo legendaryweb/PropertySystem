@@ -1,19 +1,17 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Domain\Knowledge\SourceType;
 use App\Models\Evidence;
 use App\Models\Property;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
-class KnowledgeFactTest extends TestCase
+class KnowledgeFactTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     #[Test]
     public function it_requires_evidence_to_create_a_fact(): void

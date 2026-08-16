@@ -8,8 +8,14 @@
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
         </testsuite>
-        <testsuite name="Feature">
-            <directory>tests/Feature</directory>
+        <testsuite name="Architecture">
+            <directory>tests/Architecture</directory>
+        </testsuite>
+        <testsuite name="Integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
+        <testsuite name="Functional">
+            <directory>tests/Functional</directory>
         </testsuite>
     </testsuites>
     <source>
@@ -24,8 +30,8 @@
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>
         <env name="CACHE_STORE" value="array" force="true"/>
         <!--
-          Contabo parity: feature tests run against PostgreSQL + PostGIS, not
-          SQLite. A dedicated pip_testing database keeps RefreshDatabase from
+          Contabo parity: integration/functional tests run against PostgreSQL + PostGIS,
+          not SQLite. A dedicated pip_testing database keeps RefreshDatabase from
           wiping the interactive `pip` seed data. force=true is required because
           Docker Compose injects DB_* into the process environment and PHPUnit
           otherwise leaves those values alone.

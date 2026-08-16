@@ -1,22 +1,20 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Integration;
 
 use App\Models\Property;
 use App\Models\Registry\RegistryProperty;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\IntegrationTestCase;
 
 /**
  * Phase 3.1 — `registry:reconcile` migrates PIP's provisional uids into the
  * registry without churning stable uids (deliverable E §3.6).
  */
-class RegistryReconcileTest extends TestCase
+class RegistryReconcileTest extends IntegrationTestCase
 {
-    use RefreshDatabase;
 
     #[Test]
     public function it_adopts_a_legacy_provisional_uid_into_the_registry(): void

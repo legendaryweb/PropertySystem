@@ -5,9 +5,9 @@ namespace Tests\Unit;
 use App\Domain\Financial\FinancialInputs;
 use App\Domain\Financial\SaFinancialCalculator;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\UnitTestCase;
 
-class SaFinancialCalculatorTest extends TestCase
+class SaFinancialCalculatorTest extends UnitTestCase
 {
     private SaFinancialCalculator $calculator;
 

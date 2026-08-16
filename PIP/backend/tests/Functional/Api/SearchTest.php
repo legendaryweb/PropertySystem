@@ -1,18 +1,16 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Models\Property;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
-class SearchTest extends TestCase
+class SearchTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     #[Test]
     public function search_returns_matching_properties_via_sql_fallback(): void

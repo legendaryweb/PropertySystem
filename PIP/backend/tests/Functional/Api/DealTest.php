@@ -1,20 +1,18 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Domain\Deal\DealStage;
 use App\Models\Deal;
 use App\Models\Property;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
-class DealTest extends TestCase
+class DealTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     /**
      * @return array{0: User, 1: Property, 2: Deal}

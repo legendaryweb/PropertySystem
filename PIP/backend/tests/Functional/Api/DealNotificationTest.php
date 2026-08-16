@@ -1,21 +1,19 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Jobs\SendDealDigestJob;
 use App\Models\Property;
 use App\Models\User;
 use App\Notifications\ExceptionalDealNotification;
 use App\Services\Deal\DealEngineService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
-class DealNotificationTest extends TestCase
+class DealNotificationTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     /**
      * @return array{0: User, 1: Property}

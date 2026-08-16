@@ -1,0 +1,66 @@
+name: CI Full
+
+on:
+  push:
+    branches: [main]
+    tags: ['*']
+  schedule:
+    - cron: '0 3 * * *'  # nightly
+
+jobs:
+  full:
+    name: PIP full stack — smoke + Playwright acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      FRONTEND_URL: http://localhost:5174
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, pdo_pgsql, zip, intl
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install backend dependencies (host bind-mount)
+        working-directory: PIP/backend
+        run: |
+          composer install --no-progress --prefer-dist --no-interaction
+          cp ../.env.example .env
+          php artisan key:generate --ansi
+
+      - name: Build and start the lean stack
+        working-directory: PIP
+        run: docker compose up -d --build --wait postgres redis app nginx frontend
+
+      - name: Migrate and seed
+        working-directory: PIP
+        run: docker compose exec -T app php artisan migrate --seed --force --no-interaction
+
+      - name: Run smoke tests
+        working-directory: PIP/testing
+        run: bash smoke-test.sh
+
+      - name: Install Playwright and Chromium
+        working-directory: tests-e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run acceptance tests (login → search → calculation)
+        working-directory: tests-e2e
+        run: npx playwright test
+
+      - name: Upload Playwright artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            tests-e2e/test-results/
+            tests-e2e/playwright-report/
+          retention-days: 14

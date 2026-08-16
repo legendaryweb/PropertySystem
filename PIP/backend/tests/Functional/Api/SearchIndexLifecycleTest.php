@@ -1,18 +1,16 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Models\Property;
 use App\Models\User;
 use App\Services\EntitySearchService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
-class SearchIndexLifecycleTest extends TestCase
+class SearchIndexLifecycleTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     #[Test]
     public function it_removes_a_property_from_the_search_index_on_delete(): void

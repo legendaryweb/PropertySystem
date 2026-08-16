@@ -1,17 +1,15 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Models\Property;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
-class ApiContractTest extends TestCase
+class ApiContractTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     private function seedProperties(User $user, int $count = 5): void
     {

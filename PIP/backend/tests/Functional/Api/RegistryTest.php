@@ -1,25 +1,23 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Models\Property;
 use App\Models\Registry\RegistryProperty;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
 /**
  * Phase 3.1 — property registry (deliverable E §3): resolution rules, the
  * no-foreign-key discipline, and migration reversibility.
  */
-class RegistryTest extends TestCase
+class RegistryTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     /**
      * @param  array<string, mixed>  $claims

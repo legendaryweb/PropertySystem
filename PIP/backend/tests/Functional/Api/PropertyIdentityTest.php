@@ -1,21 +1,19 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Functional\Api;
 
 use App\Models\ListingPricePoint;
 use App\Models\Property;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\FunctionalTestCase;
 
 /**
  * Phase 2.4 — property identity and ingest deduplication (roadmap G5, G16).
  */
-class PropertyIdentityTest extends TestCase
+class PropertyIdentityTest extends FunctionalTestCase
 {
-    use RefreshDatabase;
 
     /**
      * @param  array<string, mixed>  $overrides
