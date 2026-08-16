@@ -8,7 +8,8 @@ Companion to [C-domain-ownership.md](C-domain-ownership.md) (who owns what data)
 answers "what is each system allowed to be", the other two answer "what does it own" and "how does it
 talk".
 
-Last updated: 2026-08-14
+Last updated: 2026-08-16 (PMD scope expanded to a financial and portfolio engine — §1, §3.2, §3.4, §5;
+TAX scope expanded earlier the same day — §3.3, §5)
 
 ---
 
@@ -30,8 +31,8 @@ The five systems, and the one shared component:
 | Code | Role | Status today |
 |------|------|--------------|
 | **PIP** | Property Intelligence Platform — external **market** intelligence: listings, asking-price history, comparables, deal scoring, market knowledge | Full Laravel + React app; the only backend |
-| **PMD** | Property Management — system of record for **owned** stock: purchases, bonds, tenants, leases, income, expenses | Vite shell only |
-| **TAX** | Tax information — personal and business **tax** profiles, evidence-first | Vite shell only |
+| **PMD** | Property Management — system of record for **owned** stock, and the deterministic **financial and portfolio engine** over it: purchases, bonds and amortisation, tenants, leases, income, expenses, cash flow, portfolio position, scenarios and acquisition capacity ([L](L-pmd-financial-engine.md)) | Vite shell only |
+| **TAX** | Tax intelligence — personal, business and trust **tax** profiles; versioned SARS rules, section 7C and exposure monitoring, evidence-first ([K](K-tax-engine.md)) | Vite shell only |
 | **DS** | Decision/portfolio layer — read-only aggregation for a unified view | Vite shell only |
 | **Hermes** | Existing AI/orchestration gateway; a **client** of PIP, never a system of record | Running at `/home/hermes/.hermes` on Contabo; zero integration |
 | **Registry** | The one genuinely shared identity component: mints `property_uid` | Not built; designed in [E](E-shared-data-model.md) §3 |
@@ -78,29 +79,49 @@ rule, not a style preference.
 | Expose the whole intelligence pool to every authorised human (shared reads) | Enforce Personal vs Business scope — PIP has no entity scope; that lives in PMD/TAX |
 | Use Ollama (default) → OpenAI (fallback) → Null, fully offline-capable | Present a zero-evidence fact as `fact` — `ConfidenceEngine` returns `unsupported` at zero evidence |
 
-### 3.2 PMD — owned stock
+### 3.2 PMD — owned stock and the financial engine
+
+Scope expanded 2026-08-16 from owned-property record-keeping to a **deterministic financial and portfolio
+engine**. Full specification: [L-pmd-financial-engine.md](L-pmd-financial-engine.md).
 
 | May | Must not |
 |-----|----------|
-| Own purchases, bonds, tenants, leases, rental income, expenses, valuations (owned), property documents | Write an asking price or a market valuation as its own — that is PIP's SoR |
-| Own `ownership_entities` (Personal, Buckley's Dynasty, …) and the user↔entity assignment | Create a property record without resolving `property_uid` through the registry |
-| Enforce entity-scoped access on all money and owned-property tables | Silently mix Personal and business rows in a query — separation is structural and tested |
+| Own purchases, acquisition costs, bonds, tenants, leases, rental income, expenses, valuations (owned), property documents | Write an asking price or a market valuation as its own — that is PIP's SoR |
+| Own `ownership_entities` (Personal, Buckley's Dynasty, …), which **are** the property profiles, and the per-entity access grants | Create a property record without resolving `property_uid` through the registry |
+| Enforce entity-scoped access on all money and owned-property tables; let a user hold several entities and switch between them | Silently mix Personal and business rows in a query, or aggregate across entities without an `integrate` grant on each — separation is structural and tested |
+| Own the **bond model**: rate history, movements, statements, and a reconstructed and projected **amortisation schedule** splitting interest, capital, additional capital and advances | Approximate amortisation mechanics where the real schedule is required, or silently adjust a schedule to match a statement (L §4.2) |
+| Compute property cash flow, single-entity portfolio position, strategy statuses, acquisition capacity and scenarios, deterministically | Let AI produce a rand amount, a rate, a date or a status — AI explains figures it did not compute (L §20) |
+| Model time as monthly periods, historical through projected, and label every value `ACTUAL` / `CALCULATED` / `PROJECTED` / `ASSUMED` / `WARNING` / `REQUIRES REVIEW` | Let a projection overwrite an actual, or a scenario write to a recorded bond, lease or expense (L §10.2, §11.2) |
+| Hold interest, vacancy, reserve and strategy thresholds as **versioned, effective-dated data** resolved per calculation | Hard-code a rate, a vacancy assumption or a threshold in application logic, or default silently when one cannot be resolved (L §5.1) |
+| Publish rental income, expenses, the **bond interest/capital split** and valuations to TAX as reference envelopes | Decide deductibility, capital-vs-revenue treatment or any other tax question — that is TAX's SoR (L §15.2) |
+| Own shareholder-loan *references* where such a loan funded a property | Own a shareholder/director loan or its section 7C consequences (C §3.1) |
 
-### 3.3 TAX — tax intelligence
+### 3.3 TAX — tax intelligence and exposure monitoring
+
+Scope expanded 2026-08-16 from document classification to a **forward-looking tax exposure engine**. Full
+specification: [K-tax-engine.md](K-tax-engine.md).
 
 | May | Must not |
 |-----|----------|
 | Own tax profiles, tax years, classifications, treatments, tax documents | Re-key a PMD transaction amount as authoritative — it stores a reference envelope, never a copy of the money |
 | Reference PMD transactions by `{system, entity, id, checksum}` | Silently follow a changed PMD amount — a checksum mismatch flags the treatment for review |
-| Keep personal tax per-user and business tax admin-assigned | Let user A see user B's personal tax |
+| Own **tax entities** (personal / business / trust) and per-profile access grants | Let a user reach another user's profile without a grant, or let a platform admin see every profile implicitly |
+| Own the **versioned SARS rules repository** — every rate, threshold, exemption and official interest rate as dated data | Hard-code a SARS value in application logic, or fall back to a default when no rule resolves (K §4, §19) |
+| Own **shareholder/director loans** and their forecasting | Own a bank bond, a property, rental income or an expense — those are PMD's SoR |
+| Compute **section 7C deemed donations**, donations-exemption utilisation, interest exposure and marginal-bracket projections | Let a deemed donation increase a loan's principal — actual liability and tax calculation are separate (K §6.5) |
+| Raise threshold warnings *before* a limit is reached, on configurable bands | Wait until a threshold has been exceeded to report it |
+| Accept **proposed** rule changes from Hermes and cron as `PENDING_REVIEW` | Let automation activate a tax rule — activation is a human, audited action (K §13.4) |
+| Recalculate future and open-year projections when a rule changes | Rewrite a completed tax year, except to flag a genuinely retrospective change for review |
+| Label every value `CALCULATED` / `PROJECTED` / `WARNING` / `REQUIRES REVIEW` | Present a tax optimisation calculation as a definitive legal or tax ruling |
 
 ### 3.4 DS — decision layer
 
 | May | Must not |
 |-----|----------|
-| Aggregate PIP + PMD + TAX into portfolio views, in memory | Persist any domain data beyond a cache |
+| Aggregate PIP + PMD + TAX into **cross-system** portfolio views, in memory | Persist any domain data beyond a cache |
 | Cache with an explicit, rendered `as_of` staleness marker | Serve a stale money figure without a staleness label |
 | Interleave timeline events from multiple systems for display | Store its own copy of another system's timeline |
+| Render PMD's single-entity portfolio figures alongside PIP market valuations and TAX consequences | **Recompute** a portfolio figure PMD already computed — two engines produce two answers and no way to tell which is right (C §3.2) |
 
 ### 3.5 Hermes — orchestration, not authority
 
@@ -109,6 +130,7 @@ rule, not a style preference.
 | Call PIP over localhost with a scoped service token (read, ingest) | Touch the database directly — every tool is a thin HTTP call |
 | Produce `Evidence` (`source_type = hermes`) and **unverified** `KnowledgeFact`s | Update a field on `properties`, or create a *verified* fact |
 | OCR beyond Tesseract, listing enrichment, research summaries | Decide a score, a deal, or a tax treatment — mathematics and humans do that |
+| Research SARS sources and **propose** versioned tax-rule changes as `PENDING_REVIEW` | Activate a tax rule, or source a SARS value from anything other than SARS (K §13) |
 
 ### 3.6 Registry — identity only
 
@@ -126,7 +148,9 @@ rule, not a style preference.
 2. **PMD** buys the property, resolves the *same* `property_uid`, and records purchase, bond, tenant,
    lease and expenses.
 3. **TAX** polls PMD's `GET /changes`, records references (not copies) with checksums, and proposes
-   treatments that a human confirms.
+   treatments that a human confirms. Independently of PMD, it resolves SARS rules by tax year, computes
+   section 7C exposure on the shareholder loans it owns, tracks donations-exemption utilisation, and warns
+   before a threshold is reached.
 4. **DS** reads all three, joins on `property_uid` and the reference envelopes, and renders a single
    portfolio view with provenance and `as_of` on every figure.
 5. **Hermes** assists at each step as a client — enriching, OCR-ing, summarising — always writing
@@ -144,11 +168,24 @@ The order is fixed by dependency, not preference:
 ```
 Phase 0 ops → Phase 1 docs (this) → Phase 2 PIP hardening → Phase 3 contracts
                                                           ├→ Phase 4 Hermes
-                                                          ├→ Phase 5 PMD
-                                                          │     ├→ Phase 6 TAX
-                                                          └─────└→ Phase 7 DS
-                                                                  └→ Phase 8 discovery
+                                                          ├→ Phase 5 PMD ──┐
+                                                          │                ├→ Phase 6.11-6.12 TAX + PMD data
+                                                          ├→ Phase 6.0-6.10 TAX rules engine, 7C, donations
+                                                          │                └→ Phase 7 DS
+                                                          └────────────────── → Phase 8 discovery
 ```
+
+**Revised 2026-08-16.** The TAX rules engine, loans, section 7C, donations tracking and rule-change
+automation (6.0–6.10) depend on the Phase 3 contracts, not on PMD — a deemed donation needs a loan, a tax
+year and a SARS official rate, none of which PMD owns. Only PMD-sourced rental/expense/bond references and
+the dashboard rendering them (6.11–6.12) sit behind Phase 5.
+
+**Revised 2026-08-16 — Phase 5 is substantially larger than "PMD CRUD".** The original Phase 5 was a
+thirteen-table schema plus six build steps. With [L](L-pmd-financial-engine.md) it becomes fourteen
+sub-phases: entities and grants, acquisition, the bond and amortisation engine, the period model, cash
+flow, portfolio, strategy rules, acquisition capacity, scenarios, monitoring, the outbox and the dashboard.
+The critical path does not move — it is still the gate everything downstream waits on — but its length
+does, and Phase 7 (DS) now consumes computed PMD figures rather than raw rows.
 
 **Critical path: Phase 2.4 (property identity) → Phase 3 (contracts) → Phase 5 (PMD).** Everything
 else can slip without stalling the ecosystem. The reason is structural: until `property_uid` exists,

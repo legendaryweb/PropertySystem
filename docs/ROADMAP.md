@@ -1,10 +1,12 @@
 # PropertySystem — Detailed Development Roadmap
 
+Development Principals KISS & SOLID
+
 Companion to `docs/memory/Property-Intelligence-Ecosystem-Master-Project-Plan.pdf`.
 This document is deliverable **J (Development Roadmap)** from master plan §17, and carries enough detail
 to hand any phase to an engineer or agent without further interpretation.
 
-Last updated: 2026-08-15
+Last updated: 2026-08-16
 Status legend: **DONE** / **IN PROGRESS** / **NOT STARTED** / **BLOCKED** — **DS** = completed by the DeepSeek agent in this development cycle (2026-08-14)
 
 ---
@@ -25,7 +27,7 @@ Status legend: **DONE** / **IN PROGRESS** / **NOT STARTED** / **BLOCKED** — **
 |--------|-------|----------|
 | **PIP** | Working application, incomplete feature set | `PIP/` |
 | **PMD** | Vite shell only, no backend, no schema | `PMD/` |
-| **TAX** | Vite shell only, no backend, no schema | `TAX/` |
+| **TAX** | Vite shell only, no backend, no schema. **Scope expanded 2026-08-16** to a versioned SARS rules engine with section 7C and exposure monitoring — see [`K-tax-engine.md`](architecture/K-tax-engine.md) | `TAX/` |
 | **DS** | Vite shell only, no backend, no schema | `DS/` |
 | **Hermes** | Running, zero integration with PIP | `/home/hermes/.hermes` on Contabo |
 | **Shared UI** | `@property-system/ui` (Button, Input, Layout, Typography, tokens) | `packages/ui/` |
@@ -103,7 +105,7 @@ Sanctum cookie auth via `src/api/client.ts`; typed endpoint wrappers in `src/api
 | G3 | `OpenSearchIndexer::deleteEntity()` and `EntitySearchService::delete()` exist with **zero callers**; 11 controllers define `destroy()` and none touch the index | `app/Infrastructure/Search/OpenSearchIndexer.php` |
 | G4 | Document indexing gap. **Corrected 2026-08-12:** `DocumentController` has only `index`/`show` — there is *no* document creation endpoint to hook. Documents are created by `Ingestion/PdfDocumentHandler` via `POST /ingest`, and `IngestionPipeline` already dispatches `IndexEntityJob` when the handler returns `entity_type`/`entity_id`. The fix belongs in the handler. The controller does carry a stale unused `IndexEntityJob` import | `Ingestion/PdfDocumentHandler.php`, `IngestionPipeline:36` |
 | G5 | **No property identity fields** — `properties` has no erf number, scheme number, unit number, or `external_id`; dedupe and cross-system linking are impossible | `database/migrations/..._create_properties_table.php` |
-| G6 | **Ownership-entity access in PIP — deferred.** PIP is shared intelligence with no Personal/Business scope. Entity SoR + scoping land in **PMD (Phase 5)**; TAX personal = per-user, TAX business = admin-assigned (C §7a). Original G6 ("every table keys on user_id; no ownership entity") remains true as a *schema observation*, but fixing it inside PIP Phase 2 is **cancelled** | C §7a, Phase 2.5 narrowed |
+| G6 | **Ownership-entity access in PIP — deferred.** PIP is shared intelligence with no Personal/Business scope. Entity SoR + scoping land in **PMD (Phase 5)**. *Revised 2026-08-16:* both PMD and TAX use **self-service profiles with per-profile/per-entity grants**, not admin assignment (C §7a, K §3, L §2.3). Original G6 ("every table keys on user_id; no ownership entity") remains true as a *schema observation*, but fixing it inside PIP Phase 2 is **cancelled** | C §7a, Phase 2.5 narrowed |
 | G7 | **PostGIS is entirely unadopted.** Only the Docker image references it — no spatial column, no spatial index, no PHP spatial package, no spatial query anywhere in `app/`. `latitude`/`longitude` are plain `decimal(10,7)`. Phase 2.6 is a from-scratch adoption, not an improvement — **resolved 2026-08-14 (Phase 2.6)**: `location geography(Point,4326)` + GiST indexes on `properties`/`complexes`, `scopeWithinRadius` | properties migration, `composer.json` |
 | G8 | No geocoding service — lat/lng only populated if supplied — **resolved 2026-08-14 (Phase 2.6)**: `GeocoderInterface` + `NullGeocoder`, `GeocodingService` fills missing coords on create | no geocoder in `app/` |
 | G9 | No listing discovery/scraping — `property_listing` ingest expects a hand-built payload | `Ingestion/PropertyListingHandler.php` |
@@ -129,6 +131,47 @@ Sanctum cookie auth via `src/api/client.ts`; typed endpoint wrappers in `src/api
 
 **G22 must be fixed before another system depends on the API surface**, and it is a breaking change to
 the SPA, so it ships opt-in first (see `docs/architecture/D-integration-contracts.md` §5.2).
+
+### 1.6 TAX engine gaps (registered 2026-08-16)
+
+These are not defects in existing code — there is no TAX code. They are the confirmed absences that the
+expanded Phase 6 exists to close, registered here so the gap numbering stays continuous. Each maps to a
+sub-phase and to a section of [`K-tax-engine.md`](architecture/K-tax-engine.md).
+
+| # | Gap | Lands in |
+|---|-----|----------|
+| G24 | **No SARS tax-rules repository.** No `sars_tax_rules` table, no rule catalogue, nowhere for a SARS rate/threshold/exemption to live as versioned data | 6.2 (K §4) |
+| G25 | **No rule-version resolution.** Nothing resolves "the value that applied on this date / in this tax year", so a historical calculation would silently use today's numbers | 6.2 (K §4.3) |
+| G26 | **No section 7C engine.** No deemed-donation calculation, no rate-period splitting, no connected-person determination | 6.4 (K §6) |
+| G27 | **No donations allowance tracker.** No per-natural-person annual-exemption utilisation, so nothing can say how much exemption is left | 6.5 (K §7) |
+| G28 | **No threshold/warning engine.** No configurable buffer bands, so a threshold can only be reported after it is breached | 6.5 (K §8) |
+| G29 | **No Hermes SARS research path.** Hermes has no SARS scanner, no source verification, no `PENDING_REVIEW` proposal queue and no `tax:rules:propose` ability | 6.8 (K §13) |
+| G30 | **No TAX cron.** Only PIP schedules anything (`RunDealScanJob`, 07:00 daily). No daily source check, no monthly official-rate check, no annual post-Budget refresh | 6.9 (K §14) |
+| G31 | **No self-service tax profiles or access grants.** C §7a assumed admin-assigned business profiles; the required model is user-created profiles with per-profile grants | 6.1 (K §3) |
+
+### 1.7 PMD financial-engine gaps (registered 2026-08-16)
+
+As with §1.6, these are not defects in existing code — there is no PMD code, only a Vite shell of three
+files and an empty `pmd` database. They are the confirmed absences that the expanded Phase 5 exists to
+close, registered here so the gap numbering stays continuous. Each maps to a sub-phase and to a section of
+[`L-pmd-financial-engine.md`](architecture/L-pmd-financial-engine.md).
+
+| # | Gap | Lands in |
+|---|-----|----------|
+| G32 | **No ownership entities or entity grants.** Nowhere for "Personal" and "Buckley's Dynasty" to exist as separate portfolios, and no per-entity access model — so the master plan §14 separation has nowhere to live | 5.1 (L §2) |
+| G33 | **No acquisition cost basis.** No purchase, transfer, registration or legal-cost capture, so every yield would be computed against a purchase price rather than what the property actually cost | 5.3 (L §3.1) |
+| G34 | **No bond model beyond a balance.** No rate history, no movements, no advances, no statements — the original Phase 5 `bonds` table held principal, rate, term and start date only | 5.4 (L §4.1) |
+| G35 | **No amortisation engine.** Nothing reconstructs or projects a schedule, and nothing splits a repayment into interest, capital and additional capital — which TAX needs and the portfolio depends on | 5.4 (L §4.2) |
+| G36 | **No time-series model.** The original Phase 5 was snapshot-only, so a mid-year rate change, a special levy and a vacancy could not coexist in one projection | 5.5 (L §12) |
+| G37 | **No versioned assumptions.** No effective-dated store for interest, vacancy, reserve or growth assumptions, so a projection could not name its own basis and could not be reproduced | 5.6 (L §5.1, §17.3) |
+| G38 | **No property cash-flow engine.** Nothing computes NOI, financing cost and net cash flow, and nothing distinguishes profitability from cash flow | 5.7 (L §6) |
+| G39 | **No portfolio engine.** No per-entity totals, LTV, yields, debt-service ratio or equity position | 5.8 (L §7) |
+| G40 | **No strategy rules or statuses.** No configurable reserve, LTV, yield or debt-service targets, so nothing can say whether the portfolio is healthy | 5.9 (L §8) |
+| G41 | **No acquisition-capacity engine.** The system could not answer "when can we buy the next one?" — the question the portfolio exists to serve | 5.10 (L §9) |
+| G42 | **No scenario engine.** No "what if rates rise / rent falls / we accelerate the bond / we buy another" modelling | 5.11 (L §10) |
+| G43 | **No performance monitoring.** No deterministic detection of arrears, expense increases, special levies, rate changes, cash-flow deterioration or unreconciled statements | 5.12 (L §13) |
+| G44 | **No value labelling.** Nothing distinguishes `ACTUAL` from `PROJECTED` or `ASSUMED`, so a forecast could be stored and displayed as a fact | 5.5 (L §11, E §6) |
+| G45 | **No PMD outbox or material-field definitions.** TAX cannot poll PMD, and without per-entity checksums a changed expense could not be detected (E §4.2) | 5.13 (L §21.3) |
 
 **G5 and G6 are the two structural blockers.** Neither PMD nor TAX can be built correctly until both are resolved, because there would be no way to say "this PMD property is the same building PIP was tracking" or "this expense belongs to the business, not to me personally."
 
@@ -180,16 +223,63 @@ One cluster, one database per system, **no cross-database joins**. Systems read 
 | Lease | PMD | – | SoR | ref | ref |
 | Rental income | PMD | – | SoR | ref | ref |
 | Expense (levy, rates, repair, insurance) | PMD | – | SoR | ref | ref |
-| Loan / Bond | PMD | – | SoR | ref | ref |
+| **Bond (bank, property-secured)** | PMD | – | SoR | ref | ref |
+| **Bond rate change / amortisation schedule** | PMD | – | **SoR** | ref | ref |
+| **Financial period (time series)** | PMD | – | **SoR** | – | ref |
+| **Assumption set / strategy rule** | PMD | – | **SoR** | – | ref |
+| **Scenario and scenario result** | PMD | – | **SoR** | – | ref |
+| **Portfolio calculation (single entity)** | PMD | – | **SoR** | ref | ref |
+| **Acquisition-capacity projection** | PMD | – | **SoR** | – | ref |
+| **Ownership-entity access grant** | PMD | – | **SoR** | – | – |
+| **Shareholder / director loan** | **TAX** | – | ref | **SoR** | ref |
 | Valuation | PMD owned / PIP market | SoR (market) | SoR (owned) | ref | ref |
 | Document | **owning system** | SoR (market docs) | SoR (property docs) | SoR (tax docs) | ref |
 | Evidence / Source | owning system | SoR | SoR | SoR | ref |
 | Tax Profile / Tax Year | TAX | – | – | SoR | ref |
 | Tax classification of a transaction | TAX | – | – | SoR | ref |
-| Portfolio aggregate views | DS | – | – | – | SoR (derived only) |
+| **Tax entity (personal / business / trust profile)** | **TAX** | – | ref | **SoR** | ref |
+| **Profile access grant** | **TAX** | – | – | **SoR** | – |
+| **SARS tax rule version** | **TAX** | – | – | **SoR** | ref |
+| **Donations allowance / utilisation** | **TAX** | – | – | **SoR** | ref |
+| **Section 7C calculation** | **TAX** | – | – | **SoR** | ref |
+| Portfolio aggregate views (**cross-system**) | DS | – | – | – | SoR (derived only) |
 
 **Rule:** TAX never re-keys a PMD transaction. It stores `{system: "pmd", transaction_id: N}` plus its own
 tax treatment, tax year, and confidence. If PMD changes the amount, TAX must detect the change and flag it.
+
+**Revised 2026-08-16 — the loan split.** PMD stays SoR for **bank bonds** secured over a property: they
+are operational debt with statements, and they belong to the property. **TAX becomes SoR for
+shareholder/director loans**, because they are related-party instruments whose entire purpose in this
+ecosystem is tax: they drive section 7C, they consume a natural person's donations exemption, and they
+create the lender's interest income. A shareholder loan has no property to hang from and no bond
+statement to reconcile.
+
+**Revised 2026-08-16 — tax entities and grants.** TAX is SoR for its own tax entities and for the grants
+that control who may see them. This supersedes C §7's "do not invent a second entity list in TAX" and
+C §7a's "business tax is admin-assigned only": profiles are **user-created**, and access is by
+**per-profile grant** (`owner` / `admin` / `integrate` / `view`). Where a tax entity corresponds to a PMD
+ownership entity, TAX holds a reference to it — PMD remains SoR for the operational entity and the
+property/money it owns. Full model: [`K-tax-engine.md`](architecture/K-tax-engine.md) §3.
+
+**Revised 2026-08-16 — PMD becomes a financial engine, and eight rows follow.** Phase 5 is no longer
+owned-property CRUD; it is the deterministic financial and portfolio model of owned stock
+([`L-pmd-financial-engine.md`](architecture/L-pmd-financial-engine.md)). Modelling a bond properly requires
+dated rate changes and an amortisation schedule; modelling time requires periods; modelling the future
+requires versioned assumptions, strategy rules, scenarios and capacity projections. PMD is SoR for all of
+them because it owns every input they consume.
+
+**Revised 2026-08-16 — the portfolio split.** The `Portfolio aggregate` row above previously made DS the
+sole owner of any portfolio view. That is narrowed to **cross-system** views. A **single-entity** portfolio
+calculation — LTV, yields, equity, cash flow, capacity — is PMD's, because it is a computation over PMD's
+own records requiring the amortisation engine, the period model and the entity's assumptions, none of which
+DS can reconstruct over HTTP. DS renders those figures; it never recomputes them and never persists them
+(C §3.2).
+
+**Revised 2026-08-16 — PMD entities are self-service.** Ownership entities **are** the property profiles,
+and one user routinely holds several (a personal portfolio and one or more business ones). They are
+user-created, with access by per-entity grant (`owner` / `admin` / `integrate` / `view`), invisible without
+one, and a view combining entities requires `integrate` on each and **fails closed** otherwise. This
+supersedes "PMD: admin-assigned entities" and resolves **C-Q5** (C §7a, L §2.3).
 
 ### 2.3 Property identity — the decision that unblocks everything
 
@@ -210,6 +300,86 @@ registry exists — is in [`docs/architecture/E-shared-data-model.md`](architect
 **Registry location decided:** a `registry` schema inside the `pip` database for Phase 3.1, accessed
 only over HTTP and never by foreign key, so it can be promoted to its own database later with a
 connection-string change.
+
+### 2.4 Tax rules are data, not code (added 2026-08-16)
+
+The equivalent structural decision for TAX. A SARS rate, threshold or exemption appearing as a literal in
+application logic is a defect, for two reasons: SARS changes them, and a historical tax year must keep
+calculating with the value that applied *then*.
+
+```
+// Bad — frozen into logic; breaks every historical year the moment SARS changes it
+if (donation > 150000) { … }
+
+// Good — resolved per tax year from a versioned repository
+taxRules.get("DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION", taxYear)
+taxRules.getOfficialInterestRate(currency, date)
+taxRules.getPersonalIncomeTaxBracket(taxYear, taxableIncome)
+```
+
+R150,000 is the **2026/27 natural-person donations exemption**. It is not a permanent section 7C
+threshold, and it is not the personal interest exemption — those are three different things that a
+hard-coded constant quietly conflates.
+
+Every SARS value lives in an append-only `sars_tax_rules` table with an effective-date range, a SARS
+source URL, a retrieval timestamp and an approval record. Values are superseded, never overwritten, so a
+2024/25 calculation is reproducible after a 2026/27 update.
+
+**The automation guardrail.** Research and scheduling may *propose* a rule change; only a human
+*activates* one:
+
+```mermaid
+flowchart TB
+  cron["Cron scheduler"] --> scanner["Hermes SARS source scanner"]
+  scanner --> verify["Source verification"]
+  verify --> extract["Rule extraction"]
+  extract --> compare["Rule comparison"]
+  compare --> pending["Pending rule change (PENDING_REVIEW)"]
+  pending --> approve["Administrator approval"]
+  approve --> repo["Versioned tax rules repository"]
+  repo --> engine["Tax calculation engine"]
+  engine --> risk["Risk / threshold engine"]
+  risk --> dash["Dashboard + notifications"]
+```
+
+**Hermes must not modify production tax rules. Cron must not modify production tax rules.** Both may only
+create `PENDING_REVIEW` rows; only a verified, human-approved rule becomes `ACTIVE`. This is the tax-domain
+form of the Phase 4.3 guardrail ("Hermes output is evidence, never a confirmed fact") and of G's governing
+principle, *maths decides; AI explains*. Full specification:
+[`K-tax-engine.md`](architecture/K-tax-engine.md) §4, §13, §19.
+
+### 2.5 Portfolio assumptions are data, not code (added 2026-08-16)
+
+The equivalent structural decision for PMD. An interest-rate assumption, a vacancy rate, a maintenance
+reserve or a target LTV appearing as a literal in application logic is a defect, for three reasons: the
+value changes, a projection must be able to state the basis it used, and a historical projection must
+remain reproducible after the assumption moves.
+
+```
+// Bad — the reader of the output cannot see the basis, and editing it silently rewrites history
+$projectedRate = 0.1175;
+if ($ltv > 0.70) { … }
+
+// Good — resolved per entity and effective date, and reported alongside the figure
+$rate = $assumptions->get('BOND_PROJECTION_RATE', $entity, $asAt);
+$target = $strategy->get('TARGET_LTV', $entity, $asAt);
+```
+
+Assumption sets and strategy rules live in append-only, effective-dated tables scoped to an ownership
+entity. Values are superseded, never overwritten. Every calculation records the **row ids** it resolved as
+well as its own engine version, so a figure produced last quarter can be re-derived from the values and the
+logic that produced it. An assumption that cannot be resolved **throws** rather than defaulting — a silent
+default produces a confident wrong projection, which is exactly the failure §2.4 guards against for SARS
+values.
+
+Changing an assumption or a threshold is therefore a privileged, attributable, human action: no service
+token holds `pmd:admin`, and no AI path may set one (H §6b, G §6.8). Full specification:
+[`L-pmd-financial-engine.md`](architecture/L-pmd-financial-engine.md) §5.1, §8.3, §17.3.
+
+**Actual is not projected.** Every PMD figure carries one of six labels — `ACTUAL`, `CALCULATED`,
+`PROJECTED`, `ASSUMED`, `WARNING`, `REQUIRES REVIEW` (E §6) — and a projection may never overwrite a
+recorded fact. Superseded projections are retained, so "what did we think would happen?" stays answerable
+(L §11).
 
 ---
 
@@ -259,6 +429,7 @@ Master plan §16/§17 demand a written discovery report before significant chang
 | H | `H-security-model.md` | **DONE (DS)** — Personal vs business separation, service tokens, ability scopes, localhost-only surfaces |
 | I | `I-migration-strategy.md` | **DONE (DS)** — How PIP evolves without breaking live data; expand-migrate-contract pattern |
 | J | `J-roadmap.md` | **DONE (DS)** — Pointer to this file (see `docs/architecture/README.md`) |
+| K | [`K-tax-engine.md`](architecture/K-tax-engine.md) | **PROPOSED 2026-08-16** — added outside the original A–J set. TAX engine: versioned SARS rules, section 7C, donations-tax thresholds, exposure warnings, Hermes/cron rule research. Normative for Phase 6 |
 
 **Acceptance:** each document reviewed against the live schema, no aspirational claims about code that does not exist.
 **Exit gate:** C, D, and E signed off — these three constrain every later phase.
@@ -381,7 +552,28 @@ Objective: define how systems talk **before** any of them exist, so PMD is not r
 - Outbox table + polling endpoint (`GET /changes?since=`) per system. Webhooks only later, via Hermes
 - *Acceptance:* TAX polling picks up a new PMD expense within one cycle
 
-**Exit gate:** deliverable D frozen and versioned; registry live in local and Contabo.
+**3.5 Testing architecture and CI — M**
+- [`docs/architecture/M-testing-architecture.md`](architecture/M-testing-architecture.md) — deliverable M
+  (the four-layer testing system, execution profiles, financial vectors, coverage/mutation, architecture
+  tests, CI); [`docs/TESTING.md`](TESTING.md) — the runbook
+- Reorganise `PIP/backend/tests` into `Unit/` / `Integration/` / `Functional/` / `Architecture/` /
+  `Fixtures/` / `Support/`; split `tests/Feature` by what each test does; add `UnitTestCase`,
+  `IntegrationTestCase` (RefreshDatabase + `_testing` DB guard + `preventStrayRequests`), `FunctionalTestCase`
+- Rewrite `phpunit.xml` into four `<testsuite>` elements; add `composer test:fast|standard|full|unit`,
+  `lint`, `analyse`; add `scripts/test.sh` (`fast|standard|full [app]`)
+- Larastan level 5 with a committed baseline; `pint.json`; `scripts/coverage-gate.php` per-namespace
+  thresholds; `tests/Fixtures/Vectors` + `MoneyAssertions` + `FakeTaxRuleRepository` + `SarsRules/{tax_year}.json`
+- `tests/Architecture` encoding C §6.3 violations and the M layer rules; pcov in a `dev` Docker target;
+  Infection scoped to `app/Domain`; `tests-e2e/` (Playwright) with the PIP login→calculation workflow
+- `.github/workflows/`: `ci-fast.yml` (push/PR: Pint, PHPStan, Unit+Architecture, Vitest),
+  `ci-standard.yml` (PR: PostGIS+redis, Integration+Functional+coverage), `ci-full.yml`
+  (main/tag/nightly: compose, acceptance, smoke), `mutation.yml` (weekly)
+- *Acceptance:* `./scripts/test.sh fast` runs on bare PHP in seconds; `test.sh standard` is green (all 116
+  existing tests still pass after the reorganise); CI `ci-fast` + `ci-standard` are green and required on
+  `main`; a tampered `app/Domain` calculation is caught by an exact-value unit test
+
+**Exit gate:** deliverable D frozen and versioned; registry live in local and Contabo; deliverable M written
+and the PIP suite reorganised behind the four-layer structure with CI running.
 
 ---
 
@@ -414,68 +606,341 @@ so integration is localhost-only.
 
 ### Phase 5 — PMD (Track B) — **NOT STARTED**
 
-Objective: system of record for owned stock. Separate Laravel app against the `pmd` database.
+**Scope expanded 2026-08-16.** The original Phase 5 was a thirteen-table schema and six build steps: record
+owned stock, its tenants, its money and its documents. That remains the foundation (5.1–5.3), but it is no
+longer the objective. The objective is the **deterministic financial and portfolio engine** over owned
+stock — what each property costs, earns and owes; how fast the debt reduces; whether the portfolio is
+healthy; and when the next acquisition is realistic.
 
-**5.1 Schema (first cut)**
+Full specification: [`docs/architecture/L-pmd-financial-engine.md`](architecture/L-pmd-financial-engine.md)
+— deliverable L. Every sub-phase below cites the L sections it implements. L is normative; this section is
+the sequencing. Separate Laravel app against the `pmd` database.
 
-| Table | Key columns |
-|-------|-------------|
-| `ownership_entities` | name, kind, registration_number, tax_number |
-| `properties` | `property_uid` (from registry), address, entity_id, acquisition_date |
-| `purchases` | property_id, purchase_price, transfer_costs, transfer_date, conveyancer |
-| `bonds` | property_id, lender, principal, rate, term, start_date |
-| `bond_statements` | bond_id, period, interest, capital, balance |
-| `valuations` | property_id, value, basis, valued_at, evidence_id |
-| `tenants` | entity refs, contact details |
-| `leases` | property_id, tenant_id, start, end, escalation, deposit |
-| `rental_invoices` / `rental_receipts` | lease_id, period, amount, status |
-| `expenses` | property_id, category, amount, incurred_on, supplier, document_id |
-| `expense_categories` | levy, special levy, rates, insurance, maintenance, repairs, utilities, management fee, other |
-| `body_corporates` / `agm_records` | complex-level records, minutes |
-| `documents` / `evidence` | same evidence-first pattern as PIP |
-| `timeline_events` | append-only, mirrors PIP's pattern |
+**Four structural decisions this phase rests on** (all logged in §6):
 
-**5.2 Rules carried over from PIP**
-- Append-only history (`timeline_events`, statement rows are never edited in place)
-- Every material fact needs evidence
-- Personal vs business enforced by `ownership_entity_id` + query scope, per Phase 2.5
+1. Ownership entities **are** the property profiles, are **user-created**, and access is by per-entity grant
+   — superseding admin assignment and resolving C-Q5 (§2.2).
+2. PMD owns **single-entity** portfolio calculation; DS owns cross-system combination and recomputes
+   nothing (§2.2, C §3.2).
+3. Assumptions and strategy thresholds are **versioned data, never code**, and every calculation is
+   reproducible (§2.5).
+4. PMD supplies the money facts; **TAX decides every tax question**, including the treatment of the bond
+   interest PMD splits out (L §15).
 
-**5.3 Order of build**
-1. Entities + properties + registry resolution
-2. Purchases + bonds (enables true cost basis)
-3. Leases + rental income
-4. Expenses + documents
-5. Valuations + performance calculations
-6. `GET /changes` outbox for TAX
+**5.0 PMD backend bootstrap**
+- Laravel app against the existing `pmd` database (roles and nightly backups provisioned in Phase 0)
+- Mirror PIP's conventions deliberately: Sanctum session auth for humans, service tokens + `abilities`
+  middleware for machines (3.2), `ErrorEnvelope` codes, pagination, feature tests against PostgreSQL
+- Bootstrap the **M-standard test structure** (`tests/Unit|Integration|Functional|Architecture|Fixtures|Support`,
+  four phpunit testsuites, `_testing` DB guard) — see M §4.3 (template), §4, §9; adopt it before the first engine test
+- Money as `decimal` columns, serialised as decimal strings with explicit `ZAR` (D §5.3)
+- *Acceptance:* `/up` green, login works, one trivial resource round-trips through the standard envelopes,
+  `docs/api/openapi-pmd.yaml` published
 
-**Exit gate:** one real property fully captured (purchase, bond, lease, twelve months of expenses) and its net cash flow correct to the cent against a manual spreadsheet.
+**5.1 Ownership entities, grants and profile switching (G32) — L §2**
+- `ownership_entities` (personal / company / trust / partnership) with **UUID keys from the first
+  migration** (E §5), optional reference to the corresponding TAX tax entity
+- `entity_grants`: `owner` / `admin` / `integrate` / `view`; self-service creation; grant issue and revoke
+- Every money and owned-property table carries a non-null `ownership_entity_id` (C §7.1)
+- *Acceptance:* the five isolation assertions in L §2.4 — no cross-user leakage without a grant, immediate
+  revocation, **cross-entity aggregates fail closed**, no ungranted entity on any pagination page, and no
+  query mixing Personal and business without an explicit authorised aggregate request
+
+**5.2 Properties and registry resolution — L §16**
+- `properties` keyed on a `property_uid` resolved through the registry over **HTTP** (3.1); no property is
+  created without one
+- Owned-view `complexes`, `body_corporates`, `agm_records`; `documents`, `evidence`, `timeline_events`
+  following PIP's evidence-first pattern (F)
+- *Acceptance:* a unit already in PIP resolves to the **same** uid from PMD; PMD writes no asking price and
+  no market valuation, by test
+
+**5.3 Acquisition and cost basis (G33) — L §3.1**
+- `purchases`, `acquisition_costs` (transfer duty, transfer, registration, legal, other), `valuations`
+  (owned view, with basis and evidence)
+- Total acquisition cost and actual capital invested are **derived**, never entered
+- *Acceptance:* every yield in later sub-phases divides by total acquisition cost, not purchase price —
+  PIP's fixed-outflow shortcut (G19) is not reproduced anywhere in PMD
+
+**5.4 Bond and amortisation engine (G34, G35) — L §4**
+- `bonds`, `bond_rate_changes` (append-only), `bond_movements` (repayments, additional repayments,
+  advances), `bond_statements`, `amortisation_periods`, `bond_reconciliation_items`
+- `BondAmortisationEngine` reconstructs history and projects forward, splitting **interest / capital /
+  additional capital / advances** per period, with **mandatory rate-period splitting** at every rate change
+- A statement that disagrees with the schedule raises a reconciliation item; it is never silently absorbed
+  and never silently ignored (L-Q1)
+- `bonds` is **bank bonds only**. Shareholder/director loans are TAX's (§2.2, Phase 6.3)
+- *Acceptance:* a reconstructed schedule matches a real bond statement to the cent; a mid-period rate change
+  produces the sum of segments, not an annual approximation; an extra payment shortens the term and is
+  reported separately from the scheduled capital component; a re-advance increases principal and is never
+  netted against a repayment
+
+**5.5 Time-series model and value labelling (G36, G44) — L §11, §12**
+- `financial_periods` at property and entity grain, monthly base, with period kind `historical` /
+  `current` / `projected`; annual figures are roll-ups of months, never independently computed
+- The six-label vocabulary (`ACTUAL` / `CALCULATED` / `PROJECTED` / `ASSUMED` / `WARNING` /
+  `REQUIRES REVIEW`) applied to every financial value (E §6)
+- *Acceptance:* an actual arriving for a projected period **supersedes** the projection rather than editing
+  it, and the superseded projection remains queryable
+
+**5.6 Versioned assumptions (G37) — L §5.1, §17.3**
+- Append-only, effective-dated `assumption_sets` / `assumptions` scoped to an ownership entity;
+  `AssumptionRepository` is the only reader and **throws** when nothing resolves
+- Every calculation persists its engine version plus the assumption row ids it used
+- *Acceptance:* no rate, vacancy or growth literal exists anywhere in the PMD financial namespace; a
+  historical calculation re-runs to the same cent after a later assumption version exists
+
+**5.7 Tenancy, income, expenses and property cash flow (G38) — L §3.2, §3.3, §6**
+- `tenants`, `leases`, `lease_escalations`, `rental_invoices`, `rental_receipts`, `vacancies`, `arrears`,
+  `tenant_deposits`; `expenses`, `expense_categories` (levies, **special levies**, rates, insurance,
+  maintenance, repairs, utilities, management fees, legal, other), `maintenance_events`
+- `PropertyCashFlowEngine`: gross → vacancy-adjusted → NOI → financing → net cash flow, debt reduction,
+  equity movement
+- *Acceptance:* the L §6.1 worked example reproduces exactly — a property showing **+R500 profit and −R900
+  cash flow** in the same period; contractual and received rental never substitute for one another
+
+**5.8 Portfolio engine (G39) — L §7**
+- `PortfolioEngine` per ownership entity: totals, LTV, gross and net yield, debt-service ratio, equity, cash
+  position, debt position
+- Cross-entity aggregate views computed at read time under `integrate`, naming every entity included, with
+  per-entity subtotals, persisted nowhere
+- *Acceptance:* no code path sums across entities implicitly; a missing `integrate` grant returns 403
+  `entity_scope_violation`, never a smaller total
+
+**5.9 Strategy rules and statuses (G40) — L §8**
+- Append-only, effective-dated `strategy_rules` per entity (minimum cash reserve, target and maximum LTV,
+  minimum yield, minimum net cash flow, maximum debt-service ratio, deposit target, acquisition-cost
+  reserve, vacancy assumption, maintenance reserve, target bond repayment rate)
+- `StrategyRuleEngine` → `HEALTHY` / `WATCH` / `WARNING` / `REQUIRES REVIEW`, thresholds configurable with
+  defaults, output always showing the threshold and the actual value
+- Changing a rule is privileged and attributable (H §6b)
+- *Acceptance:* no threshold literal in code; a status is never rendered as a bare word; a rule change
+  appends a row and leaves prior statuses explicable
+
+**5.10 Acquisition-capacity engine (G41) — L §9**
+- `AcquisitionCapacityEngine` over the L §9.1 inputs, producing the L §9.2 output shape with its assumptions
+  named and the result labelled `PROJECTED`
+- *Acceptance:* the projection never consumes a strategy-protected cash reserve, never claims bank approval,
+  and never presents months-to-capacity as a commitment
+
+**5.11 Scenario engine (G42) — L §10**
+- `scenarios`, `scenario_modifications`, `scenario_results`; the five scenario families (bond, rental,
+  interest, expense, acquisition), composable within one scenario
+- Side-by-side comparison over a shared base position and shared periods
+- *Acceptance:* a scenario run leaves every `ACTUAL` row untouched, by test; the engine presents the
+  trade-off between accelerating a bond, retaining cash and acquiring again without declaring a winner
+
+**5.12 Performance monitoring and warnings (G43) — L §13**
+- `PerformanceMonitor` + `WarningComposer` for the thirteen detections in L §13, each stating the figures
+  and the threshold behind it, hedged where projected
+- *Acceptance:* deterministic detections only — no AI-generated warning, and no warning without its numbers
+
+**5.13 Outbox, TAX integration and dashboard (G45) — L §15, §19, §21.3**
+- `outbox_events` + `GET /changes` (3.4) covering rental income, expenses, bonds, **bond interest per
+  period** and valuations; per-entity material-field lists declared so checksums are meaningful (E §4.2)
+- `pmd:read` / `pmd:write` / `pmd:admin` abilities; TAX's service token issued with `pmd:read` (D §4.2)
+- Dashboard: the five panels in L §19 — portfolio, property, financing, forecast, warnings — with
+  profitability and cash flow shown side by side and no bare numbers for projections or warnings
+- *Acceptance:* TAX polling picks up a new PMD expense within one cycle and a corrected amount flags rather
+  than silently restating (D §10.2); PMD contains no deductibility logic, no SARS value and no section 7C
+  reference anywhere
+
+**Rules carried over from PIP** (unchanged)
+- Append-only history: `timeline_events`, statements, rate changes and price-like series are never edited in
+  place
+- Every material fact needs evidence (F)
+- Personal vs business is structural and tested, not a query-time filter
+
+**Exit gate:** one real property fully captured — purchase, bond, lease, twelve months of expenses — with
+its **net cash flow correct to the cent against a manual spreadsheet**, its amortisation schedule matching
+the bank's statement to the cent, both its profitability and its cash flow displayed, its portfolio position
+and strategy statuses computed for its ownership entity, and an acquisition-capacity projection that names
+every assumption it used.
 
 ---
 
 ### Phase 6 — TAX (Track B) — **NOT STARTED**
 
-**6.1 Schema**
-`tax_profiles` (personal / business), `tax_years`, `tax_documents`, `document_classifications`,
-`transaction_references` (points at PMD), `tax_treatments`, `deduction_claims`, `open_questions`.
+**Scope expanded 2026-08-16.** The original Phase 6 was a *retrospective classifier*: capture SARS
+documents, classify PMD transactions, assemble a completed tax year. That remains (6.12), but it is no
+longer the objective. The objective is a **forward-looking tax exposure engine** that answers "what
+happens if I do this" before a threshold is triggered.
 
-**6.2 The uncertainty requirement (master plan §5)**
-Every value is tagged with its layer: **raw evidence → extracted → calculated → AI interpretation → confirmed treatment**.
-AI may propose a treatment; only a human confirms it. Anything unconfirmed appears in a "needs review" queue.
+Full specification: [`docs/architecture/K-tax-engine.md`](architecture/K-tax-engine.md) — deliverable K.
+Every sub-phase below cites the K sections it implements. K is normative; this section is the sequencing.
 
-**6.3 Build order**
-1. Tax profiles + tax years
-2. Document capture + original preservation + OCR (via Hermes)
-3. Classification with explicit confidence and uncertainty
-4. Reference PMD transactions rather than re-keying them
-5. Missing-document detection ("you claimed rental income but there is no lease on file")
+**Three structural decisions this phase rests on** (all logged in §6):
 
-**Exit gate:** a full tax year assembled for one profile, every figure traceable to an original document.
+1. TAX is SoR for shareholder/director loans, tax entities and profile access grants (§2.2).
+2. Profiles are **user-created**, access is by **per-profile grant** — superseding C §7a admin assignment.
+3. Trust is a **first-class profile type**, not a business variant.
+
+**Parallel-safety.** 6.0–6.10 need **no PMD data** — a section 7C calculation needs a loan, a tax year and
+a SARS official rate, none of which PMD owns. They are therefore **parallel-safe with Phase 5** and gated
+only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 dependency graph).
+
+**6.0 TAX backend bootstrap**
+- Laravel app against the existing `tax` database (roles and nightly backups already provisioned, Phase 0)
+- Mirror PIP's conventions deliberately: Sanctum session auth for humans, service tokens + `abilities`
+  middleware for machines (3.2), `ErrorEnvelope` error codes, `paginateOrAll()`, OpenAPI spec, feature
+  tests against PostgreSQL
+- Bootstrap the **M-standard test structure** and seed `tests/Fixtures/Vectors` from K's worked examples
+  (K §6.5, §8, §9.4, §20) before the first engine test — see M §4.3 (template), §4, §7, §9
+- Money as `decimal` columns, serialised as decimal strings with explicit `ZAR` (D §5.3)
+- *Acceptance:* `/up` green, admin login works, one trivial resource round-trips through the standard
+  envelopes, `docs/api/openapi-tax.yaml` published
+
+**6.1 Tax entities, profiles and access grants (G31) — K §2, §3**
+- `tax_entities` (personal / business / trust), `tax_profiles` (entity + tax year), `tax_years` carrying
+  **real** start/end dates — 1 March → last day of February for individuals and trusts, configurable
+  per company (K §14.4)
+- `profile_grants`: `owner` / `admin` / `integrate` / `view`; self-service profile creation; grant issue
+  and revoke
+- Profile relationships: shareholding, connected-person, beneficiary/founder (K §2.3)
+- *Acceptance:* the four isolation assertions in K §3.3 — no cross-user leakage without a grant, revocation
+  is immediate, a cross-profile calculation **fails closed** rather than silently omitting the other side,
+  and no ungranted profile appears on any pagination page
+
+**6.2 SARS tax rules repository (G24, G25) — K §4**
+- Append-only `sars_tax_rules` with the full column set (K §4.1) and a constraint preventing overlapping
+  effective ranges for one `rule_id`
+- `TaxRuleRepository` — the only reader; returns value **plus the row id** that produced it; **throws**
+  when no rule applies rather than defaulting
+- Seed the catalogue (K §4.4) with real history for 2024/25 → 2026/27, including every official-rate
+  change in those years, each row carrying its SARS source URL and retrieval date
+- Bracket tables versioned as one row (`unit = bracket_table`), never split
+- *Acceptance:* resolving a rule for a 2024/25 date returns the 2024/25 value while a 2026/27 row exists;
+  a missing rule raises; no SARS numeric literal exists anywhere in the tax namespace
+
+**6.3 Loans and forecasting — K §11**
+- Shareholder/director loans as a TAX-owned entity: principal, rate, accrual frequency, payment
+  frequency, interest paid, interest unpaid, capitalisation setting, repayments, advances, maturity
+- **Accrued-but-unpaid interest does not compound** unless the agreement capitalises it — the setting is
+  per loan, from the agreement, never a system default
+- Forecast balances forward, emitting the constant-balance period segments 6.4 consumes
+- *Acceptance:* an unpaid-interest loan and a capitalising loan with identical inputs produce different
+  balances, and the non-capitalising one does not compound
+
+**6.4 Section 7C engine (G26) — K §6**
+- `Section7cEngine`: `DEEMED_DONATION = OFFICIAL_RATE_INTEREST − ACTUAL_INTEREST`, floored at zero,
+  computed per segment of constant balance and constant official rate, summed across the tax year
+- **Rate-period splitting is mandatory** — never one annual rate when SARS specified several
+- Connected-person and exclusion determination; anything inconclusive is `REQUIRES REVIEW`, not assumed
+- *Acceptance:* a mid-year official-rate change produces the sum of segments, not an annual approximation;
+  **and a 7C run leaves the loan balance untouched** (K §6.5 — R180,000 stays R180,000; it does not become
+  R186,750)
+
+**6.5 Donations allowance tracker + buffer ladder (G27, G28) — K §7, §8**
+- Per-natural-person, per-tax-year tracker: annual exemption, donations made, 7C deemed donations, other
+  taxable donations, remaining exemption, taxable donation, estimated donations tax
+- `AVAILABLE_EXEMPTION = ANNUAL_EXEMPTION − DONATIONS_ALREADY_USING_EXEMPTION`;
+  `TAXABLE_DONATION = MAX(0, TOTAL_RELEVANT_DONATIONS − AVAILABLE_EXEMPTION)`
+- `ThresholdEngine` with **configurable** bands, defaulting GREEN 0–70 / AMBER 70–85 / ORANGE 85–95 /
+  RED 95–100 / CRITICAL >100
+- *Acceptance:* multiple loans and multiple donations in one tax year consume **one** shared exemption; a
+  R135,000 projection against a R150,000 exemption reports `ORANGE` with the K §8 message wording
+
+**6.6 Personal interest and marginal-bracket projection — K §9**
+- Interest received, interest accrued, applicable exemption, taxable interest, marginal effect
+- Projected taxable income = employment + projected taxable interest + other; report the marginal rate on
+  the **incremental** amount, not an average
+- *Acceptance:* the donations exemption and the interest exemption resolve **independently** (K §9.1); the
+  UI never renders "interest may not exceed R23,800" — it renders the K §9.4 wording with the figure and
+  age band resolved from the rules table
+
+**6.7 Scenario / loan-optimisation analysis — K §10**
+- Scenarios A (0%), B (contractual), C (official rate), D (user-defined), each producing the full
+  thirteen-figure output list in K §10
+- **No automatic preference** for the highest or lowest rate — the trade-off is genuinely two-sided
+- *Acceptance:* raising the rate visibly reduces 7C exposure *and* increases the lender's taxable interest
+  in the same comparison table
+
+**6.8 Hermes SARS scanner + approval workflow (G29) — K §13**
+- Source scanner, source verification, extraction, comparison, `PENDING_REVIEW` proposal queue, admin
+  diff view, approve/reject, activation with effective date, previous version marked `SUPERSEDED`
+- SARS is the **only** authoritative source — a non-SARS `source_url` is rejected at validation
+- Hermes holds `tax:rules:propose` and nothing that can write an `ACTIVE` row (D §4.2)
+- *Acceptance:* a proposal cannot reach `ACTIVE` without a human approval, by test; an unverifiable change
+  is recorded as a research item and activates nothing
+
+**6.9 Cron cadence (G30) — K §14**
+- **Daily:** SARS source-change checks (checksum the retrieved source) where practical
+- **Monthly:** official interest rate — required, since it can move with the repo rate and a missed change
+  silently corrupts every 7C figure for the affected period
+- **Annually:** complete post-Budget refresh of brackets, company/trust rates, donations rates and
+  exemptions, interest exemptions, medical/disability rules
+- All scheduling works from the profile's **real** tax-year dates, including the February leap boundary —
+  the tax year does not start on 1 January
+- *Acceptance:* jobs create proposals only; a scheduled run with rules changed at source leaves every
+  `ACTIVE` row untouched
+
+**6.10 Rule-change impact engine — K §15**
+- On approval: identify affected loans/profiles/years (possible because every calculation records the rule
+  row ids it used), recalculate **future and open-year** projections, display the K §15 change summary,
+  require acknowledgement for material changes
+- **Never rewrite completed tax years**; flag them only where the SARS change is retrospective
+- *Acceptance:* the regression guard — updating 2026/27 rules leaves every 2024/25 figure identical to the
+  cent, and a historical calculation re-runs reproducibly with its original rule versions
+
+**6.11 PMD integration — the only PMD-gated part — K §12**
+- Gated on **PMD 5.13** specifically (the outbox and material-field definitions), not on all of Phase 5
+- `GET /changes` polling (3.4) + reference envelopes with checksums for rental income, expenses, bonds and
+  the **bond interest component** PMD splits out per period (L §15.1) — TAX consumes that split rather than
+  deriving interest from a repayment figure
+- TAX stores `{system, entity, id, checksum}` and **never** a copy of a PMD amount; a checksum mismatch
+  moves the treatment to "needs review" rather than following the new figure (C §6.2)
+- Property/tax chain: rental income → expenses → financing → shareholder loans → interest → taxable profit
+  → company tax → cash available → debt repayment → acquisition capacity
+- *Acceptance:* the two forecasting questions in K §12 answer from real PMD data; a corrected PMD expense
+  flags rather than silently restating
+
+**6.12 Dashboard, documents and classification — K §17, §18**
+- Tax Health dashboard: personal / business / trust panels per K §17
+- Every value labelled `CALCULATED` / `PROJECTED` / `WARNING` / `REQUIRES REVIEW` (K §18); a bare number is
+  not permitted for the last three
+- The original Phase 6 content, retained: document capture with original preservation + OCR via Hermes,
+  classification with explicit confidence, the uncertainty layering (**raw evidence → extracted →
+  calculated → AI interpretation → confirmed treatment**, master plan §5 — AI proposes, only a human
+  confirms), and missing-document detection ("you claimed rental income but there is no lease on file")
+- *Acceptance:* nothing unconfirmed presents as confirmed; the "needs review" queue is the only path to a
+  confirmed treatment
+
+**Seed configuration (6.1, K §20)**
+
+| Type | Entity |
+|------|--------|
+| Personal | Darren Buckley |
+| Business | Buckley Dynasty Investments (Pty) Ltd |
+| Trust | Buckley Heritage Trust |
+
+Ownership: Buckley Heritage Trust 998 shares, Darren 1, Minette 1.
+
+| # | Lender → Borrower | Principal | Date | Interest | Purpose |
+|---|-------------------|-----------|------|----------|---------|
+| 1 | Darren → Buckley Dynasty Investments | R1,320,000 | December 2024 | 0% | Property investment / La Raigne funding |
+| 2 | Darren → Buckley Dynasty Investments | R180,000 | August 2026 | 4% | Villa Sole / property funding |
+
+**Entry into the system implies nothing about compliance.** Neither loan is assumed section 7C-compliant
+because it was captured. The engine flags both for 7C analysis across every tax year they span.
+
+**Exit gate:** a user enters *"I want to lend the company R500,000"* and immediately sees proposed loan
+balance, actual interest under each scenario, section 7C deemed donation, remaining annual donations
+exemption, estimated donations tax, personal interest income, personal income-tax impact, company tax
+impact, net tax impact, risk level, recommended buffer, and whether the transaction requires professional
+review — **plus** the regression test proving a 2026/27 rule update leaves 2024/25 calculations unchanged,
+and monitoring that continues after the loan exists (K §21).
 
 ---
 
 ### Phase 7 — DS (Track B) — **NOT STARTED**
 
 Aggregation and presentation only. **No domain database.**
+
+**Revised 2026-08-16.** DS now *renders* PMD's computed portfolio figures rather than assembling them from
+raw rows. A single-entity portfolio position, an amortisation schedule, a strategy status and an
+acquisition-capacity projection are PMD calculations (§2.2, C §3.2); DS combines them with PIP market
+valuations and TAX consequences, labels each with its source, `as_of` and value label (E §6), and
+**recomputes none of them**. Cross-entity aggregates inherit PMD's `integrate` requirement — DS cannot
+assemble a combined view its caller is not authorised to see.
 
 - Read-only clients for PIP, PMD, TAX
 - Portfolio value, cash flow by property, opportunities, tax outstanding items, upcoming lease expiries, alerts
@@ -501,20 +966,37 @@ Deliberately last, because it is the easiest place to poison the knowledge base.
 
 ```mermaid
 flowchart LR
-  P0["Phase 0 Ops DONE"] --> P1["Phase 1 Docs A-J"]
+  P0["Phase 0 Ops DONE"] --> P1["Phase 1 Docs A-K"]
   P0 --> P2["Phase 2 PIP hardening"]
   P1 --> P3["Phase 3 Contracts"]
   P2 --> P3
   P3 --> P4["Phase 4 Hermes"]
   P3 --> P5["Phase 5 PMD"]
-  P5 --> P6["Phase 6 TAX"]
+  P3 --> P6a["Phase 6.0-6.10 TAX rules engine, 7C, donations"]
+  P5 --> P513["Phase 5.13 PMD outbox + checksums"]
+  P513 --> P6b["Phase 6.11-6.12 PMD refs, dashboard, documents"]
+  P6a --> P6b
+  P4 --> P6a
   P5 --> P7["Phase 7 DS"]
-  P6 --> P7
+  P6b --> P7
   P4 --> P8["Phase 8 Discovery"]
   P7 --> P8
 ```
 
 Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.5) no longer sits on the critical path; PMD owns that. Everything else can slip without stalling the ecosystem.
+
+**Revised 2026-08-16 — TAX partially unblocked.** The tax rules engine, loans, section 7C, donations
+tracking, interest monitoring, scenarios and rule-change automation (6.0–6.10) depend on Phase 3
+contracts, not on PMD: a section 7C figure needs a loan, a tax year and a SARS official rate, none of
+which PMD owns. Only PMD-sourced rental/expense/bond references and the dashboard that displays them
+(6.11–6.12) sit behind Phase 5. Phase 4 is a soft dependency of 6.8 — the SARS scanner runs through
+Hermes, though the rules repository and every calculator work without it, with rules entered manually.
+
+**Revised 2026-08-16 — Phase 5 is longer, and its tail is what unblocks others.** Phase 5 grows from six
+build steps to fourteen sub-phases (5.0–5.13). The critical path does not change shape, but two dependencies
+sharpen: **6.11 needs only 5.13** (the outbox and material-field definitions), not the whole of Phase 5, so
+TAX can integrate as soon as PMD publishes; and **Phase 7 consumes computed PMD figures**, so it should not
+begin until 5.8 exists, or DS will be written against rows it would be tempted to add up itself.
 
 ---
 
@@ -528,6 +1010,18 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | Single Contabo box hosting everything | One outage takes down the ecosystem | Nightly dumps in place; consider off-box backup copy |
 | Live DB has no staging twin | Migrations tested only locally | `scripts/pull-live-db.sh` before every structural migration |
 | Scope creep into DS early | Nothing finished properly | DS is Phase 7 and aggregation-only, by definition |
+| **SARS values hard-coded** | Every historical tax year silently recalculates with today's numbers the moment SARS changes one; a wrong figure presented confidently | §2.4 rules-as-data; `TaxRuleRepository` is the only reader; a missing rule throws instead of defaulting; K §19.2 regression guard |
+| **Automation silently replacing a rule** | An unreviewed extraction becomes the basis of a tax decision | Hermes/cron may only create `PENDING_REVIEW`; activation is a human action; `tax:rules:propose` cannot write `ACTIVE` (K §13.4) |
+| **Retrospectively recalculating closed tax years** | A filed return no longer reconciles to the system | 6.10 recalculates future/open years only; retrospective SARS changes flag for review, never restate (K §15) |
+| **Confusing a deemed donation with loan principal** | The company's balance sheet is overstated and every later 7C period inflates | The R180,000-stays-R180,000 test in 6.4 (K §6.5) |
+| **Treating engine output as a tax ruling** | A planning aid drives a filing decision unreviewed | Mandatory `CALCULATED` / `PROJECTED` / `WARNING` / `REQUIRES REVIEW` labelling; no bare numbers for the last three (K §18) |
+| **Cross-profile calculation with a missing grant** | A plausible-looking wrong number from a half-visible relationship | Cross-profile calculations fail closed, by test (K §3.3); the same rule for PMD cross-entity aggregates (L §2.4) |
+| **Simplified bond maths** | Every cash-flow, portfolio and capacity figure inherits the error, and TAX receives a wrong interest split | Full amortisation with mandatory rate-period splitting; the schedule must match a real statement to the cent (5.4, L §4.2) |
+| **Assumptions hard-coded in PMD** | Projections cannot state their basis, and editing a constant silently rewrites every historical projection | Versioned, effective-dated assumption and strategy tables; `AssumptionRepository` is the only reader; a missing assumption throws (§2.5, L §5.1) |
+| **A projection stored or displayed as an actual** | A forecast becomes a fact by storage, and the portfolio reports money it never received | Six-value labelling on every figure; projections supersede rather than overwrite; scenario runs leave `ACTUAL` rows untouched, by test (L §10.2, §11) |
+| **DS recomputing PMD's portfolio figures** | Two financial engines, two answers, no way to tell which is right | Single-entity calculation is PMD's; DS renders and never recomputes (§2.2, C §3.2) |
+| **Profitability confused with cash flow** | A portfolio that drains cash reads as healthy | Both are computed and both are displayed, side by side, with the L §6.1 worked example as a test |
+| **PMD drifting into tax logic** | Two systems answer the same tax question differently | PMD publishes amounts and evidence only; a test asserts no deductibility logic, no SARS value and no section 7C reference in the PMD namespace (L §15.2) |
 
 ---
 
@@ -540,7 +1034,7 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | 2026-08-12 | Adopt PostGIS properly rather than dropping it | §Phase 2.6 |
 | 2026-08-12 | Hermes output is always evidence, never a confirmed fact | §Phase 4.3 |
 | 2026-08-12 | Registry lives as a `registry` schema in the `pip` database until PMD ships; HTTP-only access, no cross-schema foreign keys | E §3.5 |
-| 2026-08-12 | `ownership_entities` is created in PIP first and carries a UUID, so PMD can take over as SoR without re-keying | C §7 |
+| 2026-08-12 | `ownership_entities` is created in PIP first and carries a UUID, so PMD can take over as SoR without re-keying — **the PIP interim copy was cancelled** (Phase 2.5 narrowed); the UUID requirement stands and applies to PMD's first migration | C §7, E §5 |
 | 2026-08-12 | Suburbs and municipalities are denormalised per system rather than shared reference data | E §7 |
 | 2026-08-12 | Money crosses system boundaries as a decimal **string** plus explicit ISO 4217 currency, never a float | D §5.3 |
 | 2026-08-12 | Confidence crosses boundaries as `presentation_level`, not a raw number | D §5.4 |
@@ -549,7 +1043,21 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | 2026-08-12 | Human users are admin-provisioned only; PIP intelligence is shared across users (`user_id` = provenance, not tenancy) | C §7a, D §4.1 |
 | 2026-08-12 | Cross-system single human profile deferred to Phase 3 / H; PIP admin user UI is Phase 2.9 | D §4.1, Phase 2.9 |
 | 2026-08-12 | **PIP has no Personal/Business entity scope** — information system only. G6/2.5 deferred to PMD | C §7–7a |
-| 2026-08-12 | TAX: personal tax is per-user; business tax is admin-assigned only | C §7a, Phase 6 |
+| 2026-08-12 | TAX: personal tax is per-user; business tax is admin-assigned only — **superseded 2026-08-16** | C §7a, Phase 6 |
+| 2026-08-16 | **TAX is SoR for shareholder/director loans.** PMD keeps bank bonds; related-party loans are tax instruments, not property debt | §2.2, K §2.3 |
+| 2026-08-16 | **TAX is SoR for tax entities and profile access grants.** Profiles are user-created; access is per-profile (`owner`/`admin`/`integrate`/`view`). Supersedes admin-assigned business tax and C §7's "no second entity list in TAX" | §2.2, C §7a, K §3 |
+| 2026-08-16 | **Trust is a first-class profile type**, not a business variant — own rate table, own donations position, own connected-person relationships | K §2.1 |
+| 2026-08-16 | **SARS rules are versioned data, never code.** Append-only `sars_tax_rules`, resolved by tax year or date; superseded, never overwritten; a missing rule throws rather than defaulting | §2.4, K §4 |
+| 2026-08-16 | **Hermes and cron may only propose tax rules.** `PENDING_REVIEW` is the only status automation can write; activation is a human, audited action | §2.4, K §13.4 |
+| 2026-08-16 | **A section 7C deemed donation never increases loan principal** — actual liability and tax calculation are separate concepts | K §6.5 |
+| 2026-08-16 | **TAX 6.0–6.10 are parallel-safe with PMD Phase 5**; only 6.11–6.12 are PMD-gated | §4, Phase 6 |
+| 2026-08-16 | **PMD is a financial and portfolio engine**, not owned-property CRUD: bonds are amortising instruments, time is modelled as periods, and the portfolio, strategy, capacity and scenario engines are deterministic | §2.2, Phase 5, L |
+| 2026-08-16 | **PMD ownership entities are the property profiles, are user-created, and access is per-entity** (`owner`/`admin`/`integrate`/`view`). Supersedes admin assignment; resolves **C-Q5** | §2.2, C §7a, L §2.3 |
+| 2026-08-16 | **PMD owns single-entity portfolio calculation; DS owns cross-system combination.** DS renders PMD's figures and recomputes none of them | §2.2, C §3.2, B §3.4 |
+| 2026-08-16 | **Portfolio assumptions and strategy thresholds are versioned data, never code**; every calculation records its engine version and the rows it resolved; a missing assumption throws | §2.5, L §5.1, §17.3 |
+| 2026-08-16 | **A projection never overwrites an actual**, and a scenario never writes to a recorded value. Six-label value provenance across PMD, TAX and DS | E §6, L §10.2, §11 |
+| 2026-08-16 | **PMD does not reuse PIP's financial code.** `SaFinancialCalculator` / `DealEngineService` compute on market assumptions with known defects (G18, G19); PMD's engine is separate and computes on captured records | L §16 |
+| 2026-08-16 | **PMD supplies the bond interest/capital split to TAX** and decides no tax question; TAX consumes the split rather than deriving interest from a repayment | L §15, Phase 6.11 |
 
 ## 7. Immediate next actions
 
@@ -572,3 +1080,8 @@ Critical path: **Phase 2.4 → Phase 3 → Phase 5**. PIP entity-scoping (old 2.
 | ~~13~~ | ~~Phase 3.1 — property identity registry~~ — done 2026-08-15 (registry schema, `/registry/resolve`, reconcile, local minting removed) | B |
 | ~~14~~ | ~~Phase 3.2 — service-to-service tokens + abilities~~ — done 2026-08-15 (`service:token`, `EnsureTokenAbility`, scoped routes; `pip:read` rejected by `POST /ingest`) | B |
 | ~~15~~ | ~~Phase 3.3 — reference envelope + checksums~~ — done 2026-08-15 (`Checksum`, `ReferenceEnvelope`, per-entity material fields; `PropertyResource`/`DealResource` expose `checksum`) | B |
+| ~~16~~ | ~~TAX scope expansion — deliverable **K**, Phase 6 rewrite, ownership/access revisions across B, C, D, G, H~~ — done 2026-08-16 (documentation only; no TAX code) | B |
+| ~~17~~ | ~~PMD scope expansion — deliverable **L**, Phase 5 rewrite (5.0–5.13), ownership/access/portfolio revisions across B, C, D, E, G, H~~ — done 2026-08-16 (documentation only; no PMD code) | B |
+| 18 | Phase 3.4 — outbox + `GET /changes?since=` (still the last open Phase 3 item, and the prerequisite for both PMD 5.13 and TAX 6.11) | B |
+| 19 | Phase 6.0 — TAX backend bootstrap. **This is the next TAX action**; nothing else in TAX starts before it, and no TAX code is written against the old Phase 6 scope | B |
+| 20 | Phase 5.0 — PMD backend bootstrap. **This is the next PMD action**; nothing else in PMD starts before it, and no PMD code is written against the old thirteen-table Phase 5 scope | B |

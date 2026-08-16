@@ -7,7 +7,7 @@ must add in Phase 2.4.
 Companion to [C-domain-ownership.md](C-domain-ownership.md) (who owns what) and
 [D-integration-contracts.md](D-integration-contracts.md) (how they talk).
 
-Last updated: 2026-08-15
+Last updated: 2026-08-16 (value-provenance vocabulary §6; PMD material fields §4.2)
 
 ---
 
@@ -238,7 +238,27 @@ A consumer comparing a stored checksum against a fresh one gets exactly three ou
 TAX depends on this. A tax treatment confirmed by a human against R2,500 must not silently follow the
 amount to R2,750 — that is how an incorrect return gets filed.
 
-### 4.2 Rules
+### 4.2 Material fields per system (PMD, added 2026-08-16)
+
+Each owning system declares which fields feed its checksum. PIP's are implemented; PMD declares its own in
+Phase 5 for every entity TAX or DS references:
+
+| PMD entity | Material fields |
+|------------|-----------------|
+| Expense | Amount, currency, category, incurred date, period it relates to, property uid, ownership entity |
+| Rental receipt | Amount, currency, received date, period, lease, property uid |
+| Bond | Current principal, rate, rate effective date, repayment amount, maturity date, property uid |
+| Bond statement | Period, opening balance, interest, total payment, closing balance, bond |
+| Bond interest for a period | Period, interest amount, capital amount, rate segments applied, bond |
+| Valuation (owned) | Value, currency, basis, valued at, property uid |
+| Purchase | Purchase price, transfer date, total acquisition cost, property uid, ownership entity |
+
+Note the bond-interest row: it is a **computed** figure that TAX consumes, so its checksum covers the rate
+segments behind it. Recomputing the same period from the same inputs must produce the same checksum, which
+is why the amortisation engine is versioned and reproducible (L §17.3). A checksum that changed because an
+engine changed is exactly the "flag for review" case in §4.1, not a silent update.
+
+### 4.3 Rules
 
 1. A reference is never a database foreign key across systems.
 2. `display` is never read back as an authoritative value, never used in arithmetic that produces a
@@ -257,7 +277,7 @@ amount to R2,750 — that is how an incorrect return gets filed.
 | Representation | Lowercase canonical hyphenated string in JSON; native `uuid` in Postgres |
 | Immutability | A uid is never reassigned. Merges redirect; they do not rewrite history |
 | Local keys stay local | A system's autoincrement `id` is never used cross-system except inside an envelope alongside a uid |
-| Ownership entity uid | UUIDv7, minted by PMD (temporarily PIP, per C §7), stable across the handover |
+| Ownership entity uid | UUIDv7, minted by PMD from its first migration (the PIP interim copy was cancelled — C §7). TAX and DS reference it; grants never cross systems (C §7a) |
 
 ---
 
@@ -279,6 +299,24 @@ distinguishable at a glance, per master plan §10.
 **Currency** — ISO 4217, `ZAR` throughout. Money crosses boundaries as a **decimal string** with
 explicit currency, never as a float. PIP already serialises decimals as strings and the frontend
 already coerces; that convention becomes the contract.
+
+**Value provenance** (6 values, added 2026-08-16) — how a financial figure was produced, and what it means.
+Every money or ratio figure PMD and TAX expose carries exactly one:
+
+| Label | Meaning |
+|-------|---------|
+| `ACTUAL` | A recorded fact, backed by a captured record and usually a document |
+| `CALCULATED` | Computed deterministically from `ACTUAL` values only |
+| `PROJECTED` | Forecast, using stated assumptions |
+| `ASSUMED` | An input value that is an assumption rather than a record |
+| `WARNING` | A condition requiring attention |
+| `REQUIRES REVIEW` | The system cannot conclusively determine the value or status |
+
+This is one vocabulary deliberately, so DS renders one legend rather than one per system.
+[K](K-tax-engine.md) §18 defines the last four for TAX; `ACTUAL` and `ASSUMED` are added by
+[L](L-pmd-financial-engine.md) §11 and are purely additive, so no TAX behaviour changes. It is separate
+from **presentation level** above: presentation level says how much evidence stands behind a *claim*,
+value provenance says how a *number* was produced.
 
 ---
 
@@ -320,5 +358,5 @@ against live data.
 |---|----------|-------------------|
 | E-Q1 | ~~Does the registry expose a merge API?~~ Resolved: admin-only, no API in Phase 3.1. `merge_log` table exists as the audit record; merging is a manual operation for now. | Phase 3.1 |
 | E-Q2 | ~~Should `property_uid` be exposed in PIP's public API before the registry is real?~~ Resolved: withheld until Phase 3.1; still withheld post-3.1 — `PropertyResource` does not expose `property_uid`. | Phase 2.4 |
-| E-Q3 | Checksum algorithm and field list per entity — needs fixing per entity in deliverable D before TAX is built | **Resolved 2026-08-15** for PIP's entities: `sha256:<hex>` over key-sorted, type-stable JSON (`App\Domain\Reference\Checksum`); `Property` and `Deal` declare material fields (`ChecksumSource`). PMD/TAX define their own when built |
+| E-Q3 | Checksum algorithm and field list per entity — needs fixing per entity in deliverable D before TAX is built | **Resolved 2026-08-15** for PIP's entities: `sha256:<hex>` over key-sorted, type-stable JSON (`App\Domain\Reference\Checksum`); `Property` and `Deal` declare material fields (`ChecksumSource`). **Resolved 2026-08-16 for PMD**: field lists in §4.2, same algorithm, declared in Phase 5. TAX defines its own when built |
 | E-Q4 | ~~Does the registry need its own evidence trail, or is `property_aliases.claimed_identity` sufficient?~~ Resolved: `claimed_identity` jsonb is sufficient for now; no separate trail. | Phase 3.1 |

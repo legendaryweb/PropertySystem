@@ -9,7 +9,7 @@ Companion to [C-domain-ownership.md](C-domain-ownership.md) §6.3 (what AI may n
 [B-target-ecosystem.md](B-target-ecosystem.md) §3.5 (Hermes as a client) and
 [F-document-architecture.md](F-document-architecture.md) (OCR).
 
-Last updated: 2026-08-14
+Last updated: 2026-08-16 (property-finance guardrail §6.8; tax guardrail §6.7, Hermes SARS research §7.1)
 
 ---
 
@@ -152,6 +152,19 @@ old claim" auditable rather than destructive.
    provider; rules and Tesseract still function.
 6. **Provenance preserved.** Every AI-originated ingest carries `source_type` and a checksum, so a bad
    AI output is traceable to its input and reversible.
+7. **AI can't decide tax** (added 2026-08-16). In TAX, AI may never activate a tax rule, confirm a tax
+   treatment, compute a deemed donation, or resolve a connected-person question. It reads SARS sources,
+   extracts a *candidate* value with a confidence, and explains figures computed by deterministic engines.
+   Every SARS value is versioned data resolved by tax year, never model knowledge and never a literal in
+   code ([K](K-tax-engine.md) §4, §19).
+8. **AI can't decide property finance** (added 2026-08-16). In PMD, AI may never compute or adjust an
+   amortisation figure, a balance, a yield, a cash-flow number or an equity position; never decide a
+   strategy status, a warning, a repayment strategy or an acquisition date; never post or confirm a
+   financial record; and never resolve or change an assumption. It may read a bond statement, levy
+   statement or invoice and **propose** a record for a human to confirm, explain a figure deterministic
+   code produced, and point out inputs that look missing or stale. The rule of thumb: if the output is a
+   rand amount, a rate, a date or a status, deterministic code produced it
+   ([L](L-pmd-financial-engine.md) §20).
 
 ---
 
@@ -170,3 +183,25 @@ Hermes (master plan Phase 4) is the *future* AI surface, and it inherits every g
 Until Phase 4 is built, Hermes is **zero-integration**: it has no credentials to PIP and no pipeline
 feeds it. This is deliberate — the contracts in [D](D-integration-contracts.md) must land before any
 external AI can touch the knowledge base.
+
+### 7.1 SARS research for TAX (added 2026-08-16)
+
+Hermes gains a second responsibility in Phase 6.8: periodically checking authoritative SARS sources for
+changes to tax rates, thresholds, exemptions, official interest rates, section 7C guidance, donations tax,
+income-tax brackets, interest exemptions, company and trust rates, medical/disability rules,
+rental-property rules, Interpretation Notes, Binding General Rulings, Public Notices, Budget announcements
+and official tax guides.
+
+It inherits every guardrail above, plus three specific to tax:
+
+1. **SARS only.** SARS is the sole authoritative source for a SARS rule. Commentary, news and
+   accounting-firm summaries may *prompt a check*; they may never supply the value. A proposal whose
+   `source_url` is not a SARS source is rejected at validation, not at review.
+2. **Propose, never activate.** Hermes writes `PENDING_REVIEW` rows and nothing else. Its token carries
+   `tax:rules:propose` (D §4.2), which cannot activate a rule, edit an existing one, or reach profile
+   data. Activation is a session-authenticated human with an `admin` grant.
+3. **Unverifiable means inert.** If Hermes cannot verify a change against a SARS source, it records a
+   research item for manual checking and activates nothing.
+
+This is the tax-domain form of §5: Hermes's output is *material for a decision*, never the decision. The
+pipeline, from cron through approval to recalculation, is [K](K-tax-engine.md) §13–§15.

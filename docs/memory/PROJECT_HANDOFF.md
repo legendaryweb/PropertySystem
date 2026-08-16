@@ -1,6 +1,6 @@
 # PropertySystem — project handoff / memory
 
-Last updated: 2026-08-15  
+Last updated: 2026-08-16  
 Repo: https://github.com/legendaryweb/PropertySystem  
 Canonical branch: **`origin/main`**  
 Master plan PDF: [Property-Intelligence-Ecosystem-Master-Project-Plan.pdf](./Property-Intelligence-Ecosystem-Master-Project-Plan.pdf)  
@@ -19,8 +19,8 @@ Long-term **personal + business** property intelligence, management, and tax eco
 | Code | Role |
 |------|------|
 | **PIP** | Property Intelligence Platform — market/opportunity intelligence (exists; primary active codebase) |
-| **PMD** | Property Management — owned/managed properties (personal + business entities); SoR for owned stock |
-| **TAX** | Tax information & intelligence — personal/business tax profiles; evidence-first |
+| **PMD** | Property Management — SoR for owned stock and the deterministic **financial & portfolio engine** over it: ownership entities as self-service profiles, bond amortisation, cash flow, portfolio position, strategy rules, scenarios, acquisition capacity ([deliverable L](../architecture/L-pmd-financial-engine.md)) |
+| **TAX** | Tax intelligence — personal/business/trust tax profiles; versioned SARS rules, section 7C, exposure monitoring; evidence-first ([deliverable K](../architecture/K-tax-engine.md)) |
 | **DS** | Unified decision / presentation layer — aggregates; does not own domain DBs |
 | **Hermes** | Existing cloud AI/automation/orchestration — **not** the primary database |
 
@@ -87,6 +87,8 @@ See [BRANCH_REVIEW.md](./BRANCH_REVIEW.md) for full mapping. Headline:
 | **Phase 3.1** | **on branch** | Property registry (`registry` schema, `POST /registry/resolve`, `registry:reconcile`, local uid minting removed) — branch `track-b/phase3-property-registry` |
 | **Phase 3.2** | **on branch** | Service-to-service tokens + abilities (`service:token`, `EnsureTokenAbility`, scoped routes; `pip:read` rejected by `POST /ingest`) — branch `track-b/phase3-property-registry` |
 | **Phase 3.3** | **on branch** | Reference envelope + checksums (`App\Domain\Reference\`: `Checksum`, `ReferenceEnvelope`, `ChecksumSource`; `Property`/`Deal` expose `checksum`) — branch `track-b/phase3-property-registry` |
+| **TAX scope expansion** | docs only | 2026-08-16 — deliverable **K** written, Phase 6 rewritten as 6.0–6.12, ownership/access revisions in B, C, D, G, H. **No TAX code**; `TAX/` is still a Vite shell and the `tax` database is still empty |
+| **Testing architecture** | implemented (local, uncommitted) | 2026-08-16 — deliverable **M** written ([`docs/architecture/M-testing-architecture.md`](../architecture/M-testing-architecture.md)) + [`docs/TESTING.md`](../TESTING.md) runbook, and **Phase 3.5 implemented**: PIP suite reorganised into Unit / Integration / Functional / Architecture + Fixtures / Support (116 tests pass), four phpunit testsuites, composer `test:*`/`lint`/`analyse` scripts, `scripts/test.sh` orchestrator, Larastan level 5 + baseline, `pint.json`, four GitHub Actions workflows (`ci-fast`, `ci-standard`, `ci-full`, `mutation`), financial vector kit (`MoneyAssertions`, K/L vectors, `FakeTaxRuleRepository`, SARS JSON, exact-value `SaFinancialCalculator` tests), architecture boundary tests, `coverage-gate.php` + pcov dev target, Playwright `tests-e2e/`, `infection.json` scoped to `app/Domain`, and `scripts/ensure-testing-dbs.sh` + the PMD/TAX bootstrap template (M §4.3) |
 
 **Local checkout note:** workspace `main` may still be at the initial commit. Always `git fetch` + sync to `origin/main` before coding.
 
@@ -97,8 +99,10 @@ See [BRANCH_REVIEW.md](./BRANCH_REVIEW.md) for full mapping. Headline:
 | Concern | Owner | Notes |
 |---------|-------|-------|
 | Listings, asking prices, comps, deal scoring | **PIP** | External market |
-| Owned property ops, tenants, leases, expenses | **PMD** | Personal + business entities |
+| Owned property ops, tenants, leases, expenses | **PMD** | Personal + business entities, self-service with per-entity grants |
+| Bonds, amortisation, cash flow, portfolio position, strategy, scenarios, acquisition capacity | **PMD** | Added 2026-08-16. Deterministic engines over PMD's own records; DS renders them and recomputes nothing |
 | Tax profiles, SARS docs, tax classification | **TAX** | References PMD transactions; does not re-key blindly |
+| Versioned SARS rules, shareholder loans, section 7C, donations allowances | **TAX** | Revised 2026-08-16. PMD keeps bank bonds; SARS values are versioned data, never hard-coded |
 | Cross-app UX, portfolio views | **DS** | Aggregation only |
 | OCR, workflows, cross-system jobs | **Hermes** | Orchestration, not SoR |
 
@@ -117,7 +121,10 @@ When continuing this project:
 5. TAX/PMD/DS shells are placeholders — **do not** dump full domain backends into PIP without contracts.  
 6. Contabo: never cache SPA `index.html`; hashed `/assets/*` may be immutable.  
 7. Coerce Laravel decimal **strings** before `toFixed` / currency math in the frontend.  
-8. Update this memory when merging meaningful work or changing architecture.
+8. Update this memory when merging meaningful work or changing architecture.  
+9. **TAX work follows [deliverable K](../architecture/K-tax-engine.md), not the old Phase 6 text.** Never hard-code a SARS rate, threshold or exemption; R150,000 is the 2026/27 donations exemption, not a permanent section 7C limit. Hermes and cron may only propose `PENDING_REVIEW` rules — a human activates them.
+10. **PMD work follows [deliverable L](../architecture/L-pmd-financial-engine.md), not the old thirteen-table Phase 5 text.** Ownership entities are the property profiles: user-created, per-entity grants, cross-entity views fail closed. Never hard-code an interest, vacancy or threshold assumption — they are versioned rows resolved per calculation. Bonds are amortised properly, never approximated. A projection never overwrites an actual, and PMD decides no tax question.
+11. **Testing follows [deliverable M](../architecture/M-testing-architecture.md) and [`docs/TESTING.md`](../TESTING.md).** Four layers (Unit / Integration / Functional / Acceptance) plus Architecture tests. Retain PHPUnit 11 + Laravel testing (do not introduce Codeception/Pest); Playwright for browser acceptance. Unit tests run on bare PHP (no Docker, no DB, no network, no `bcmath`); integration/functional need the `*_testing` Postgres DB and are guarded against production. Financial tests assert exact expected values from K/L vectors — never `assertNotNull`, never recompute the formula in the test.
 
 ### Suggested next steps (priority)
 
@@ -132,7 +139,11 @@ Full phase-by-phase detail — gap register, ownership matrix, acceptance criter
 6. ~~**Track B Phase 3.1:** property registry~~ — done 2026-08-15 (branch `track-b/phase3-property-registry`, not yet merged).  
 7. ~~**Phase 3.2:** service tokens + abilities~~ — done 2026-08-15 (same branch, not yet merged).  
 8. ~~**Phase 3.3:** reference envelope + checksums~~ — done 2026-08-15 (same branch, not yet merged).  
-9. **Next:** Phase 3.4 outbox `GET /changes?since=`.
+9. ~~**TAX scope expansion:** deliverable K + Phase 6 rewrite~~ — done 2026-08-16 (documentation only).  
+10. ~~**PMD scope expansion:** deliverable L + Phase 5 rewrite (5.0–5.13)~~ — done 2026-08-16 (documentation only; no PMD code).  
+11. **Next:** Phase 3.4 outbox `GET /changes?since=` — still the last open Phase 3 item and the prerequisite for both PMD 5.13 and TAX 6.11.  
+12. ~~**Phase 3.5 testing architecture (deliverable M) + implementation**~~ — done 2026-08-16 (local, uncommitted): four-layer suite + CI + financial kit + mutation + `ensure-testing-dbs.sh` + PMD/TAX template (M §4.3).
+13. Then Phase 6.0 (TAX backend bootstrap) or Phase 5.0 (PMD backend bootstrap) — TAX 6.0–6.10 are parallel-safe with PMD, so the order is a capacity decision, not a dependency. Phase 7 (DS) should not start before PMD 5.8, or DS will be written against rows it would be tempted to add up itself.
 
 ---
 
