@@ -35,8 +35,9 @@ jobs:
           --health-retries 5
 
     env:
-      # phpunit.xml forces DB_HOST=postgres; the migrate step needs the *_testing
-      # database the service container provisions (not the `pip` app database).
+      # phpunit.xml forces DB_HOST=postgres (Compose DNS inside the app
+      # container). On ubuntu-latest with no job container, GHA service
+      # containers are reached at 127.0.0.1 — map the hostname below.
       DB_HOST: postgres
       DB_PORT: 5432
       DB_DATABASE: pip_testing
@@ -45,6 +46,13 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      # Job runs on the VM, not in a container, so `postgres` does not resolve.
+      # phpunit.xml force=true keeps DB_HOST=postgres for local Compose, so
+      # alias it here rather than changing the PHPUnit host.
+      - name: Map Compose hostnames to localhost
+        working-directory: .
+        run: echo "127.0.0.1 postgres redis" | sudo tee -a /etc/hosts
 
       - uses: shivammathur/setup-php@v2
         with:
