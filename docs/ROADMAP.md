@@ -548,9 +548,15 @@ Objective: define how systems talk **before** any of them exist, so PMD is not r
 - *Acceptance met:* a changed `listing_price` (the money PIP owns today) produces a different checksum while a cosmetic edit does not — the exact mechanism TAX will use to detect a changed PMD expense amount. Full suite green (116 tests, 336 assertions)
 - *Note:* the checksum algorithm and per-entity field lists resolve **E-Q3** for PIP's entities; PMD/TAX define their own when built. Transport (outbox carrying the checksum) is 3.4
 
-**3.4 Change notification**
-- Outbox table + polling endpoint (`GET /changes?since=`) per system. Webhooks only later, via Hermes
-- *Acceptance:* TAX polling picks up a new PMD expense within one cycle
+**3.4 Change notification — DONE 2026-08-16**
+- ✅ Append-only `outbox_events` table (`2026_08_16_000001_create_outbox_events_table.php`), exactly D §10.1: `id`, `entity`, `entity_id`, `entity_uid` (uuid, nullable), `change` (created|updated|deleted), `checksum` (null on delete), `occurred_at`. No `updated_at`, no delete path.
+- ✅ `OutboxEvent` model + `App\Services\Outbox\OutboxRecorder` service. `RecordsOutboxEvents` trait hooks `created`/`updated`/`deleted` model events, so each outbox row is written **in the same transaction** as the domain change. An `updated` event fires only when `referenceChecksum()` moves — a cosmetic edit records nothing.
+- ✅ Wired into `Property` and `Deal` (both `ChecksumSource`s). `Deal` anchors `entity_uid = null` (a deal has no cross-system uid of its own); `Property` carries its `property_uid`.
+- ✅ `GET /api/v1/changes?since=<cursor>&limit=100` (`ChangeController`) → `{ data: [...], meta: { cursor, has_more } }`. Cursor is the opaque event `id`, not a timestamp; events carry identity + checksum only, consumers re-read the source. Gated by `abilities:pip:read` (machines scoped; session humans unchanged).
+- ✅ Tests: `OutboxEventTest` (6 — created/updated/deleted, cosmetic-no-op, deal score vs internal flag, transactional rollback) + `ChangeNotificationTest` (7 — material change appears with matching checksum, contract shape, ordered/idempotent/replay-safe cursor, `pip:read` gate, no-ability 403, session passthrough, unauthenticated 401). Fast + PHPStan green.
+- *Acceptance met:* a material PIP change appears on `/changes` within one poll cycle with the correct checksum.
+- *Decided (D-Q2):* PIP's outbox is **permanent** — DS polls it to refresh rendered PIP data, and it is the uniform §10 mechanism rather than a TAX-only convenience; C-Q4 (does TAX reference PIP valuations) stays open until Phase 6 but no longer gates it.
+- *Deferred:* webhooks only later via Hermes (D §10.3).
 
 **3.5 Testing architecture and CI — M**
 - [`docs/architecture/M-testing-architecture.md`](architecture/M-testing-architecture.md) — deliverable M
@@ -1058,6 +1064,7 @@ begin until 5.8 exists, or DS will be written against rows it would be tempted t
 | 2026-08-16 | **A projection never overwrites an actual**, and a scenario never writes to a recorded value. Six-label value provenance across PMD, TAX and DS | E §6, L §10.2, §11 |
 | 2026-08-16 | **PMD does not reuse PIP's financial code.** `SaFinancialCalculator` / `DealEngineService` compute on market assumptions with known defects (G18, G19); PMD's engine is separate and computes on captured records | L §16 |
 | 2026-08-16 | **PMD supplies the bond interest/capital split to TAX** and decides no tax question; TAX consumes the split rather than deriving interest from a repayment | L §15, Phase 6.11 |
+| 2026-08-16 | **PIP's outbox is permanent** (resolves D-Q2). DS polls it to refresh rendered PIP data, and it is the uniform §10 change-notification mechanism rather than a TAX-only convenience; C-Q4 (does TAX reference a PIP valuation) stays open until Phase 6 but no longer gates it | D §10, D-Q2 |
 
 ## 7. Immediate next actions
 
@@ -1082,6 +1089,6 @@ begin until 5.8 exists, or DS will be written against rows it would be tempted t
 | ~~15~~ | ~~Phase 3.3 — reference envelope + checksums~~ — done 2026-08-15 (`Checksum`, `ReferenceEnvelope`, per-entity material fields; `PropertyResource`/`DealResource` expose `checksum`) | B |
 | ~~16~~ | ~~TAX scope expansion — deliverable **K**, Phase 6 rewrite, ownership/access revisions across B, C, D, G, H~~ — done 2026-08-16 (documentation only; no TAX code) | B |
 | ~~17~~ | ~~PMD scope expansion — deliverable **L**, Phase 5 rewrite (5.0–5.13), ownership/access/portfolio revisions across B, C, D, E, G, H~~ — done 2026-08-16 (documentation only; no PMD code) | B |
-| 18 | Phase 3.4 — outbox + `GET /changes?since=` (still the last open Phase 3 item, and the prerequisite for both PMD 5.13 and TAX 6.11) | B |
+| ~~18~~ | ~~Phase 3.4 — outbox + `GET /changes?since=`~~ — done 2026-08-16 (`outbox_events` + `RecordsOutboxEvents` on Property/Deal + `GET /api/v1/changes` cursor poll, `pip:read`-gated; D-Q2 resolved: PIP's outbox is permanent) | B |
 | 19 | Phase 6.0 — TAX backend bootstrap. **This is the next TAX action**; nothing else in TAX starts before it, and no TAX code is written against the old Phase 6 scope | B |
 | 20 | Phase 5.0 — PMD backend bootstrap. **This is the next PMD action**; nothing else in PMD starts before it, and no PMD code is written against the old thirteen-table Phase 5 scope | B |

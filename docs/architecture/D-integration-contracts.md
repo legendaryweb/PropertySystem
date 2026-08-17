@@ -491,7 +491,7 @@ A cross-system call never retries a non-idempotent write without an idempotency 
 | # | Question | Needs deciding by |
 |---|----------|-------------------|
 | D-Q1 | Cursor or offset pagination? Offset is simpler and the datasets are small; cursor is correct for the append-only tables. Possibly offset for entities, cursor for timelines and price points. | Phase 2.8 |
-| D-Q2 | Does PIP need an outbox, or is it read-only to the rest of the ecosystem? Depends on **C-Q4**. | Phase 3.4 |
+| D-Q2 | Does PIP need an outbox, or is it read-only to the rest of the ecosystem? Depends on **C-Q4**. | **Resolved 2026-08-16**: PIP keeps a permanent outbox. DS polls it to refresh rendered PIP data, and it is the uniform change-notification mechanism of §10 rather than a TAX-only convenience. C-Q4 (does TAX ever reference a PIP valuation) stays open until Phase 6 but no longer gates the outbox — DS alone justifies it |
 | D-Q3 | Where does the registry sit in the ability namespace — `registry:resolve` as its own system, or an ability on each caller? | **Resolved 2026-08-15**: `registry:resolve` is its own ability, issued to PMD (Phase 3.2) |
 | D-Q4 | Do service tokens expire, and if so who rotates them? Non-expiring tokens are simpler but weaker. | **Resolved 2026-08-15**: non-expiring by default (self-hosted, small consumer set); rotation is `php artisan service:token {consumer}`, which revokes the consumer's previous token |
 | D-Q5 | Should `request_id` be accepted from the caller for cross-system tracing, or always server-generated? | Phase 3 |

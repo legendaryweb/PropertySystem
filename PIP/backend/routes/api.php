@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AiController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BodyCorporateController;
 use App\Http\Controllers\Api\V1\CalculationController;
+use App\Http\Controllers\Api\V1\ChangeController;
 use App\Http\Controllers\Api\V1\ComplexController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DealController;
@@ -38,6 +39,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Read — requires `pip:read` for machine tokens (D §4.2).
     Route::middleware('abilities:pip:read')->group(function () {
         Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
+
+        // Outbox change feed (D §10.2): machine consumers poll for changes.
+        Route::get('/changes', [ChangeController::class, 'index']);
 
         Route::prefix('knowledge')->group(function () {
             Route::get('/facts', [KnowledgeFactController::class, 'index']);

@@ -6,6 +6,7 @@ use App\Domain\Deal\DealStage;
 use App\Domain\Reference\ChecksumSource;
 use App\Domain\Reference\ComputesChecksum;
 use App\Domain\Reference\ReferenceEnvelope;
+use App\Models\Concerns\RecordsOutboxEvents;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Deal extends Model implements ChecksumSource
 {
-    use ComputesChecksum, HasFactory;
+    use ComputesChecksum, HasFactory, RecordsOutboxEvents;
 
     protected $fillable = [
         'user_id',
@@ -68,6 +69,17 @@ class Deal extends Model implements ChecksumSource
             'composite_rank' => $this->composite_rank,
             'dismissed_at' => $this->dismissed_at?->toIso8601String(),
         ];
+    }
+
+    protected function outboxEntity(): string
+    {
+        return 'deal';
+    }
+
+    protected function outboxEntityUid(): ?string
+    {
+        // A deal has no cross-system uid of its own; it anchors to the property.
+        return null;
     }
 
     /**

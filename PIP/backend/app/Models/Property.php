@@ -6,6 +6,7 @@ use App\Contracts\RegistryResolver;
 use App\Domain\Reference\ChecksumSource;
 use App\Domain\Reference\ComputesChecksum;
 use App\Domain\Reference\ReferenceEnvelope;
+use App\Models\Concerns\RecordsOutboxEvents;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 class Property extends Model implements ChecksumSource
 {
-    use ComputesChecksum, HasFactory, SoftDeletes;
+    use ComputesChecksum, HasFactory, RecordsOutboxEvents, SoftDeletes;
 
     protected $fillable = [
         'user_id',
@@ -139,6 +140,16 @@ class Property extends Model implements ChecksumSource
             'longitude' => $this->longitude,
             'property_uid' => $this->property_uid,
         ];
+    }
+
+    protected function outboxEntity(): string
+    {
+        return 'property';
+    }
+
+    protected function outboxEntityUid(): ?string
+    {
+        return $this->property_uid;
     }
 
     /**
