@@ -92,7 +92,18 @@ $failed = false;
 
 foreach ($gates as $prefix => $gate) {
     ['statements' => $statements, 'covered' => $covered] = $totals[$prefix];
-    $percent = $statements > 0 ? $covered / $statements * 100 : 0.0;
+
+    // A namespace with no executable statements has nothing to enforce, so it
+    // passes rather than reading 0% as a failure. New backends (TAX, PMD, DS)
+    // start with empty app/Domain and app/Services layers until their engines
+    // land in later sub-phases.
+    if ($statements === 0) {
+        printf("%-26s %10d %10d %7s %7s %s\n", $prefix, 0, 0, 'N/A', $gate.'%', 'PASS');
+
+        continue;
+    }
+
+    $percent = $covered / $statements * 100;
     $pass = $percent >= $gate;
     $failed = $failed || ! $pass;
 

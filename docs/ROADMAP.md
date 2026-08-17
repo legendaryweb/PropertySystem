@@ -514,7 +514,7 @@ Objective: make PIP trustworthy before other systems depend on it. No new domain
 
 ---
 
-### Phase 3 — Cross-system contracts (Track B) — **IN PROGRESS**
+### Phase 3 — Cross-system contracts (Track B) — **DONE** (merged `6a4a975`, 2026-08-17)
 
 Objective: define how systems talk **before** any of them exist, so PMD is not retrofitted.
 
@@ -764,7 +764,7 @@ every assumption it used.
 
 ---
 
-### Phase 6 — TAX (Track B) — **NOT STARTED**
+### Phase 6 — TAX (Track B) — **IN PROGRESS** (6.0 on `track-b/phase6-tax-backend-bootstrap`)
 
 **Scope expanded 2026-08-16.** The original Phase 6 was a *retrospective classifier*: capture SARS
 documents, classify PMD transactions, assemble a completed tax year. That remains (6.12), but it is no
@@ -1090,5 +1090,5 @@ begin until 5.8 exists, or DS will be written against rows it would be tempted t
 | ~~16~~ | ~~TAX scope expansion — deliverable **K**, Phase 6 rewrite, ownership/access revisions across B, C, D, G, H~~ — done 2026-08-16 (documentation only; no TAX code) | B |
 | ~~17~~ | ~~PMD scope expansion — deliverable **L**, Phase 5 rewrite (5.0–5.13), ownership/access/portfolio revisions across B, C, D, E, G, H~~ — done 2026-08-16 (documentation only; no PMD code) | B |
 | ~~18~~ | ~~Phase 3.4 — outbox + `GET /changes?since=`~~ — done 2026-08-16 (`outbox_events` + `RecordsOutboxEvents` on Property/Deal + `GET /api/v1/changes` cursor poll, `pip:read`-gated; D-Q2 resolved: PIP's outbox is permanent) | B |
-| 19 | Phase 6.0 — TAX backend bootstrap. **This is the next TAX action**; nothing else in TAX starts before it, and no TAX code is written against the old Phase 6 scope | B |
+| 19 | Phase 6.0 — TAX backend bootstrap. **In progress** on `track-b/phase6-tax-backend-bootstrap` (not yet merged): `TAX/backend` Laravel app, PIP-mirrored auth/envelopes/pagination, trivial `TaxEntity` resource, M test structure + K vectors, `openapi-tax.yaml`, CI matrix. Nothing else in TAX starts before this merges, and no TAX code is written against the old Phase 6 scope | B |
 | 20 | Phase 5.0 — PMD backend bootstrap. **This is the next PMD action**; nothing else in PMD starts before it, and no PMD code is written against the old thirteen-table Phase 5 scope | B |

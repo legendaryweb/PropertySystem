@@ -1,6 +1,6 @@
 # PropertySystem — project handoff / memory
 
-Last updated: 2026-08-16  
+Last updated: 2026-08-17  
 Repo: https://github.com/legendaryweb/PropertySystem  
 Canonical branch: **`origin/main`**  
 Master plan PDF: [Property-Intelligence-Ecosystem-Master-Project-Plan.pdf](./Property-Intelligence-Ecosystem-Master-Project-Plan.pdf)  
@@ -50,7 +50,7 @@ Long-term **personal + business** property intelligence, management, and tax eco
 ```
 PropertySystem/
   PIP/                 # Full Laravel + React app (primary)
-  TAX/                 # Thin Vite shell only
+  TAX/                 # Laravel backend (Phase 6.0 bootstrap) + thin Vite shell
   PMD/                 # Thin Vite shell only
   DS/                  # Thin Vite shell only
   packages/ui/         # Shared UI kit (@property-system/ui)
@@ -84,12 +84,13 @@ See [BRANCH_REVIEW.md](./BRANCH_REVIEW.md) for full mapping. Headline:
 | **P2** | yes | Asking-price history (`listing_price_points`) + UI + tests |
 | Agent env | yes | `.cursor` install/start scripts |
 | Vite aliases | **not yet** | Branch `cursor/contabo-vite-ui-aliases-6cf2` only |
-| **Phase 3.1** | **on branch** | Property registry (`registry` schema, `POST /registry/resolve`, `registry:reconcile`, local uid minting removed) — branch `track-b/phase3-property-registry` |
-| **Phase 3.2** | **on branch** | Service-to-service tokens + abilities (`service:token`, `EnsureTokenAbility`, scoped routes; `pip:read` rejected by `POST /ingest`) — branch `track-b/phase3-property-registry` |
-| **Phase 3.3** | **on branch** | Reference envelope + checksums (`App\Domain\Reference\`: `Checksum`, `ReferenceEnvelope`, `ChecksumSource`; `Property`/`Deal` expose `checksum`) — branch `track-b/phase3-property-registry` |
-| **Phase 3.4** | **on branch** | Outbox + change polling (`outbox_events` append-only table, `OutboxRecorder` + `RecordsOutboxEvents` trait on `Property`/`Deal` writing material changes in-transaction, `GET /api/v1/changes` cursor poll gated by `pip:read`). D-Q2 resolved: PIP's outbox is permanent (DS polls it) — branch `track-b/phase3-property-registry` |
-| **TAX scope expansion** | docs only | 2026-08-16 — deliverable **K** written, Phase 6 rewritten as 6.0–6.12, ownership/access revisions in B, C, D, G, H. **No TAX code**; `TAX/` is still a Vite shell and the `tax` database is still empty |
-| **Testing architecture** | implemented (local, uncommitted) | 2026-08-16 — deliverable **M** written ([`docs/architecture/M-testing-architecture.md`](../architecture/M-testing-architecture.md)) + [`docs/TESTING.md`](../TESTING.md) runbook, and **Phase 3.5 implemented**: PIP suite reorganised into Unit / Integration / Functional / Architecture + Fixtures / Support (116 tests pass), four phpunit testsuites, composer `test:*`/`lint`/`analyse` scripts, `scripts/test.sh` orchestrator, Larastan level 5 + baseline, `pint.json`, four GitHub Actions workflows (`ci-fast`, `ci-standard`, `ci-full`, `mutation`), financial vector kit (`MoneyAssertions`, K/L vectors, `FakeTaxRuleRepository`, SARS JSON, exact-value `SaFinancialCalculator` tests), architecture boundary tests, `coverage-gate.php` + pcov dev target, Playwright `tests-e2e/`, `infection.json` scoped to `app/Domain`, and `scripts/ensure-testing-dbs.sh` + the PMD/TAX bootstrap template (M §4.3) |
+| **Phase 3.1** | yes | Property registry (`registry` schema, `POST /registry/resolve`, `registry:reconcile`, local uid minting removed) — merged 2026-08-17 (`6a4a975`) |
+| **Phase 3.2** | yes | Service-to-service tokens + abilities (`service:token`, `EnsureTokenAbility`, scoped routes; `pip:read` rejected by `POST /ingest`) — merged 2026-08-17 (`6a4a975`) |
+| **Phase 3.3** | yes | Reference envelope + checksums (`App\Domain\Reference\`: `Checksum`, `ReferenceEnvelope`, `ChecksumSource`; `Property`/`Deal` expose `checksum`) — merged 2026-08-17 (`6a4a975`) |
+| **Phase 3.4** | yes | Outbox + change polling (`outbox_events` append-only table, `OutboxRecorder` + `RecordsOutboxEvents` trait on `Property`/`Deal` writing material changes in-transaction, `GET /api/v1/changes` cursor poll gated by `pip:read`). D-Q2 resolved: PIP's outbox is permanent (DS polls it) — merged 2026-08-17 (`6a4a975`) |
+| **TAX scope expansion** | docs only | 2026-08-16 — deliverable **K** written, Phase 6 rewritten as 6.0–6.12, ownership/access revisions in B, C, D, G, H |
+| **Testing architecture** | yes | 2026-08-16/17 — deliverable **M** written ([`docs/architecture/M-testing-architecture.md`](../architecture/M-testing-architecture.md)) + [`docs/TESTING.md`](../TESTING.md) runbook, and **Phase 3.5 implemented + merged** (`6a4a975`): PIP suite reorganised into Unit / Integration / Functional / Architecture + Fixtures / Support (116 tests pass), four phpunit testsuites, composer `test:*`/`lint`/`analyse` scripts, `scripts/test.sh` orchestrator, Larastan level 5 + baseline, `pint.json`, four GitHub Actions workflows (`ci-fast`, `ci-standard`, `ci-full`, `mutation`), financial vector kit (`MoneyAssertions`, K/L vectors, `FakeTaxRuleRepository`, SARS JSON, exact-value `SaFinancialCalculator` tests), architecture boundary tests, `coverage-gate.php` + pcov dev target, Playwright `tests-e2e/`, `infection.json` scoped to `app/Domain`, and `scripts/ensure-testing-dbs.sh` + the PMD/TAX bootstrap template (M §4.3). A follow-up guard (refuse DB tests on a non-`*_testing` DB, M §9) landed on `track-b/phase6-tax-backend-bootstrap` (`1623103`) |
+| **Phase 6.0** | **on branch** | TAX backend bootstrap — Laravel 12 app in `TAX/backend` against the `tax` DB: Sanctum session auth + `tax:read`/`tax:write`/`tax:rules:propose` abilities, `ErrorEnvelope` + `paginateOrAll`, one trivial `TaxEntity` resource (migration/model/controller/resource/routes), M-standard test structure + K vectors/SARS fixtures, `docs/api/openapi-tax.yaml`, CI matrix extended to TAX. Branch `track-b/phase6-tax-backend-bootstrap` (not yet merged). Fast suite (Unit+Architecture) + PHPStan green locally; integration/functional run in CI (local Docker unavailable) |
 
 **Local checkout note:** workspace `main` may still be at the initial commit. Always `git fetch` + sync to `origin/main` before coding.
 
@@ -137,14 +138,15 @@ Full phase-by-phase detail — gap register, ownership matrix, acceptance criter
 3. ~~**Track B Phase 2:** property identity columns (G5) + ingest dedupe~~ — done 2026-08-12/15 (live on Contabo).  
 4. ~~GitHub deploy key on Contabo~~ — done 2026-08-15 (read-only, `deploy.sh` git-pulls `origin/$DEPLOY_REF`).  
 5. Point a domain + HTTPS (Certbot) at Contabo when ready — **deferred** while this is a personal VPS on bare IP.  
-6. ~~**Track B Phase 3.1:** property registry~~ — done 2026-08-15 (branch `track-b/phase3-property-registry`, not yet merged).  
-7. ~~**Phase 3.2:** service tokens + abilities~~ — done 2026-08-15 (same branch, not yet merged).  
-8. ~~**Phase 3.3:** reference envelope + checksums~~ — done 2026-08-15 (same branch, not yet merged).  
+6. ~~**Track B Phase 3.1:** property registry~~ — done 2026-08-15, **merged 2026-08-17** (`6a4a975`).  
+7. ~~**Phase 3.2:** service tokens + abilities~~ — done 2026-08-15, **merged 2026-08-17** (`6a4a975`).  
+8. ~~**Phase 3.3:** reference envelope + checksums~~ — done 2026-08-15, **merged 2026-08-17** (`6a4a975`).  
 9. ~~**TAX scope expansion:** deliverable K + Phase 6 rewrite~~ — done 2026-08-16 (documentation only).  
 10. ~~**PMD scope expansion:** deliverable L + Phase 5 rewrite (5.0–5.13)~~ — done 2026-08-16 (documentation only; no PMD code).  
-11. ~~**Phase 3.4:** outbox `GET /changes?since=`~~ — done 2026-08-16 (branch `track-b/phase3-property-registry`, not yet merged): `outbox_events` + `RecordsOutboxEvents` on `Property`/`Deal` + `GET /api/v1/changes` cursor poll, `pip:read`-gated. PIP's outbox is permanent (D-Q2 resolved).  
-12. ~~**Phase 3.5 testing architecture (deliverable M) + implementation**~~ — done 2026-08-16 (local, uncommitted): four-layer suite + CI + financial kit + mutation + `ensure-testing-dbs.sh` + PMD/TAX template (M §4.3).
-13. Then Phase 6.0 (TAX backend bootstrap) or Phase 5.0 (PMD backend bootstrap) — TAX 6.0–6.10 are parallel-safe with PMD, so the order is a capacity decision, not a dependency. Phase 7 (DS) should not start before PMD 5.8, or DS will be written against rows it would be tempted to add up itself.
+11. ~~**Phase 3.4:** outbox `GET /changes?since=`~~ — done 2026-08-16, **merged 2026-08-17** (`6a4a975`): `outbox_events` + `RecordsOutboxEvents` on `Property`/`Deal` + `GET /api/v1/changes` cursor poll, `pip:read`-gated. PIP's outbox is permanent (D-Q2 resolved).  
+12. ~~**Phase 3.5 testing architecture (deliverable M) + implementation**~~ — done 2026-08-16, **merged 2026-08-17** (`6a4a975`): four-layer suite + CI + financial kit + mutation + `ensure-testing-dbs.sh` + PMD/TAX template (M §4.3).
+13. **Phase 6.0 (TAX backend bootstrap) — in progress** on `track-b/phase6-tax-backend-bootstrap` (not yet merged): Laravel app in `TAX/backend`, PIP-mirrored auth/envelopes/pagination, trivial `TaxEntity` resource, M test structure + K vectors, `openapi-tax.yaml`, CI matrix. Fast suite + PHPStan green; integration/functional to be confirmed in CI (local Docker unavailable in the sandbox).
+14. Then Phase 5.0 (PMD backend bootstrap) — TAX 6.0–6.10 are parallel-safe with PMD, so the order is a capacity decision, not a dependency. Phase 7 (DS) should not start before PMD 5.8, or DS will be written against rows it would be tempted to add up itself.
 
 ---
 

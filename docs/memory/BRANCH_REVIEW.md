@@ -2,6 +2,11 @@
 
 Reviewed against `origin/main` on 2026-08-12.
 
+## Update — 2026-08-17
+
+- **Phase 3 (3.1–3.5) merged to `main`** as `6a4a975` (`Merge Track B Phase 3: registry, tokens, checksums, outbox, testing architecture`). The `track-b/phase3-property-registry` line is now closed.
+- **`track-b/phase6-tax-backend-bootstrap`** — new short-lived feature branch off the Phase 3 merge, carrying **Phase 6.0 (TAX backend bootstrap)**. Not yet merged. Contains `TAX/backend/` (Laravel app), `docs/api/openapi-tax.yaml`, CI matrix updates, `scripts/coverage-gate.php` empty-namespace tolerance, and a testing-DB guard commit (`1623103`, M §9).
+
 ## Verdict
 
 As of **2026-08-12 Track A**: all prior `cursor/*` feature branches were either merged to `main` or deleted as stale. Working tree should track `origin/main` only (short-lived feature branches thereafter).

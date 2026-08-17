@@ -5,22 +5,31 @@ on:
 
 jobs:
   backend:
-    name: PIP backend (integration + functional against PostgreSQL/PostGIS)
+    name: ${{ matrix.app }} backend (integration + functional against PostgreSQL/PostGIS)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [PIP, TAX]
+        include:
+          - app: PIP
+            db: pip_testing
+          - app: TAX
+            db: tax_testing
     defaults:
       run:
-        working-directory: PIP/backend
+        working-directory: ${{ matrix.app }}/backend
     services:
       postgres:
         image: postgis/postgis:16-3.4
         env:
-          POSTGRES_DB: pip_testing
+          POSTGRES_DB: ${{ matrix.db }}
           POSTGRES_USER: pip
           POSTGRES_PASSWORD: pip
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U pip -d pip_testing"
+          --health-cmd "pg_isready -U pip -d ${{ matrix.db }}"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -38,9 +47,12 @@ jobs:
       # phpunit.xml forces DB_HOST=postgres (Compose DNS inside the app
       # container). On ubuntu-latest with no job container, GHA service
       # containers are reached at 127.0.0.1 — map the hostname below.
+      # The job-level DB_* override the checked-in .env.example (which points
+      # at the app's own `tax`/`pip` role) so migrations run as the CI `pip`
+      # superuser against the per-app *_testing database.
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_DATABASE: pip_testing
+      DB_DATABASE: ${{ matrix.db }}
       DB_USERNAME: pip
       DB_PASSWORD: pip
 
@@ -68,7 +80,7 @@ jobs:
           cp ../.env.example .env
           php artisan key:generate --ansi
 
-      - name: Run migrations (enables PostGIS)
+      - name: Run migrations
         run: php artisan migrate --force --no-interaction
 
       - name: Run all tests with coverage
