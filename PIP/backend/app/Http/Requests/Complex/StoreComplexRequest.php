@@ -1,9 +1,18 @@
 <?php
+
 namespace App\Http\Requests\Complex;
+
 use Illuminate\Foundation\Http\FormRequest;
-class StoreComplexRequest extends FormRequest {
-    public function authorize(): bool { return true; }
-    public function rules(): array {
+
+class StoreComplexRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
         return [
             'suburb_id' => ['nullable', 'exists:suburbs,id'],
             'developer_id' => ['nullable', 'exists:developers,id'],

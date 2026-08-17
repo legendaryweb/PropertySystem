@@ -12,6 +12,7 @@ use App\Models\Property;
 use App\Services\EntitySearchService;
 use App\Services\Geocoding\GeocodingService;
 use App\Services\ListingPriceHistoryService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,7 @@ class PropertyController extends Controller
         private ListingPriceHistoryService $priceHistoryService,
         private GeocodingService $geocodingService,
     ) {}
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = Property::query()
@@ -90,7 +92,7 @@ class PropertyController extends Controller
         return new PropertyResource($property->fresh(['complex', 'suburb', 'estateAgent']));
     }
 
-    public function destroy(Request $request, Property $property, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, Property $property, EntitySearchService $searchService): JsonResponse
     {
         $property->delete();
         $searchService->delete('property', $property->id);

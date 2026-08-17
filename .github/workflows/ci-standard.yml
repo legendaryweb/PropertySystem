@@ -1,0 +1,80 @@
+name: CI Standard
+
+on:
+  pull_request:
+
+jobs:
+  backend:
+    name: PIP backend (integration + functional against PostgreSQL/PostGIS)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: PIP/backend
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: pip_testing
+          POSTGRES_USER: pip
+          POSTGRES_PASSWORD: pip
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pip -d pip_testing"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # phpunit.xml forces DB_HOST=postgres (Compose DNS inside the app
+      # container). On ubuntu-latest with no job container, GHA service
+      # containers are reached at 127.0.0.1 — map the hostname below.
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: pip_testing
+      DB_USERNAME: pip
+      DB_PASSWORD: pip
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Job runs on the VM, not in a container, so `postgres` does not resolve.
+      # phpunit.xml force=true keeps DB_HOST=postgres for local Compose, so
+      # alias it here rather than changing the PHPUnit host.
+      - name: Map Compose hostnames to localhost
+        working-directory: .
+        run: echo "127.0.0.1 postgres redis" | sudo tee -a /etc/hosts
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, pdo_pgsql, zip, intl
+          coverage: pcov
+
+      - name: Install dependencies
+        run: composer install --no-progress --prefer-dist --no-interaction
+
+      - name: Prepare environment
+        run: |
+          cp ../.env.example .env
+          php artisan key:generate --ansi
+
+      - name: Run migrations (enables PostGIS)
+        run: php artisan migrate --force --no-interaction
+
+      - name: Run all tests with coverage
+        run: |
+          mkdir -p build/coverage
+          composer test:coverage
+
+      - name: Coverage gate (M §8)
+        run: php ../../scripts/coverage-gate.php build/coverage/clover.xml

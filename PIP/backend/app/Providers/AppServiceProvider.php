@@ -5,8 +5,8 @@ namespace App\Providers;
 use App\Contracts\AiProviderInterface;
 use App\Contracts\FinancialCalculatorInterface;
 use App\Contracts\GeocoderInterface;
-use App\Contracts\IngestionHandlerInterface;
 use App\Contracts\OcrProviderInterface;
+use App\Contracts\RegistryResolver;
 use App\Contracts\SearchIndexerInterface;
 use App\Domain\Financial\SaFinancialCalculator;
 use App\Infrastructure\Ai\NullProvider;
@@ -16,6 +16,7 @@ use App\Infrastructure\Geocoding\NullGeocoder;
 use App\Infrastructure\Ocr\NullOcrProvider;
 use App\Infrastructure\Ocr\TesseractOcrProvider;
 use App\Infrastructure\Search\OpenSearchIndexer;
+use App\Services\Registry\PropertyRegistry;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(FinancialCalculatorInterface::class, SaFinancialCalculator::class);
         $this->app->bind(SearchIndexerInterface::class, OpenSearchIndexer::class);
+        $this->app->bind(RegistryResolver::class, PropertyRegistry::class);
 
         $this->app->singleton(AiProviderInterface::class, function ($app) {
             return match (config('ai.default', 'ollama')) {

@@ -9,6 +9,7 @@ use App\Http\Resources\MunicipalityResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\Municipality;
 use App\Services\EntitySearchService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -42,7 +43,7 @@ class MunicipalityController extends Controller
         return new MunicipalityResource($municipality->fresh());
     }
 
-    public function destroy(Request $request, Municipality $municipality, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, Municipality $municipality, EntitySearchService $searchService): JsonResponse
     {
         $municipality->delete();
         $searchService->delete('municipality', $municipality->id);

@@ -10,7 +10,8 @@ Companion to [C-domain-ownership.md](C-domain-ownership.md) (who owns what) and
 **Status:** proposed. This document is frozen and versioned at the Phase 3 exit gate. Until then it is
 the target that Phase 2 work is written towards.
 
-Last updated: 2026-08-12
+Last updated: 2026-08-16 (PMD abilities, entity grants and published surface — §4.1, §4.2, §11.3a; TAX
+abilities and profile access earlier the same day — §4.1, §4.2)
 
 ---
 
@@ -94,9 +95,17 @@ and XSRF cookies. `client.ts` already resets CSRF state on HTTP 419 and retries.
 
 Human `admin` / `user` roles apply in PIP. PIP has **no** Personal/Business entity switch.
 
-TAX (Phase 6) adds a different rule: personal tax profiles are **per human user**; business tax
-profiles are visible only when an admin assigns that user to the business ownership entity. That
-assignment model is not implemented in PIP.
+TAX (Phase 6) adds a different rule. **Revised 2026-08-16:** tax profiles — personal, business and
+trust — are **created by the user**, and another user sees one only through an explicit
+**per-profile grant** (`owner` / `admin` / `integrate` / `view`). The earlier "business tax is
+admin-assigned" model is superseded (C §7a, K §3). Neither model is implemented in PIP; PIP has no tax
+data and no entity switch.
+
+PMD (Phase 5) adds the same rule for ownership entities. **Revised 2026-08-16:** ownership entities —
+Personal, a company, a trust — are **created by the user**, and another user sees one only through an
+explicit **per-entity grant** (`owner` / `admin` / `integrate` / `view`). The earlier "PMD entities are
+admin-assigned" model is superseded (C §7a, L §2.3). A user holding several entities switches between
+them; a combined view across them requires `integrate` on each and fails closed otherwise.
 
 ### 4.2 Machine — Sanctum personal access tokens with abilities
 
@@ -104,7 +113,7 @@ Each non-human consumer gets a dedicated service user and a token carrying expli
 
 | Consumer | Service user | Abilities |
 |----------|-------------|-----------|
-| Hermes | `hermes@service.local` | `pip:read`, `pip:ingest` |
+| Hermes | `hermes@service.local` | `pip:read`, `pip:ingest`, **`tax:rules:propose`** (issued by TAX, Phase 6.8) |
 | PMD | `pmd@service.local` | `pip:read`, `registry:resolve` |
 | TAX | `tax@service.local` | `pmd:read` |
 | DS | `ds@service.local` | `pip:read`, `pmd:read`, `tax:read` |
@@ -113,12 +122,50 @@ Ability naming is `{system}:{capability}`. Defined capabilities: `read`, `ingest
 A route requires its ability through the `abilities` middleware; a token without it receives 403, not
 404 — the resource exists, the caller simply may not use it that way.
 
+**TAX abilities (defined 2026-08-16, enforced by TAX in Phase 6):**
+
+| Ability | Grants |
+|---------|--------|
+| `tax:read` | Read tax profiles, calculations and rule versions the token's grants permit |
+| `tax:write` | Create and update tax data (profiles, loans, donations) |
+| `tax:admin` | Administer grants and activate rule versions — **never issued to a service token** |
+| `tax:rules:propose` | Create a `PENDING_REVIEW` SARS rule proposal, and nothing else |
+
+**PMD abilities (defined 2026-08-16, enforced by PMD in Phase 5):**
+
+| Ability | Grants |
+|---------|--------|
+| `pmd:read` | Read owned-property, financial and computed data the token's entity grants permit |
+| `pmd:write` | Create and update PMD data (properties, leases, expenses, bond movements) |
+| `pmd:admin` | Administer entity grants and change strategy rules and assumption sets — **never issued to a service token** |
+
+`pmd:admin` is withheld from machines for the same reason `tax:admin` is (H §6b): changing a strategy
+threshold or an assumption silently moves every projection the system produces, so it is a
+session-authenticated, attributable human action rather than something a compromised token can reach.
+
+An ability is necessary but not sufficient in PMD. A token carrying `pmd:read` still sees only the
+ownership entities its acting identity holds a grant on; an ungranted entity 404s (§6, L §2.3). TAX's
+existing service token carries `pmd:read` and is issued by PMD in Phase 5.
+
+`tax:rules:propose` is deliberately narrower than `tax:write`. It is the *only* tax ability Hermes holds,
+and it cannot activate a rule, edit an existing rule, or touch profile data. Activation requires a
+session-authenticated human with an `admin` grant (K §13.4) — there is no ability that grants it to a
+machine, by construction rather than by policy.
+
 **Rules.** Tokens are issued by an artisan command and never appear in git. Each system stores the
 tokens it holds in its own `.env`. Tokens are per consumer, never shared, so one can be revoked
 without affecting others. A service user is never granted `admin`. Service tokens are rejected on
 browser-session routes and vice versa.
 
 *Acceptance (Phase 3.2): a token holding only `pip:read` receives 403 from `POST /api/v1/ingest`.*
+
+**Implemented 2026-08-15.** PIP now enforces this via `App\Http\Middleware\EnsureTokenAbility`
+(aliased `abilities`), which scopes machine requests only: the presence of a bearer token is the
+machine signal, so session-authenticated humans keep full PIP access (C §7a) while every service
+token is held to the abilities it was issued. A missing ability is a 403 `code: forbidden`, not 404.
+Tokens are issued/rotated by `php artisan service:token {consumer}` for `hermes`, `pmd`, `ds`
+(`tax`'s token carries `pmd:read` and is issued by PMD in Phase 5). Tokens are non-expiring by
+default (see D-Q4).
 
 ---
 
@@ -291,6 +338,11 @@ outbox_events
   occurred_at  timestamptz
 ```
 
+The checksum is the reference-envelope checksum from [E](E-shared-data-model.md) §4, implemented in
+Phase 3.3 as `sha256:<hex>` over key-sorted, type-stable JSON (`App\Domain\Reference\Checksum`), with
+per-entity material fields declared via `ChecksumSource`. Phase 3.4 wires this primitive into the
+outbox.
+
 ### 10.2 Polling endpoint
 
 ```
@@ -362,10 +414,41 @@ response becomes evidence, never a direct write.
 `POST /registry/resolve` with identity claims, returns a `property_uid`. See
 [E](E-shared-data-model.md) §3.3 for resolution rules. PMD calls this before creating any property.
 
+### 11.3a PMD's published surface (Phase 5)
+
+PMD honours every contract in this document — `/api/v1` prefix, resource envelopes, paginated
+collections, the §6 error envelope, decimal-string money with explicit `ZAR`, idempotency keys on machine
+writes — and publishes its own OpenAPI document at `docs/api/openapi-pmd.yaml`.
+
+| Surface | Kind | Notes |
+|---------|------|-------|
+| Ownership entities, grants | Read/write | Self-service creation; an ungranted id 404s, never 403 |
+| Properties, purchases, acquisition costs, valuations | Read/write | Registry resolution before any property is created (§11.3) |
+| Tenants, leases, rental invoices and receipts, vacancies | Read/write | |
+| Expenses and categories, maintenance events | Read/write | |
+| Bonds, rate changes, movements, statements | Read/write | Rate changes and statements are append-only |
+| Amortisation schedule, property cash flow, portfolio position, strategy status, acquisition capacity | **Read-only computed** | Each response carries value labels and the assumptions it resolved (L §11, §17.3) |
+| Scenarios | Read/write inputs, computed outputs | A scenario never mutates a recorded value (L §10.2) |
+| `GET /changes` | Outbox (§10) | Covers rental income, expenses, bonds, bond interest per period, and valuations |
+
+Two contract details specific to PMD:
+
+- **Computed resources are never cached across an assumption change.** A portfolio or capacity response
+  states its `as_of` and the assumption row ids behind it, so a consumer can tell that two responses were
+  computed on different bases.
+- **Cross-entity requests are explicit.** An aggregate names the entities it covers, and returns 403
+  `entity_scope_violation` — never a quietly smaller total — when a grant is missing (§6, L §2.4).
+
 ### 11.4 TAX → PMD
 
-`GET /changes` polling plus `GET /expenses/{id}` to re-read. TAX stores reference envelopes, never
+`GET /changes` polling plus a re-read of the referenced record. TAX stores reference envelopes, never
 copies of amounts (C §6.2).
+
+What TAX reads from PMD (L §15.1): rental income per property per period, contractual and received
+separately; operating expenses by category with their documents; the **bond interest component** per
+period, split out by PMD's amortisation engine; bond capital repayments, separately, because their tax
+treatment differs entirely; the acquisition-cost breakdown; and owned valuations. TAX decides what those
+figures mean for tax; PMD decides nothing about tax (L §15.2).
 
 ### 11.5 DS → everything
 
@@ -408,7 +491,7 @@ A cross-system call never retries a non-idempotent write without an idempotency 
 | # | Question | Needs deciding by |
 |---|----------|-------------------|
 | D-Q1 | Cursor or offset pagination? Offset is simpler and the datasets are small; cursor is correct for the append-only tables. Possibly offset for entities, cursor for timelines and price points. | Phase 2.8 |
-| D-Q2 | Does PIP need an outbox, or is it read-only to the rest of the ecosystem? Depends on **C-Q4**. | Phase 3.4 |
-| D-Q3 | Where does the registry sit in the ability namespace — `registry:resolve` as its own system, or an ability on each caller? | Phase 3.1 |
-| D-Q4 | Do service tokens expire, and if so who rotates them? Non-expiring tokens are simpler but weaker. | Phase 3.2 |
+| D-Q2 | Does PIP need an outbox, or is it read-only to the rest of the ecosystem? Depends on **C-Q4**. | **Resolved 2026-08-16**: PIP keeps a permanent outbox. DS polls it to refresh rendered PIP data, and it is the uniform change-notification mechanism of §10 rather than a TAX-only convenience. C-Q4 (does TAX ever reference a PIP valuation) stays open until Phase 6 but no longer gates the outbox — DS alone justifies it |
+| D-Q3 | Where does the registry sit in the ability namespace — `registry:resolve` as its own system, or an ability on each caller? | **Resolved 2026-08-15**: `registry:resolve` is its own ability, issued to PMD (Phase 3.2) |
+| D-Q4 | Do service tokens expire, and if so who rotates them? Non-expiring tokens are simpler but weaker. | **Resolved 2026-08-15**: non-expiring by default (self-hosted, small consumer set); rotation is `php artisan service:token {consumer}`, which revokes the consumer's previous token |
 | D-Q5 | Should `request_id` be accepted from the caller for cross-system tracing, or always server-generated? | Phase 3 |

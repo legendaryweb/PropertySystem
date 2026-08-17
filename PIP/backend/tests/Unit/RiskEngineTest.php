@@ -5,9 +5,9 @@ namespace Tests\Unit;
 use App\Domain\Risk\RiskCategory;
 use App\Domain\Risk\RiskEngine;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\UnitTestCase;
 
-class RiskEngineTest extends TestCase
+class RiskEngineTest extends UnitTestCase
 {
     #[Test]
     public function it_scores_all_eight_risk_categories(): void

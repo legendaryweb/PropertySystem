@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\CreateKnowledgeFactAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Knowledge\StoreKnowledgeFactRequest;
+use App\Http\Resources\EvidenceResource;
 use App\Http\Resources\KnowledgeFactResource;
 use App\Models\KnowledgeFact;
 use App\Services\Knowledge\KnowledgeService;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -54,6 +54,6 @@ class KnowledgeFactController extends Controller
 
     public function evidence(KnowledgeFact $knowledgeFact): AnonymousResourceCollection
     {
-        return \App\Http\Resources\EvidenceResource::collection($knowledgeFact->evidence);
+        return EvidenceResource::collection($knowledgeFact->evidence);
     }
 }

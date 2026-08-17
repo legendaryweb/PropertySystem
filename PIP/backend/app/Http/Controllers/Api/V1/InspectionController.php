@@ -9,6 +9,7 @@ use App\Http\Resources\InspectionResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\Inspection;
 use App\Services\EntitySearchService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -42,7 +43,7 @@ class InspectionController extends Controller
         return new InspectionResource($inspection->fresh('property'));
     }
 
-    public function destroy(Request $request, Inspection $inspection, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, Inspection $inspection, EntitySearchService $searchService): JsonResponse
     {
         $inspection->delete();
         $searchService->delete('inspection', $inspection->id);

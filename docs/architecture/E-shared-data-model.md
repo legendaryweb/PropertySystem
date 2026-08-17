@@ -7,7 +7,7 @@ must add in Phase 2.4.
 Companion to [C-domain-ownership.md](C-domain-ownership.md) (who owns what) and
 [D-integration-contracts.md](D-integration-contracts.md) (how they talk).
 
-Last updated: 2026-08-12
+Last updated: 2026-08-16 (value-provenance vocabulary §6; PMD material fields §4.2)
 
 ---
 
@@ -52,13 +52,16 @@ South African property has better identifiers than an address string, and they s
 | `title_deed_number` | string, nullable | Strongest identifier when known; rarely present in a listing |
 | `external_source` | string, nullable | Which portal or feed the row came from |
 | `external_id` | string, nullable | That source's own identifier for the listing |
-| `property_uid` | uuid, nullable, unique | The registry-minted cross-system identity |
+| `property_uid` | uuid, nullable, indexed (non-unique) | The registry-minted cross-system identity |
 
 Two indexes matter:
 
 - **Unique composite on `(external_source, external_id)`**, partial so that rows with nulls do not
   collide. This is what makes ingest idempotent.
-- **Unique on `property_uid`**, nullable, so that a property can exist before it has been resolved.
+- **Index on `property_uid`**, non-unique. One physical unit can be represented by several PIP rows
+  (one per listing source), so `property_uid` is a many-to-one reference, not a row key. Phase 2.4
+  minted one provisional uid per row, so it carried a `UNIQUE` constraint that was trivially satisfied;
+  Phase 3.1 relaxes it to a plain index once the registry mints one uid per *unit*.
 
 All columns are nullable because listing data is genuinely incomplete — most portal listings give you
 a scheme name and unit number at best, and a title deed number almost never. A schema that demands
@@ -166,14 +169,19 @@ the promotion becomes a migration project — so this rule is worth a test.
 
 This resolves open question **C-Q1**.
 
-### 3.6 Before the registry exists
+### 3.6 Provisional uids and reconciliation
 
-Phase 2.4 lands before Phase 3.1, so PIP needs a `property_uid` with no registry to call.
+Phase 2.4 landed before Phase 3.1, so PIP minted a **provisional** `property_uid` locally in a
+`Property::booted()` creating hook. That provisional minting was removed in Phase 3.1: `Property`
+creation now resolves through the registry (`POST /registry/resolve` semantics in-process via the
+`RegistryResolver` contract), and the registry is the single system of record for `property_uid`.
 
-PIP mints a **provisional** UUID locally and records `external_source = 'pip-provisional'` in the alias
-data it will later submit. When the registry comes up, a one-off reconciliation walks PIP's properties,
-calls `resolve`, and rewrites any uid the registry maps elsewhere. Because nothing outside PIP has
-consumed those uids yet, the rewrite is safe. After Phase 3.1, local minting is removed.
+The one-off reconciliation is the `registry:reconcile` artisan command. It walks every PIP property,
+passes its identity claims (plus the current `property_uid` as `proposed_uid`), and rewrites any uid
+the registry maps elsewhere. The registry only honours `proposed_uid` when it mints a brand-new uid
+(rule 6), so a property that resolves to an existing uid adopts that uid instead of churning it.
+Because nothing outside PIP consumed the provisional uids, the rewrite is safe. The command is
+idempotent — a second run is a no-op.
 
 ---
 
@@ -214,6 +222,11 @@ The owning system publishes which fields feed its checksum, and computes it over
 for a PMD expense: amount, currency, incurred date, category and property uid. Cosmetic edits do not
 churn it; material edits always do.
 
+**Implemented 2026-08-15 in PIP** (`App\Domain\Reference\`): `Checksum::for()` is `sha256:<hex>` over
+key-sorted, type-stable JSON; `Property` and `Deal` implement `ChecksumSource` and declare their
+material fields. `PropertyResource`/`DealResource` expose `checksum`, and
+`Property::referenceEnvelope()` / `Deal::referenceEnvelope()` assemble the full envelope.
+
 A consumer comparing a stored checksum against a fresh one gets exactly three outcomes:
 
 | Comparison | Meaning | Action |
@@ -225,7 +238,27 @@ A consumer comparing a stored checksum against a fresh one gets exactly three ou
 TAX depends on this. A tax treatment confirmed by a human against R2,500 must not silently follow the
 amount to R2,750 — that is how an incorrect return gets filed.
 
-### 4.2 Rules
+### 4.2 Material fields per system (PMD, added 2026-08-16)
+
+Each owning system declares which fields feed its checksum. PIP's are implemented; PMD declares its own in
+Phase 5 for every entity TAX or DS references:
+
+| PMD entity | Material fields |
+|------------|-----------------|
+| Expense | Amount, currency, category, incurred date, period it relates to, property uid, ownership entity |
+| Rental receipt | Amount, currency, received date, period, lease, property uid |
+| Bond | Current principal, rate, rate effective date, repayment amount, maturity date, property uid |
+| Bond statement | Period, opening balance, interest, total payment, closing balance, bond |
+| Bond interest for a period | Period, interest amount, capital amount, rate segments applied, bond |
+| Valuation (owned) | Value, currency, basis, valued at, property uid |
+| Purchase | Purchase price, transfer date, total acquisition cost, property uid, ownership entity |
+
+Note the bond-interest row: it is a **computed** figure that TAX consumes, so its checksum covers the rate
+segments behind it. Recomputing the same period from the same inputs must produce the same checksum, which
+is why the amortisation engine is versioned and reproducible (L §17.3). A checksum that changed because an
+engine changed is exactly the "flag for review" case in §4.1, not a silent update.
+
+### 4.3 Rules
 
 1. A reference is never a database foreign key across systems.
 2. `display` is never read back as an authoritative value, never used in arithmetic that produces a
@@ -244,7 +277,7 @@ amount to R2,750 — that is how an incorrect return gets filed.
 | Representation | Lowercase canonical hyphenated string in JSON; native `uuid` in Postgres |
 | Immutability | A uid is never reassigned. Merges redirect; they do not rewrite history |
 | Local keys stay local | A system's autoincrement `id` is never used cross-system except inside an envelope alongside a uid |
-| Ownership entity uid | UUIDv7, minted by PMD (temporarily PIP, per C §7), stable across the handover |
+| Ownership entity uid | UUIDv7, minted by PMD from its first migration (the PIP interim copy was cancelled — C §7). TAX and DS reference it; grants never cross systems (C §7a) |
 
 ---
 
@@ -266,6 +299,24 @@ distinguishable at a glance, per master plan §10.
 **Currency** — ISO 4217, `ZAR` throughout. Money crosses boundaries as a **decimal string** with
 explicit currency, never as a float. PIP already serialises decimals as strings and the frontend
 already coerces; that convention becomes the contract.
+
+**Value provenance** (6 values, added 2026-08-16) — how a financial figure was produced, and what it means.
+Every money or ratio figure PMD and TAX expose carries exactly one:
+
+| Label | Meaning |
+|-------|---------|
+| `ACTUAL` | A recorded fact, backed by a captured record and usually a document |
+| `CALCULATED` | Computed deterministically from `ACTUAL` values only |
+| `PROJECTED` | Forecast, using stated assumptions |
+| `ASSUMED` | An input value that is an assumption rather than a record |
+| `WARNING` | A condition requiring attention |
+| `REQUIRES REVIEW` | The system cannot conclusively determine the value or status |
+
+This is one vocabulary deliberately, so DS renders one legend rather than one per system.
+[K](K-tax-engine.md) §18 defines the last four for TAX; `ACTUAL` and `ASSUMED` are added by
+[L](L-pmd-financial-engine.md) §11 and are purely additive, so no TAX behaviour changes. It is separate
+from **presentation level** above: presentation level says how much evidence stands behind a *claim*,
+value provenance says how a *number* was produced.
 
 ---
 
@@ -290,8 +341,8 @@ already coerces; that convention becomes the contract.
 | 2 | 2.4 | `PropertyListingHandler` upserts on `(external_source, external_id)` instead of creating blindly |
 | 3 | 2.4 | Backfill the five seeded Centurion properties with provisional uids |
 | 4 | 2.5 | `ownership_entities` with a UUID key |
-| 5 | 3.1 | Stand up the registry; reconcile PIP's provisional uids; remove local minting |
-| 6 | 3.3 | Implement the envelope and per-entity checksum definitions |
+| 5 | 3.1 | ~~Stand up the registry; reconcile PIP's provisional uids; remove local minting~~ — done 2026-08-15 |
+| 6 | 3.3 | ~~Implement the envelope and per-entity checksum definitions~~ — done 2026-08-15 (`App\Domain\Reference\`: `Checksum`, `ReferenceEnvelope`, `ChecksumSource`; wired on `Property`/`Deal`) |
 | 7 | 5 | PMD resolves through the registry from its first property |
 
 Steps 1 to 3 are additive and reversible — new nullable columns and new indexes only, no data loss on
@@ -305,7 +356,7 @@ against live data.
 
 | # | Question | Needs deciding by |
 |---|----------|-------------------|
-| E-Q1 | Does the registry expose a merge API, or is merging admin-only at first? Leaning admin-only. | Phase 3.1 |
-| E-Q2 | Should `property_uid` be exposed in PIP's public API responses before the registry is real? Exposing a provisional uid risks a consumer caching one that later changes. Leaning: withhold until Phase 3.1. | Phase 2.4 |
-| E-Q3 | Checksum algorithm and field list per entity — needs fixing per entity in deliverable D before TAX is built | Phase 3.3 |
-| E-Q4 | Does the registry need its own evidence trail for identity claims, or is `property_aliases.claimed_identity` sufficient? | Phase 3.1 |
+| E-Q1 | ~~Does the registry expose a merge API?~~ Resolved: admin-only, no API in Phase 3.1. `merge_log` table exists as the audit record; merging is a manual operation for now. | Phase 3.1 |
+| E-Q2 | ~~Should `property_uid` be exposed in PIP's public API before the registry is real?~~ Resolved: withheld until Phase 3.1; still withheld post-3.1 — `PropertyResource` does not expose `property_uid`. | Phase 2.4 |
+| E-Q3 | Checksum algorithm and field list per entity — needs fixing per entity in deliverable D before TAX is built | **Resolved 2026-08-15** for PIP's entities: `sha256:<hex>` over key-sorted, type-stable JSON (`App\Domain\Reference\Checksum`); `Property` and `Deal` declare material fields (`ChecksumSource`). **Resolved 2026-08-16 for PMD**: field lists in §4.2, same algorithm, declared in Phase 5. TAX defines its own when built |
+| E-Q4 | ~~Does the registry need its own evidence trail, or is `property_aliases.claimed_identity` sufficient?~~ Resolved: `claimed_identity` jsonb is sufficient for now; no separate trail. | Phase 3.1 |

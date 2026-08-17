@@ -1,9 +1,18 @@
 <?php
+
 namespace App\Http\Requests\Ingest;
+
 use Illuminate\Foundation\Http\FormRequest;
-class IngestDataRequest extends FormRequest {
-    public function authorize(): bool { return true; }
-    public function rules(): array {
+
+class IngestDataRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
         return [
             'type' => ['required', 'string', 'in:manual_note,property_listing,pdf,document'],
             'entity_type' => ['nullable', 'string', 'max:100'],
@@ -30,5 +39,9 @@ class IngestDataRequest extends FormRequest {
             'metadata' => ['nullable', 'array'],
         ];
     }
-    public function payload(): array { return $this->except(['type']); }
+
+    public function payload(): array
+    {
+        return $this->except(['type']);
+    }
 }

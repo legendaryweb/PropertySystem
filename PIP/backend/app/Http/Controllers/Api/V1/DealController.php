@@ -6,7 +6,6 @@ use App\Actions\RunDealPipelineAction;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DealResource;
 use App\Models\Deal;
-use App\Models\Property;
 use App\Services\Ai\AiDecisionPipeline;
 use App\Services\Deal\DealEngineService;
 use Illuminate\Http\JsonResponse;

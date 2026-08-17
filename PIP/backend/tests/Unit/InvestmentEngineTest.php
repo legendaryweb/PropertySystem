@@ -5,9 +5,9 @@ namespace Tests\Unit;
 use App\Domain\Investment\InvestmentEngine;
 use App\Domain\Investment\InvestmentInputs;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\UnitTestCase;
 
-class InvestmentEngineTest extends TestCase
+class InvestmentEngineTest extends UnitTestCase
 {
     #[Test]
     public function it_calculates_weighted_investment_score(): void

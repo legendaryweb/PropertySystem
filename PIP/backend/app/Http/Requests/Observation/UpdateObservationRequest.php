@@ -1,11 +1,20 @@
 <?php
+
 namespace App\Http\Requests\Observation;
+
 use App\Domain\Knowledge\ObservationType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-class UpdateObservationRequest extends FormRequest {
-    public function authorize(): bool { return true; }
-    public function rules(): array {
+
+class UpdateObservationRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
         return [
             'type' => ['sometimes', Rule::enum(ObservationType::class)],
             'content' => ['sometimes', 'string'],

@@ -1,0 +1,54 @@
+name: CI Fast
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: PIP backend (lint + static analysis + unit + architecture)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: PIP/backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, pdo_pgsql, zip, intl
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-progress --prefer-dist --no-interaction
+
+      - name: Code style (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Static analysis (PHPStan)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      - name: Unit + Architecture tests
+        run: vendor/bin/phpunit --testsuite Unit,Architecture
+
+  frontend:
+    name: PIP frontend (vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: PIP/frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: PIP/frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Frontend unit tests
+        run: npm run test

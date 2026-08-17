@@ -1,0 +1,1225 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Offset ''cash_flow''\|''growth''\|''liquidity''\|''location''\|''risk_adjusted''\|''yield'' on array\{yield\: float, cash_flow\: float, risk_adjusted\: float, location\: float, growth\: float, liquidity\: float\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Domain/Investment/InvestmentEngine.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/V1/DashboardController.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/V1/DashboardController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Deal\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/V1/DashboardController.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/V1/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/V1/DealController.php
+
+		-
+			message: '#^Parameter \#1 \$property of method App\\Actions\\RunDealPipelineAction\:\:execute\(\) expects App\\Models\\Property, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/V1/DealController.php
+
+		-
+			message: '#^PHPDoc tag @param for parameter \$abilities with type list\<string\> is incompatible with native type string\.$#'
+			identifier: parameter.phpDocType
+			count: 1
+			path: app/Http/Middleware/EnsureTokenAbility.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Laravel\\Sanctum\\PersonalAccessToken and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Middleware/EnsureTokenAbility.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\BodyCorporateResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/BodyCorporateResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\BodyCorporateResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/BodyCorporateResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\BodyCorporateResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/BodyCorporateResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\BodyCorporateResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/BodyCorporateResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\BodyCorporateResource\:\:\$registration_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/BodyCorporateResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\BodyCorporateResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/BodyCorporateResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CalculationSnapshotResource\:\:\$calculated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CalculationSnapshotResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CalculationSnapshotResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CalculationSnapshotResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CalculationSnapshotResource\:\:\$engine\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CalculationSnapshotResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CalculationSnapshotResource\:\:\$engine_version\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CalculationSnapshotResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CalculationSnapshotResource\:\:\$entity_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CalculationSnapshotResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CalculationSnapshotResource\:\:\$entity_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CalculationSnapshotResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CalculationSnapshotResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CalculationSnapshotResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CalculationSnapshotResource\:\:\$inputs\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CalculationSnapshotResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\CalculationSnapshotResource\:\:\$outputs\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/CalculationSnapshotResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ComplexResource\:\:\$construction_year\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ComplexResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ComplexResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ComplexResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ComplexResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ComplexResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ComplexResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ComplexResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ComplexResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ComplexResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ComplexResource\:\:\$unit_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ComplexResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ComplexResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ComplexResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$composite_rank\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$dismissed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$investment_score\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$notified\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$notified_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$property_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$risk_score\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$stage\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DealResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\DealResource\:\:referenceChecksum\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/DealResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DeveloperResource\:\:\$contact_email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DeveloperResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DeveloperResource\:\:\$contact_phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DeveloperResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DeveloperResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DeveloperResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DeveloperResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DeveloperResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DeveloperResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DeveloperResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DeveloperResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DeveloperResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DeveloperResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DeveloperResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$checksum\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$document_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$ingested_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$mime_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$ocr_text\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$original_filename\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\DocumentResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/DocumentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EstateAgentResource\:\:\$agency\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EstateAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EstateAgentResource\:\:\$contact_email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EstateAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EstateAgentResource\:\:\$contact_phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EstateAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EstateAgentResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EstateAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EstateAgentResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EstateAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EstateAgentResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EstateAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EstateAgentResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EstateAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EstateAgentResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EstateAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$captured_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$checksum\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$confidence\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$document_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$entity_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$entity_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$source_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$verified\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\EvidenceResource\:\:\$verified_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/EvidenceResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InspectionResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InspectionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InspectionResource\:\:\$findings\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InspectionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InspectionResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InspectionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InspectionResource\:\:\$inspected_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InspectionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InspectionResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InspectionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InspectionResource\:\:\$property_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InspectionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InspectionResource\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InspectionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InspectionResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InspectionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$confidence\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$entity_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$entity_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$evidence_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$fact_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$fact_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$last_verified_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$presentation_level\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$source_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$supersedes_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\KnowledgeFactResource\:\:\$verification_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/KnowledgeFactResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ListingPricePointResource\:\:\$amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ListingPricePointResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ListingPricePointResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ListingPricePointResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ListingPricePointResource\:\:\$currency\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ListingPricePointResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ListingPricePointResource\:\:\$evidence_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ListingPricePointResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ListingPricePointResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ListingPricePointResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ListingPricePointResource\:\:\$observed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ListingPricePointResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ListingPricePointResource\:\:\$previous_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ListingPricePointResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ListingPricePointResource\:\:\$property_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ListingPricePointResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ListingPricePointResource\:\:\$source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ListingPricePointResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ListingPricePointResource\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ListingPricePointResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ManagingAgentResource\:\:\$contact_email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ManagingAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ManagingAgentResource\:\:\$contact_phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ManagingAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ManagingAgentResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ManagingAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ManagingAgentResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ManagingAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ManagingAgentResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ManagingAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ManagingAgentResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ManagingAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ManagingAgentResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ManagingAgentResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MunicipalityResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MunicipalityResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MunicipalityResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MunicipalityResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MunicipalityResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MunicipalityResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MunicipalityResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MunicipalityResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MunicipalityResource\:\:\$province\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MunicipalityResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\MunicipalityResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/MunicipalityResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ObservationResource\:\:\$content\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ObservationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ObservationResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ObservationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ObservationResource\:\:\$entity_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ObservationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ObservationResource\:\:\$entity_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ObservationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ObservationResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ObservationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ObservationResource\:\:\$observed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ObservationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ObservationResource\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ObservationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ObservationResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ObservationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$bathrooms\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$bedrooms\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$erf_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$external_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$external_source\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$latitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$listing_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$longitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$monthly_levies\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$monthly_rates\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$scheme_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$scheme_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$title_deed_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$unit_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PropertyResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\PropertyResource\:\:referenceChecksum\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/PropertyResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\SuburbResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/SuburbResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\SuburbResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/SuburbResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\SuburbResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/SuburbResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\SuburbResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/SuburbResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\SuburbResource\:\:\$postal_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/SuburbResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\SuburbResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/SuburbResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TimelineEventResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TimelineEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TimelineEventResource\:\:\$created_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TimelineEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TimelineEventResource\:\:\$entity_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TimelineEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TimelineEventResource\:\:\$entity_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TimelineEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TimelineEventResource\:\:\$event_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TimelineEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TimelineEventResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TimelineEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TimelineEventResource\:\:\$occurred_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TimelineEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\TimelineEventResource\:\:\$payload\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/TimelineEventResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Infrastructure/Search/OpenSearchIndexer.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Infrastructure/Search/OpenSearchIndexer.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Property\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Infrastructure/Search/OpenSearchIndexer.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Infrastructure/Search/OpenSearchIndexer.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$property_uid\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Deal.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Models/Deal.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/Deal.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/Deal.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$municipality\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Property.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Property.php
+
+		-
+			message: '#^Unsafe call to private method App\\Models\\Property\:\:syncLocation\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/Models/Property.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Notifications/ExceptionalDealNotification.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Parameter \$data of class App\\Infrastructure\\Ai\\AiResponse constructor expects array\<string, mixed\>, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Ai/AiDecisionPipeline.php
+
+		-
+			message: '#^Property App\\Services\\Ai\\AiDecisionPipeline\:\:\$knowledgeService is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/Ai/AiDecisionPipeline.php
+
+		-
+			message: '#^Offset ''bond_rate'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Offset ''bond_term_years'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Offset ''deposit'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Offset ''estimated_rent'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Offset ''gross_yield'' on string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Offset ''maintenance_percent'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Offset ''management_percent'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Offset ''monthly_cash_flow'' on string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Offset ''monthly_insurance'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Offset ''net_yield'' on string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Offset ''score'' on string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 5
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Offset ''vacancy_percent'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Property App\\Services\\Deal\\DealEngineService\:\:\$investmentEngine is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Property App\\Services\\Deal\\DealEngineService\:\:\$riskEngine is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/Deal/DealEngineService.php
+
+		-
+			message: '#^Property App\\Services\\Ingestion\\PdfDocumentHandler\:\:\$aiPipeline is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/Ingestion/PdfDocumentHandler.php
+
+		-
+			message: '#^Property App\\Services\\Ingestion\\PropertyListingHandler\:\:\$timelineService is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Services/Ingestion/PropertyListingHandler.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/Knowledge/ObservationService.php
+
+		-
+			message: '#^Parameter \$occurredAt of method App\\Services\\Knowledge\\TimelineService\:\:append\(\) expects DateTimeInterface\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Knowledge/ObservationService.php
+
+		-
+			message: '#^Parameter \#3 \$previousAmount of method App\\Services\\ListingPriceHistoryService\:\:createTimelineEvent\(\) expects string\|null, float\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ListingPriceHistoryService.php

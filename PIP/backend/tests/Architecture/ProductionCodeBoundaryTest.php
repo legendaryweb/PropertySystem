@@ -1,0 +1,43 @@
+<?php
+
+namespace Tests\Architecture;
+
+use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\ArchitectureTestCase;
+
+/**
+ * M §10 rules 1–2: production code must not depend on the test suite, and the
+ * domain layer must stay pure (no framework, no env, no side effects).
+ */
+final class ProductionCodeBoundaryTest extends ArchitectureTestCase
+{
+    #[Test]
+    public function app_code_never_references_the_test_suite(): void
+    {
+        // Test-suite removability (§4.5): production can be deployed without
+        // the test framework present, so `app/` must never import it.
+        $files = $this->filesWithSuffix($this->pipBackendRoot().'/app', 'php');
+
+        $this->assertNoViolations(
+            $this->matchingFiles('/(Tests\\\\|PHPUnit|Mockery|Faker)/', $files),
+            'app/ must not reference Tests\, PHPUnit, Mockery or Faker',
+        );
+    }
+
+    #[Test]
+    public function domain_layer_is_pure_php(): void
+    {
+        // app/Domain is the deterministic calculation layer (§2.1). It must not
+        // touch the database, HTTP, facades or the environment, or a unit test
+        // could no longer run it on bare PHP.
+        $files = $this->filesWithSuffix($this->pipBackendRoot().'/app/Domain', 'php');
+
+        $this->assertNoViolations(
+            $this->matchingFiles(
+                '/(Illuminate\\\\Database|Illuminate\\\\Http|Illuminate\\\\Support\\\\Facades|\\benv\\(|\\bDB::|Eloquent)/',
+                $files,
+            ),
+            'app/Domain must not reference the database, HTTP, facades, env() or Eloquent',
+        );
+    }
+}

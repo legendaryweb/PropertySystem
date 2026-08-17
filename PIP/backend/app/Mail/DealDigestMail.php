@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\Deal;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -15,7 +16,7 @@ class DealDigestMail extends Mailable
     use Queueable, SerializesModels;
 
     /**
-     * @param  Collection<int, \App\Models\Deal>  $deals
+     * @param  Collection<int, Deal>  $deals
      */
     public function __construct(
         public User $user,

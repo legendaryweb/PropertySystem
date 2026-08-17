@@ -121,9 +121,9 @@ class OpenSearchIndexer implements SearchIndexerInterface
         };
     }
 
-  /**
-   * @return array<string, mixed>
-   */
+    /**
+     * @return array<string, mixed>
+     */
     private function propertyDocument(Property $property): array
     {
         $property->loadMissing(['complex', 'suburb']);
@@ -142,9 +142,9 @@ class OpenSearchIndexer implements SearchIndexerInterface
         ];
     }
 
-  /**
-   * @return array<string, mixed>
-   */
+    /**
+     * @return array<string, mixed>
+     */
     private function genericDocument(string $entityType, int $entityId, string $title, string $body): array
     {
         return [

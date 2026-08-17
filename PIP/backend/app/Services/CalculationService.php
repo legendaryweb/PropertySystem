@@ -12,7 +12,6 @@ use App\Domain\Risk\RiskEngine;
 use App\Models\CalculationSnapshot;
 use App\Models\Property;
 use App\Services\Knowledge\TimelineService;
-use Illuminate\Database\Eloquent\Model;
 
 class CalculationService
 {

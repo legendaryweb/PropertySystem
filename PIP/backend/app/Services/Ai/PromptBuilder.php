@@ -2,13 +2,7 @@
 
 namespace App\Services\Ai;
 
-use App\Contracts\AiProviderInterface;
 use App\Infrastructure\Ai\AiRequest;
-use App\Infrastructure\Ai\AiResponse;
-use App\Infrastructure\Ai\NullProvider;
-use App\Infrastructure\Ai\OllamaProvider;
-use App\Infrastructure\Ai\OpenAiProvider;
-use App\Models\AiResponseCache;
 
 class PromptBuilder
 {

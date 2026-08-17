@@ -1,0 +1,29 @@
+---
+description: PropertySystem testing rules — four-layer testing, financial vectors, CI, test-as-you-build
+alwaysApply: true
+---
+
+# PropertySystem testing
+
+Spec: [`docs/architecture/M-testing-architecture.md`](../docs/architecture/M-testing-architecture.md)
+(deliverable M). Runbook: [`docs/TESTING.md`](../docs/TESTING.md).
+
+## Rules
+
+1. Test as you build. A feature is not complete until its tests (and any endpoint's functional test)
+   pass — "compiles" is not done. See M §16.
+2. Retain PHPUnit 11 + Laravel testing. Do **not** introduce Codeception or Pest. Playwright is for
+   browser acceptance only (M §3).
+3. Four layers, physically separated: `tests/Unit` (bare PHP, no DB/network), `tests/Integration`
+   (service → repository → `*_testing` DB), `tests/Functional` (real HTTP), `tests/Architecture`
+   (boundary rules). Unit tests must run on host PHP with no extensions (no `bcmath`, no `pgsql`).
+4. Test the real production class and assert an exact expected value. Never recompute the formula in
+   the test; never `assertNotNull` when a value is known (M §7.2).
+5. Financial vectors come from K/L worked examples, in integer cents, via `MoneyAssertions` with an
+   input-revealing failure message (M §7).
+6. Never call Hermes or live SARS from a unit test; use `tests/Fixtures/SarsRules/{tax_year}.json`
+   and `FakeTaxRuleRepository` (M §12).
+7. Never run tests against a non-`_testing` database. The integration base class enforces this (M §9).
+8. Never hard-code a SARS rate, threshold, or financial assumption in production code (K §19.1, L §17.3).
+9. Run `./scripts/test.sh fast` for the inner loop and `./scripts/test.sh standard` before commit/PR.
+10. Coverage gates live in `scripts/coverage-gate.php`; mutation testing is scoped to `app/Domain` (M §8, §11).

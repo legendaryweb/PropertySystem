@@ -5,9 +5,9 @@ namespace Tests\Unit;
 use App\Domain\Confidence\ConfidenceEngine;
 use App\Domain\Knowledge\VerificationStatus;
 use PHPUnit\Framework\Attributes\Test;
-use Tests\TestCase;
+use Tests\Support\UnitTestCase;
 
-class ConfidenceEngineTest extends TestCase
+class ConfidenceEngineTest extends UnitTestCase
 {
     #[Test]
     public function it_maps_zero_evidence_to_unsupported(): void

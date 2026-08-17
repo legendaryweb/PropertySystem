@@ -9,6 +9,7 @@ use App\Http\Resources\EstateAgentResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\EstateAgent;
 use App\Services\EntitySearchService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -42,7 +43,7 @@ class EstateAgentController extends Controller
         return new EstateAgentResource($estateAgent->fresh());
     }
 
-    public function destroy(Request $request, EstateAgent $estateAgent, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, EstateAgent $estateAgent, EntitySearchService $searchService): JsonResponse
     {
         $estateAgent->delete();
         $searchService->delete('estate_agent', $estateAgent->id);

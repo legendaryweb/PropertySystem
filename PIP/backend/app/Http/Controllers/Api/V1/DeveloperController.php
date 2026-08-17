@@ -9,6 +9,7 @@ use App\Http\Resources\DeveloperResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\Developer;
 use App\Services\EntitySearchService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -42,7 +43,7 @@ class DeveloperController extends Controller
         return new DeveloperResource($developer->fresh());
     }
 
-    public function destroy(Request $request, Developer $developer, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, Developer $developer, EntitySearchService $searchService): JsonResponse
     {
         $developer->delete();
         $searchService->delete('developer', $developer->id);

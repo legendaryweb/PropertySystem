@@ -1,0 +1,59 @@
+name: Mutation Testing
+
+on:
+  schedule:
+    - cron: '0 2 * * 1'  # weekly, Monday 02:00 UTC
+  workflow_dispatch:
+
+jobs:
+  mutation:
+    name: Infection over app/Domain
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, pdo_pgsql, zip, intl, dom, mbstring, json, libxml
+          coverage: pcov
+
+      - name: Install dependencies
+        working-directory: PIP/backend
+        run: composer install --no-progress --prefer-dist --no-interaction
+
+      - name: Prepare environment
+        working-directory: PIP/backend
+        run: |
+          cp ../.env.example .env
+          php artisan key:generate --ansi
+
+      # "Report first" (M §11): the weekly run reports MSI without blocking a
+      # release. Remove `continue-on-error` once the initial escaped-mutant noise
+      # is triaged and this becomes the required pre-tag gate.
+      - name: Run mutation testing (app/Domain only)
+        id: mutation
+        working-directory: PIP/backend
+        continue-on-error: true
+        run: composer test:mutation
+
+      - name: Publish mutation summary
+        if: always()
+        working-directory: PIP/backend
+        run: |
+          echo '## Mutation testing (app/Domain)' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f build/infection/summary.log ]; then
+            cat build/infection/summary.log >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '_No summary produced._' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Infection artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: infection-report
+          path: |
+            PIP/backend/build/infection/
+          retention-days: 14

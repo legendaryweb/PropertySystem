@@ -49,7 +49,7 @@ docker-compose exec app php artisan key:generate
 docker-compose exec app php artisan migrate --seed
 
 # One-time: dedicated test database (so RefreshDatabase does not wipe `pip`)
-bash ../scripts/ensure-pip-testing-db.sh
+bash ../scripts/ensure-testing-dbs.sh pip
 ```
 
 Lean stack omits OpenSearch/Ollama unless you pass `--profile full` / `--profile ollama`.

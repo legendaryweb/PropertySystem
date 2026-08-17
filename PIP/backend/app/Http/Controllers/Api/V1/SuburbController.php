@@ -9,6 +9,7 @@ use App\Http\Resources\SuburbResource;
 use App\Jobs\IndexEntityJob;
 use App\Models\Suburb;
 use App\Services\EntitySearchService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -42,7 +43,7 @@ class SuburbController extends Controller
         return new SuburbResource($suburb->fresh('municipality'));
     }
 
-    public function destroy(Request $request, Suburb $suburb, EntitySearchService $searchService): \Illuminate\Http\JsonResponse
+    public function destroy(Request $request, Suburb $suburb, EntitySearchService $searchService): JsonResponse
     {
         $suburb->delete();
         $searchService->delete('suburb', $suburb->id);
