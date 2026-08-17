@@ -10,7 +10,6 @@ use Tests\Support\FunctionalTestCase;
 
 class AuthTest extends FunctionalTestCase
 {
-
     #[Test]
     public function unauthenticated_request_is_rejected(): void
     {

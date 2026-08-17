@@ -12,7 +12,6 @@ use Tests\Support\FunctionalTestCase;
 
 class KnowledgeFactTest extends FunctionalTestCase
 {
-
     #[Test]
     public function it_requires_evidence_to_create_a_fact(): void
     {

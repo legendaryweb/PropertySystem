@@ -13,7 +13,6 @@ use Tests\Support\FunctionalTestCase;
 
 class DealTest extends FunctionalTestCase
 {
-
     /**
      * @return array{0: User, 1: Property, 2: Deal}
      */

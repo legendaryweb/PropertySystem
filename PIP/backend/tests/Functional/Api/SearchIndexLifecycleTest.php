@@ -2,6 +2,8 @@
 
 namespace Tests\Functional\Api;
 
+use App\Domain\Knowledge\SourceType;
+use App\Models\Evidence;
 use App\Models\Property;
 use App\Models\User;
 use App\Services\EntitySearchService;
@@ -11,7 +13,6 @@ use Tests\Support\FunctionalTestCase;
 
 class SearchIndexLifecycleTest extends FunctionalTestCase
 {
-
     #[Test]
     public function it_removes_a_property_from_the_search_index_on_delete(): void
     {
@@ -41,10 +42,10 @@ class SearchIndexLifecycleTest extends FunctionalTestCase
         $user = User::factory()->create();
         Sanctum::actingAs($user);
 
-        $evidence = \App\Models\Evidence::query()->create([
+        $evidence = Evidence::query()->create([
             'user_id' => $user->id,
             'source' => 'Test source',
-            'source_type' => \App\Domain\Knowledge\SourceType::Manual,
+            'source_type' => SourceType::Manual,
             'entity_type' => 'property',
             'entity_id' => 1,
         ]);

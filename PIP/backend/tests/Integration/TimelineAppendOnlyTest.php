@@ -12,7 +12,6 @@ use Tests\Support\IntegrationTestCase;
 
 class TimelineAppendOnlyTest extends IntegrationTestCase
 {
-
     #[Test]
     public function timeline_events_cannot_be_updated(): void
     {

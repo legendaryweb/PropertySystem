@@ -11,7 +11,6 @@ use App\Http\Requests\Calculation\RunRiskCalculationRequest;
 use App\Http\Resources\CalculationSnapshotResource;
 use App\Models\Property;
 use App\Services\CalculationService;
-use Illuminate\Http\Request;
 
 class CalculationController extends Controller
 {

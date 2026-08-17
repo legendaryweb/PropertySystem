@@ -22,7 +22,6 @@ use Tests\Support\FunctionalTestCase;
  */
 class ReferenceEnvelopeTest extends FunctionalTestCase
 {
-
     private function makeProperty(array $overrides = []): Property
     {
         $user = User::factory()->create();

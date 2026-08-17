@@ -14,7 +14,6 @@ use Tests\Support\FunctionalTestCase;
 
 class DealNotificationTest extends FunctionalTestCase
 {
-
     /**
      * @return array{0: User, 1: Property}
      */

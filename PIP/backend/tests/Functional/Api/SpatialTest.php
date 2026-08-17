@@ -18,7 +18,6 @@ use Tests\Support\FunctionalTestCase;
  */
 class SpatialTest extends FunctionalTestCase
 {
-
     #[Test]
     public function near_filter_returns_only_properties_within_radius(): void
     {

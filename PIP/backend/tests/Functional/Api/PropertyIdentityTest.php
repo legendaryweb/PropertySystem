@@ -14,7 +14,6 @@ use Tests\Support\FunctionalTestCase;
  */
 class PropertyIdentityTest extends FunctionalTestCase
 {
-
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>

@@ -18,7 +18,6 @@ use Tests\Support\FunctionalTestCase;
  */
 class ServiceTokenTest extends FunctionalTestCase
 {
-
     /**
      * @param  list<string>  $abilities
      */

@@ -10,7 +10,6 @@ use Tests\Support\FunctionalTestCase;
 
 class CalculationTest extends FunctionalTestCase
 {
-
     private function makeProperty(User $user): Property
     {
         return Property::query()->create([

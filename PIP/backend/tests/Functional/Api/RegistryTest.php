@@ -18,7 +18,6 @@ use Tests\Support\FunctionalTestCase;
  */
 class RegistryTest extends FunctionalTestCase
 {
-
     /**
      * @param  array<string, mixed>  $claims
      * @return TestResponse

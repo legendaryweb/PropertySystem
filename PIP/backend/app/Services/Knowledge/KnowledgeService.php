@@ -8,6 +8,7 @@ use App\Domain\Knowledge\TimelineEventType;
 use App\Domain\Knowledge\VerificationStatus;
 use App\Models\Evidence;
 use App\Models\KnowledgeFact;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -88,7 +89,7 @@ class KnowledgeService
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Evidence>  $evidence
+     * @param  Collection<int, Evidence>  $evidence
      * @param  array<string, mixed>  $factValue
      */
     private function supersede(
@@ -132,7 +133,7 @@ class KnowledgeService
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Evidence>  $evidence
+     * @param  Collection<int, Evidence>  $evidence
      */
     private function computeConfidence(
         float $confidence,
@@ -149,7 +150,7 @@ class KnowledgeService
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Evidence>  $evidence
+     * @param  Collection<int, Evidence>  $evidence
      */
     private function resolveLastVerifiedAt($evidence): ?\DateTimeInterface
     {

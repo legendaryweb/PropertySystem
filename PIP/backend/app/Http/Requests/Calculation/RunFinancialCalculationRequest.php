@@ -1,9 +1,18 @@
 <?php
+
 namespace App\Http\Requests\Calculation;
+
 use Illuminate\Foundation\Http\FormRequest;
-class RunFinancialCalculationRequest extends FormRequest {
-    public function authorize(): bool { return true; }
-    public function rules(): array {
+
+class RunFinancialCalculationRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
         return [
             'purchase_price' => ['nullable', 'numeric', 'min:0'],
             'monthly_rent' => ['required', 'numeric', 'min:0'],

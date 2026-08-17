@@ -11,7 +11,6 @@ use Tests\Support\FunctionalTestCase;
 
 class SearchTest extends FunctionalTestCase
 {
-
     #[Test]
     public function search_returns_matching_properties_via_sql_fallback(): void
     {

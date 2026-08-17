@@ -13,7 +13,6 @@ use Tests\Support\FunctionalTestCase;
 
 class IngestTest extends FunctionalTestCase
 {
-
     #[Test]
     public function manual_note_ingest_creates_evidence_and_observation(): void
     {

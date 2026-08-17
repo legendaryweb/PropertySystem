@@ -11,7 +11,6 @@ use Tests\Support\FunctionalTestCase;
 
 class AdminUserTest extends FunctionalTestCase
 {
-
     #[Test]
     public function non_admin_cannot_access_user_admin_endpoints(): void
     {

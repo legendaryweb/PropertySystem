@@ -13,7 +13,6 @@ use Tests\Support\FunctionalTestCase;
 
 class PriceHistoryTest extends FunctionalTestCase
 {
-
     #[Test]
     public function it_records_price_on_property_creation(): void
     {

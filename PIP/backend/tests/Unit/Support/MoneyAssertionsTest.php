@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Support;
 
+use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\MoneyAssertions;
 use Tests\Support\UnitTestCase;
@@ -46,7 +47,7 @@ final class MoneyAssertionsTest extends UnitTestCase
     #[Test]
     public function assert_money_equals_reports_expected_actual_and_context(): void
     {
-        $this->expectException(\PHPUnit\Framework\AssertionFailedError::class);
+        $this->expectException(AssertionFailedError::class);
         $this->expectExceptionMessageMatches('/EXPECTED: R6,750\.00/');
         $this->expectExceptionMessageMatches('/ACTUAL:   R7,200\.00/');
         $this->expectExceptionMessageMatches('/loan=180000 actual=4% official=7\.75%/');

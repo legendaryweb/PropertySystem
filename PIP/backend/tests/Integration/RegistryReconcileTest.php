@@ -15,7 +15,6 @@ use Tests\Support\IntegrationTestCase;
  */
 class RegistryReconcileTest extends IntegrationTestCase
 {
-
     #[Test]
     public function it_adopts_a_legacy_provisional_uid_into_the_registry(): void
     {

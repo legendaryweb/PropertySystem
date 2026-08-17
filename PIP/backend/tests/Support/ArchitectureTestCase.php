@@ -66,7 +66,7 @@ abstract class ArchitectureTestCase extends TestCase
     /**
      * Fail with a readable list unless $files is empty.
      *
-     * @param list<string> $files offending files (relative paths)
+     * @param  list<string>  $files  offending files (relative paths)
      */
     protected function assertNoViolations(array $files, string $rule): void
     {
@@ -80,7 +80,7 @@ abstract class ArchitectureTestCase extends TestCase
     /**
      * Return the relative paths of files matching $regex (1 match per file).
      *
-     * @param list<string> $files
+     * @param  list<string>  $files
      * @return list<string>
      */
     protected function matchingFiles(string $regex, array $files): array

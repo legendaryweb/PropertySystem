@@ -10,7 +10,6 @@ use Tests\Support\FunctionalTestCase;
 
 class ApiContractTest extends FunctionalTestCase
 {
-
     private function seedProperties(User $user, int $count = 5): void
     {
         for ($i = 1; $i <= $count; $i++) {
