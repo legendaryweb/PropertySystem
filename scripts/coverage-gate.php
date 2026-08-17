@@ -53,7 +53,16 @@ foreach (array_keys($gates) as $prefix) {
 
 $ungated = ['statements' => 0, 'covered' => 0];
 
-foreach ($xml->project->file as $file) {
+// php-code-coverage 11 nests namespaced files under <package>; older
+// reports put <file> directly under <project>. //file covers both.
+$files = $xml->xpath('//file') ?: [];
+
+if ($files === []) {
+    fwrite(STDERR, "clover report contains no <file> elements: {$cloverPath}\n");
+    exit(2);
+}
+
+foreach ($files as $file) {
     $relative = appRelative((string) $file['name']);
     if ($relative === null) {
         continue;
