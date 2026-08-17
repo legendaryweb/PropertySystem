@@ -1,0 +1,428 @@
+openapi: 3.1.0
+info:
+  title: TAX API
+  version: 1.0.0
+  description: |
+    Machine-readable contract for the TAX (tax intelligence engine) system.
+
+    Companion to `docs/architecture/K-tax-engine.md` and
+    `docs/architecture/D-integration-contracts.md`. This document is the
+    contract: where it disagrees with the implementation, that is a bug in one
+    of them.
+
+    Conventions
+    - Base path: `/api/v1`
+    - Auth: Sanctum cookie/session (human SPA) or bearer token (machine)
+    - Money is a **decimal string** with an explicit `ZAR` currency, never a float
+    - Every list endpoint paginates behind the opt-in `?paginate=1` flag
+      (`per_page` default 50, max 200)
+    - Every error carries a stable, machine-readable `code`
+    - SARS rates and thresholds are data, never literals (K §19.1); this spec
+      documents the rule repository, not individual rate values
+  contact:
+    name: Property Intelligence Ecosystem
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local
+  - url: https://tax.example.com/api/v1
+    description: Production (Contabo)
+tags:
+  - name: Health
+  - name: Auth
+  - name: TaxEntities
+security:
+  - cookieAuth: []
+paths:
+  /up:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      security: []
+      responses:
+        '200':
+          description: Application is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate a human user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Invalidate the current session
+      responses:
+        '200':
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Logged out
+  /auth/user:
+    get:
+      tags: [Auth]
+      summary: Return the authenticated user
+      responses:
+        '200':
+          description: The current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+  /tax-entities:
+    get:
+      tags: [TaxEntities]
+      summary: List tax entities
+      description: |
+        Returns the full set by default; paginate behind `?paginate=1`.
+        Requires `tax:read` for machine tokens.
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: A list of tax entities
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/TaxEntityList'
+                  - $ref: '#/components/schemas/PaginatedTaxEntityList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [TaxEntities]
+      summary: Create a tax entity
+      description: Requires `tax:write` for machine tokens.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxEntityRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxEntity'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tax-entities/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [TaxEntities]
+      summary: Show a tax entity
+      responses:
+        '200':
+          description: The tax entity
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxEntity'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [TaxEntities]
+      summary: Update a tax entity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxEntityUpdateRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxEntity'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [TaxEntities]
+      summary: Delete a tax entity
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: tax_session
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    Paginate:
+      name: paginate
+      in: query
+      schema:
+        type: integer
+        enum: [0, 1]
+      description: Set to 1 to enable pagination.
+    PerPage:
+      name: per_page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+  responses:
+    ValidationError:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Not authenticated
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        is_admin:
+          type: boolean
+        is_active:
+          type: boolean
+    TaxEntityRequest:
+      type: object
+      required: [type, name]
+      properties:
+        type:
+          type: string
+          enum: [personal, business, trust]
+        name:
+          type: string
+          maxLength: 255
+        tax_reference_number:
+          type: string
+          maxLength: 64
+          nullable: true
+    TaxEntityUpdateRequest:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [personal, business, trust]
+        name:
+          type: string
+          maxLength: 255
+        tax_reference_number:
+          type: string
+          maxLength: 64
+          nullable: true
+    TaxEntity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [personal, business, trust]
+        name:
+          type: string
+        tax_reference_number:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TaxEntityList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxEntity'
+    PaginatedTaxEntityList:
+      type: object
+      required: [data, links, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxEntity'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    PaginationLinks:
+      type: object
+      properties:
+        first:
+          type: string
+          nullable: true
+        last:
+          type: string
+          nullable: true
+        prev:
+          type: string
+          nullable: true
+        next:
+          type: string
+          nullable: true
+    PaginationMeta:
+      type: object
+      properties:
+        current_page:
+          type: integer
+        from:
+          type: integer
+          nullable: true
+        last_page:
+          type: integer
+        per_page:
+          type: integer
+        to:
+          type: integer
+          nullable: true
+        total:
+          type: integer
+    ErrorEnvelope:
+      type: object
+      required: [message, code]
+      properties:
+        message:
+          type: string
+        code:
+          type: string
+          enum:
+            - bad_request
+            - unauthenticated
+            - forbidden
+            - not_found
+            - method_not_allowed
+            - conflict
+            - csrf_token_mismatch
+            - validation_failed
+            - too_many_requests
+            - service_unavailable
+            - server_error
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: Present only for validation failures.
+    # Money is a decimal string with an explicit ZAR currency (K §4.4). No money
+    # columns exist in the 6.0 bootstrap resource, but later sub-phases (loans,
+    # thresholds, exposure) all serialize through this shape.
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          description: Decimal string, never a float (e.g. "150000.00").
+        currency:
+          type: string
+          enum: [ZAR]

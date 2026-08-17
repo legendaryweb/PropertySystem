@@ -6,11 +6,15 @@ on:
 
 jobs:
   backend:
-    name: PIP backend (lint + static analysis + unit + architecture)
+    name: ${{ matrix.app }} backend (lint + static analysis + unit + architecture)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [PIP, TAX]
     defaults:
       run:
-        working-directory: PIP/backend
+        working-directory: ${{ matrix.app }}/backend
     steps:
       - uses: actions/checkout@v4
 

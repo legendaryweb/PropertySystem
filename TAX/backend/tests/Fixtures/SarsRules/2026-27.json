@@ -1,0 +1,49 @@
+{
+    "tax_year": "2026/27",
+    "rows": [
+        {
+            "rule_id": "DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION",
+            "tax_type": "donations",
+            "value_cents": 15000000,
+            "unit": "ZAR",
+            "effective_from": "2026-03-01",
+            "effective_to": "2027-02-28",
+            "status": "ACTIVE",
+            "version": "2026-07",
+            "source": "SARS"
+        },
+        {
+            "rule_id": "DONATIONS_THRESHOLD_BANDS",
+            "tax_type": "donations",
+            "bands_cents": [10500000, 12750000, 14250000, 15000000],
+            "unit": "bracket_table",
+            "effective_from": "2026-03-01",
+            "effective_to": "2027-02-28",
+            "status": "ACTIVE",
+            "version": "2026-07",
+            "source": "SARS"
+        },
+        {
+            "rule_id": "PERSONAL_INTEREST_EXEMPTION",
+            "tax_type": "personal",
+            "value_cents": 2380000,
+            "unit": "ZAR",
+            "effective_from": "2026-03-01",
+            "effective_to": "2027-02-28",
+            "status": "ACTIVE",
+            "version": "2026-07",
+            "source": "SARS"
+        },
+        {
+            "rule_id": "SECTION_7C_OFFICIAL_RATE",
+            "tax_type": "official_rate",
+            "value_bps": 775,
+            "unit": "bps",
+            "effective_from": "2026-03-01",
+            "effective_to": "2027-02-28",
+            "status": "ACTIVE",
+            "version": "2026-07",
+            "source": "SARS"
+        }
+    ]
+}
