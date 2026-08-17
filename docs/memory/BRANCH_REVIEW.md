@@ -5,7 +5,8 @@ Reviewed against `origin/main` on 2026-08-12.
 ## Update — 2026-08-17
 
 - **Phase 3 (3.1–3.5) merged to `main`** as `6a4a975` (`Merge Track B Phase 3: registry, tokens, checksums, outbox, testing architecture`). The `track-b/phase3-property-registry` line is now closed.
-- **`track-b/phase6-tax-backend-bootstrap`** — new short-lived feature branch off the Phase 3 merge, carrying **Phase 6.0 (TAX backend bootstrap)**. Not yet merged. Contains `TAX/backend/` (Laravel app), `docs/api/openapi-tax.yaml`, CI matrix updates, `scripts/coverage-gate.php` empty-namespace tolerance, and a testing-DB guard commit (`1623103`, M §9).
+- **Phase 6.0 (TAX backend bootstrap) merged to `main`** as `9e3cb2b` (`Merge Phase 6.0: bootstrap the TAX backend (#14)`). The `track-b/phase6-tax-backend-bootstrap` line is now closed.
+- **`track-b/phase6_1-tax-entities-profiles-grants`** — current feature branch off the 6.0 merge, carrying **Phase 6.1 (tax entities, profiles and access grants, G31 — K §2/§3)**. Contains `tax_years` / `tax_profiles` / `profile_grants` / `tax_entity_relationships` migrations + models, `GrantLevel` enum, fail-closed `ScopeViolationException` (`entity_scope_violation`), scoped visibility, controllers/resources/requests, `TaxYearSeeder`, functional tests (incl. the four K §3.3 isolation assertions), and the extended `docs/api/openapi-tax.yaml`. Not yet merged.
 
 ## Verdict
 

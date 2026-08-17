@@ -764,7 +764,7 @@ every assumption it used.
 
 ---
 
-### Phase 6 — TAX (Track B) — **IN PROGRESS** (6.0 on `track-b/phase6-tax-backend-bootstrap`)
+### Phase 6 — TAX (Track B) — **IN PROGRESS** (6.0 merged `9e3cb2b`; 6.1 on `track-b/phase6_1-tax-entities-profiles-grants`)
 
 **Scope expanded 2026-08-16.** The original Phase 6 was a *retrospective classifier*: capture SARS
 documents, classify PMD transactions, assemble a completed tax year. That remains (6.12), but it is no
@@ -784,7 +784,7 @@ Every sub-phase below cites the K sections it implements. K is normative; this s
 a SARS official rate, none of which PMD owns. They are therefore **parallel-safe with Phase 5** and gated
 only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 dependency graph).
 
-**6.0 TAX backend bootstrap**
+**6.0 TAX backend bootstrap — DONE (merged `9e3cb2b`, 2026-08-17)**
 - Laravel app against the existing `tax` database (roles and nightly backups already provisioned, Phase 0)
 - Mirror PIP's conventions deliberately: Sanctum session auth for humans, service tokens + `abilities`
   middleware for machines (3.2), `ErrorEnvelope` error codes, `paginateOrAll()`, OpenAPI spec, feature
@@ -795,7 +795,7 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
 - *Acceptance:* `/up` green, admin login works, one trivial resource round-trips through the standard
   envelopes, `docs/api/openapi-tax.yaml` published
 
-**6.1 Tax entities, profiles and access grants (G31) — K §2, §3**
+**6.1 Tax entities, profiles and access grants (G31) — K §2, §3 — IN PROGRESS (`track-b/phase6_1-tax-entities-profiles-grants`)**
 - `tax_entities` (personal / business / trust), `tax_profiles` (entity + tax year), `tax_years` carrying
   **real** start/end dates — 1 March → last day of February for individuals and trusts, configurable
   per company (K §14.4)
@@ -1090,5 +1090,6 @@ begin until 5.8 exists, or DS will be written against rows it would be tempted t
 | ~~16~~ | ~~TAX scope expansion — deliverable **K**, Phase 6 rewrite, ownership/access revisions across B, C, D, G, H~~ — done 2026-08-16 (documentation only; no TAX code) | B |
 | ~~17~~ | ~~PMD scope expansion — deliverable **L**, Phase 5 rewrite (5.0–5.13), ownership/access/portfolio revisions across B, C, D, E, G, H~~ — done 2026-08-16 (documentation only; no PMD code) | B |
 | ~~18~~ | ~~Phase 3.4 — outbox + `GET /changes?since=`~~ — done 2026-08-16 (`outbox_events` + `RecordsOutboxEvents` on Property/Deal + `GET /api/v1/changes` cursor poll, `pip:read`-gated; D-Q2 resolved: PIP's outbox is permanent) | B |
-| 19 | Phase 6.0 — TAX backend bootstrap. **In progress** on `track-b/phase6-tax-backend-bootstrap` (not yet merged): `TAX/backend` Laravel app, PIP-mirrored auth/envelopes/pagination, trivial `TaxEntity` resource, M test structure + K vectors, `openapi-tax.yaml`, CI matrix. Nothing else in TAX starts before this merges, and no TAX code is written against the old Phase 6 scope | B |
+| ~~19~~ | ~~Phase 6.0 — TAX backend bootstrap~~ — done 2026-08-17, **merged `9e3cb2b`** (`TAX/backend` Laravel app, PIP-mirrored auth/envelopes/pagination, trivial `TaxEntity` resource, M test structure + K vectors, `openapi-tax.yaml`, CI matrix) | B |
+| 21 | Phase 6.1 — Tax entities, profiles and access grants (G31, K §2/§3). **In progress** on `track-b/phase6_1-tax-entities-profiles-grants`: `tax_years`, `tax_profiles`, `profile_grants`, `tax_entity_relationships`, `GrantLevel` enum, `ScopeViolationException` (fail-closed), scoped visibility, and the four K §3.3 isolation assertions | B |
 | 20 | Phase 5.0 — PMD backend bootstrap. **This is the next PMD action**; nothing else in PMD starts before it, and no PMD code is written against the old thirteen-table Phase 5 scope | B |

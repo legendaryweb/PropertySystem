@@ -41,8 +41,9 @@ class TaxEntityTest extends FunctionalTestCase
     #[Test]
     public function an_entity_can_be_updated(): void
     {
-        Sanctum::actingAs(User::factory()->create());
-        $entity = TaxEntity::factory()->create(['name' => 'Before']);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $entity = TaxEntity::factory()->create(['name' => 'Before', 'created_by' => $user->id]);
 
         $this->patchJson("/api/v1/tax-entities/{$entity->id}", ['name' => 'After'])
             ->assertOk()
@@ -52,8 +53,9 @@ class TaxEntityTest extends FunctionalTestCase
     #[Test]
     public function an_entity_can_be_deleted(): void
     {
-        Sanctum::actingAs(User::factory()->create());
-        $entity = TaxEntity::factory()->create();
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $entity = TaxEntity::factory()->create(['created_by' => $user->id]);
 
         $this->deleteJson("/api/v1/tax-entities/{$entity->id}")
             ->assertOk()

@@ -10,18 +10,19 @@ use Tests\Support\FunctionalTestCase;
 
 class ApiContractTest extends FunctionalTestCase
 {
-    private function seedEntities(int $count = 5): void
+    private function seedEntities(User $user, int $count = 5): void
     {
         for ($i = 1; $i <= $count; $i++) {
-            TaxEntity::factory()->create(['name' => "Entity {$i}"]);
+            TaxEntity::factory()->create(['name' => "Entity {$i}", 'created_by' => $user->id]);
         }
     }
 
     #[Test]
     public function list_returns_full_set_by_default(): void
     {
-        Sanctum::actingAs(User::factory()->create());
-        $this->seedEntities(5);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $this->seedEntities($user, 5);
 
         $response = $this->getJson('/api/v1/tax-entities')->assertOk();
 
@@ -33,8 +34,9 @@ class ApiContractTest extends FunctionalTestCase
     #[Test]
     public function list_paginates_behind_opt_in_flag(): void
     {
-        Sanctum::actingAs(User::factory()->create());
-        $this->seedEntities(5);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $this->seedEntities($user, 5);
 
         $this->getJson('/api/v1/tax-entities?paginate=1&per_page=2')
             ->assertOk()
@@ -49,8 +51,9 @@ class ApiContractTest extends FunctionalTestCase
     #[Test]
     public function per_page_is_capped_at_200(): void
     {
-        Sanctum::actingAs(User::factory()->create());
-        $this->seedEntities(5);
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $this->seedEntities($user, 5);
 
         $this->getJson('/api/v1/tax-entities?paginate=1&per_page=9999')
             ->assertOk()

@@ -21,6 +21,7 @@ class StoreTaxEntityRequest extends FormRequest
             'type' => ['required', 'string', Rule::in(['personal', 'business', 'trust'])],
             'name' => ['required', 'string', 'max:255'],
             'tax_reference_number' => ['nullable', 'string', 'max:64'],
+            'tax_residency' => ['nullable', 'string', 'max:64'],
         ];
     }
 }

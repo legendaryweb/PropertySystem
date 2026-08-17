@@ -32,8 +32,15 @@ class ErrorEnvelope
         return 500;
     }
 
-    public static function code(int $status): string
+    public static function code(Throwable $e, int $status): string
     {
+        // D §6: ownership/scope violations carry a distinct, stable code so a
+        // client can tell "you lack a grant on the other side" apart from a
+        // generic permission failure.
+        if ($e instanceof ScopeViolationException) {
+            return 'entity_scope_violation';
+        }
+
         return match ($status) {
             400 => 'bad_request',
             401 => 'unauthenticated',
@@ -91,7 +98,7 @@ class ErrorEnvelope
 
         $payload = [
             'message' => self::message($e, $status),
-            'code' => self::code($status),
+            'code' => self::code($e, $status),
         ];
 
         if ($e instanceof ValidationException) {

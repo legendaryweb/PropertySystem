@@ -30,6 +30,10 @@ tags:
   - name: Health
   - name: Auth
   - name: TaxEntities
+  - name: TaxYears
+  - name: TaxProfiles
+  - name: ProfileGrants
+  - name: TaxEntityRelationships
 security:
   - cookieAuth: []
 paths:
@@ -213,6 +217,345 @@ paths:
                     example: Deleted
         '404':
           $ref: '#/components/responses/NotFound'
+  /tax-entities/{id}/relationships:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [TaxEntityRelationships]
+      summary: List outgoing relationships of a tax entity
+      description: |
+        Outgoing links only (source = the entity): "what this entity holds or
+        benefits from" (K §2.3). Requires `tax:read`.
+      responses:
+        '200':
+          description: The relationships
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxEntityRelationshipList'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [TaxEntityRelationships]
+      summary: Link a tax entity to another
+      description: |
+        Requires `tax:write`. Cross-entity linking fails closed: the caller must
+        be able to reference both sides, else a 403 `entity_scope_violation`
+        (K §3.3 assertion 3).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxEntityRelationshipRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxEntityRelationship'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tax-entities/{id}/relationships/{relationshipId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [TaxEntityRelationships]
+      summary: Delete a relationship
+      description: Requires `tax:write` and reference access to the source entity.
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Deleted
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tax-years:
+    get:
+      tags: [TaxYears]
+      summary: List tax years
+      description: |
+        Shared reference data (K §14.4): real 1 March → last-day-of-February
+        periods. Read-only. Requires `tax:read`.
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: A list of tax years
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxYearList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /tax-years/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [TaxYears]
+      summary: Show a tax year
+      responses:
+        '200':
+          description: The tax year
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxYear'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tax-profiles:
+    get:
+      tags: [TaxProfiles]
+      summary: List tax profiles
+      description: |
+        Only profiles the caller can see — their own (owner grant) or those
+        granted to them (K §3.1). Requires `tax:read`.
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: A list of tax profiles
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/TaxProfileList'
+                  - $ref: '#/components/schemas/PaginatedTaxProfileList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [TaxProfiles]
+      summary: Open a tax profile for an entity and year
+      description: |
+        Requires `tax:write` and ownership (or an admin grant) over the entity.
+        The creator becomes the profile owner (K §3.1). A company profile may
+        override the tax year's period dates (K §14.4).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxProfileRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxProfile'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tax-profiles/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [TaxProfiles]
+      summary: Show a tax profile
+      responses:
+        '200':
+          description: The tax profile
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxProfile'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [TaxProfiles]
+      summary: Update a tax profile
+      description: Requires `tax:write` and an admin or owner grant (K §3.2).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxProfileUpdateRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxProfile'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [TaxProfiles]
+      summary: Delete a tax profile
+      description: Only the owner may delete a profile (K §3.2).
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Deleted
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tax-profiles/{id}/grants:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [ProfileGrants]
+      summary: List grants on a profile
+      description: Requires `tax:read` and an admin or owner grant (K §3.2).
+      responses:
+        '200':
+          description: The grants
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileGrantList'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [ProfileGrants]
+      summary: Issue (or update) a grant on a profile
+      description: |
+        Requires `tax:write` and an admin or owner grant. Reissuing an existing
+        grant updates its level idempotently (K §3.2).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileGrantRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProfileGrant'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tax-profiles/{id}/grants/{userId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+    delete:
+      tags: [ProfileGrants]
+      summary: Revoke a grant
+      description: |
+        Requires `tax:write` and an admin or owner grant. The last owner grant
+        cannot be revoked (409 `conflict`) — ownership transfer is a distinct
+        action (K §3.2).
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Deleted
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 components:
   securitySchemes:
     cookieAuth:
@@ -263,6 +606,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
   schemas:
     LoginRequest:
       type: object
@@ -301,6 +650,10 @@ components:
           type: string
           maxLength: 64
           nullable: true
+        tax_residency:
+          type: string
+          maxLength: 64
+          nullable: true
     TaxEntityUpdateRequest:
       type: object
       properties:
@@ -311,6 +664,10 @@ components:
           type: string
           maxLength: 255
         tax_reference_number:
+          type: string
+          maxLength: 64
+          nullable: true
+        tax_residency:
           type: string
           maxLength: 64
           nullable: true
@@ -326,6 +683,9 @@ components:
         name:
           type: string
         tax_reference_number:
+          type: string
+          nullable: true
+        tax_residency:
           type: string
           nullable: true
         created_at:
@@ -386,6 +746,207 @@ components:
           nullable: true
         total:
           type: integer
+    TaxYear:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+    TaxYearList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxYear'
+    TaxProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tax_entity_id:
+          type: string
+          format: uuid
+        tax_year_id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+          nullable: true
+          description: Effective period start (per-company override, else the tax year's).
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          description: Effective period end (per-company override, else the tax year's).
+        is_open:
+          type: boolean
+        entity:
+          $ref: '#/components/schemas/TaxEntity'
+        tax_year:
+          $ref: '#/components/schemas/TaxYear'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TaxProfileList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxProfile'
+    PaginatedTaxProfileList:
+      type: object
+      required: [data, links, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxProfile'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    TaxProfileRequest:
+      type: object
+      required: [tax_entity_id, tax_year_id]
+      properties:
+        tax_entity_id:
+          type: string
+          format: uuid
+        tax_year_id:
+          type: string
+          format: uuid
+        start_date:
+          type: string
+          format: date
+          nullable: true
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        is_open:
+          type: boolean
+    TaxProfileUpdateRequest:
+      type: object
+      properties:
+        start_date:
+          type: string
+          format: date
+          nullable: true
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        is_open:
+          type: boolean
+    ProfileGrant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tax_profile_id:
+          type: string
+          format: uuid
+        user_id:
+          type: integer
+        grant_level:
+          type: string
+          enum: [view, integrate, admin, owner]
+        user:
+          $ref: '#/components/schemas/User'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ProfileGrantList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfileGrant'
+    ProfileGrantRequest:
+      type: object
+      required: [user_id, grant_level]
+      properties:
+        user_id:
+          type: integer
+        grant_level:
+          type: string
+          enum: [view, integrate, admin, owner]
+    TaxEntityRelationship:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_entity_id:
+          type: string
+          format: uuid
+        target_entity_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [shareholding, beneficiary, founder]
+        share_count:
+          type: integer
+          nullable: true
+        share_class:
+          type: string
+          nullable: true
+        target:
+          $ref: '#/components/schemas/TaxEntity'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TaxEntityRelationshipList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxEntityRelationship'
+    TaxEntityRelationshipRequest:
+      type: object
+      required: [target_entity_id, type]
+      properties:
+        target_entity_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [shareholding, beneficiary, founder]
+        share_count:
+          type: integer
+          nullable: true
+        share_class:
+          type: string
+          nullable: true
     ErrorEnvelope:
       type: object
       required: [message, code]
@@ -403,6 +964,7 @@ components:
             - conflict
             - csrf_token_mismatch
             - validation_failed
+            - entity_scope_violation
             - too_many_requests
             - service_unavailable
             - server_error

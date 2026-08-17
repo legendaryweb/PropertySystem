@@ -16,32 +16,56 @@ class TaxEntityController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         return TaxEntityResource::collection(
-            $this->paginateOrAll(TaxEntity::query()->latest(), $request)
+            $this->paginateOrAll(
+                TaxEntity::query()->visibleTo($request->user())->latest(),
+                $request,
+            )
         );
     }
 
     public function store(StoreTaxEntityRequest $request): TaxEntityResource
     {
-        $entity = TaxEntity::query()->create([...$request->validated(), 'created_by' => $request->user()?->id]);
+        $entity = TaxEntity::query()->create([
+            ...$request->validated(),
+            'created_by' => $request->user()?->id,
+        ]);
 
         return new TaxEntityResource($entity);
     }
 
-    public function show(Request $request, TaxEntity $taxEntity): TaxEntityResource
+    public function show(Request $request, string $taxEntity): TaxEntityResource
     {
-        return new TaxEntityResource($taxEntity);
+        $entity = TaxEntity::query()->visibleTo($request->user())->findOrFail($taxEntity);
+
+        return new TaxEntityResource($entity);
     }
 
-    public function update(UpdateTaxEntityRequest $request, TaxEntity $taxEntity): TaxEntityResource
+    public function update(UpdateTaxEntityRequest $request, string $taxEntity): TaxEntityResource
     {
-        $taxEntity->update($request->validated());
+        $user = $request->user();
 
-        return new TaxEntityResource($taxEntity->fresh());
+        $entity = TaxEntity::query()->visibleTo($user)->findOrFail($taxEntity);
+
+        if (! $entity->isCreator($user)) {
+            abort(403, 'Only the creator may update a tax entity.');
+        }
+
+        $entity->update($request->validated());
+
+        return new TaxEntityResource($entity->fresh());
     }
 
-    public function destroy(Request $request, TaxEntity $taxEntity): JsonResponse
+    public function destroy(Request $request, string $taxEntity): JsonResponse
     {
-        $taxEntity->delete();
+        $user = $request->user();
+
+        $entity = TaxEntity::query()->visibleTo($user)->findOrFail($taxEntity);
+
+        if (! $entity->isCreator($user)) {
+            abort(403, 'Only the creator may delete a tax entity.');
+        }
+
+        $entity->delete();
 
         return response()->json(['message' => 'Deleted']);
     }

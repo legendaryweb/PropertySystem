@@ -19,6 +19,7 @@ class TaxEntityResource extends JsonResource
             'type' => $this->type,
             'name' => $this->name,
             'tax_reference_number' => $this->tax_reference_number,
+            'tax_residency' => $this->tax_residency,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
