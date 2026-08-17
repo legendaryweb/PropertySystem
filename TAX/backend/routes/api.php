@@ -21,23 +21,23 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Read — requires `tax:read` for machine tokens (D §4.2).
     Route::middleware('abilities:tax:read')->group(function () {
-        Route::apiResource('tax-entities', TaxEntityController::class)->only(['index', 'show']);
-        Route::get('tax-entities/{tax_entity}/relationships', [TaxEntityRelationshipController::class, 'index']);
+        Route::apiResource('tax-entities', TaxEntityController::class)->only(['index', 'show'])->whereUuid('tax_entity');
+        Route::get('tax-entities/{tax_entity}/relationships', [TaxEntityRelationshipController::class, 'index'])->whereUuid('tax_entity');
 
-        Route::apiResource('tax-years', TaxYearController::class)->only(['index', 'show']);
+        Route::apiResource('tax-years', TaxYearController::class)->only(['index', 'show'])->whereUuid('tax_year');
 
-        Route::apiResource('tax-profiles', TaxProfileController::class)->only(['index', 'show']);
-        Route::get('tax-profiles/{tax_profile}/grants', [ProfileGrantController::class, 'index']);
+        Route::apiResource('tax-profiles', TaxProfileController::class)->only(['index', 'show'])->whereUuid('tax_profile');
+        Route::get('tax-profiles/{tax_profile}/grants', [ProfileGrantController::class, 'index'])->whereUuid('tax_profile');
     });
 
     // Mutation — requires `tax:write` for machine tokens.
     Route::middleware('abilities:tax:write')->group(function () {
-        Route::apiResource('tax-entities', TaxEntityController::class)->only(['store', 'update', 'destroy']);
-        Route::post('tax-entities/{tax_entity}/relationships', [TaxEntityRelationshipController::class, 'store']);
-        Route::delete('tax-entities/{tax_entity}/relationships/{relationship}', [TaxEntityRelationshipController::class, 'destroy']);
+        Route::apiResource('tax-entities', TaxEntityController::class)->only(['store', 'update', 'destroy'])->whereUuid('tax_entity');
+        Route::post('tax-entities/{tax_entity}/relationships', [TaxEntityRelationshipController::class, 'store'])->whereUuid('tax_entity');
+        Route::delete('tax-entities/{tax_entity}/relationships/{relationship}', [TaxEntityRelationshipController::class, 'destroy'])->whereUuid(['tax_entity', 'relationship']);
 
-        Route::apiResource('tax-profiles', TaxProfileController::class)->only(['store', 'update', 'destroy']);
-        Route::post('tax-profiles/{tax_profile}/grants', [ProfileGrantController::class, 'store']);
-        Route::delete('tax-profiles/{tax_profile}/grants/{user}', [ProfileGrantController::class, 'destroy']);
+        Route::apiResource('tax-profiles', TaxProfileController::class)->only(['store', 'update', 'destroy'])->whereUuid('tax_profile');
+        Route::post('tax-profiles/{tax_profile}/grants', [ProfileGrantController::class, 'store'])->whereUuid('tax_profile');
+        Route::delete('tax-profiles/{tax_profile}/grants/{user}', [ProfileGrantController::class, 'destroy'])->whereUuid('tax_profile');
     });
 });

@@ -3,7 +3,7 @@
 namespace Tests\Functional\Api;
 
 use App\Models\TaxEntity;
-use App\Models\TaxProfile;
+use App\Models\TaxEntityRelationship;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
@@ -99,7 +99,7 @@ class TaxEntityRelationshipTest extends FunctionalTestCase
         $this->assertDatabaseMissing('tax_entity_relationships', ['id' => $relationship->id]);
     }
 
-    private static function relationship(TaxEntity $source, TaxEntity $target, string $type): \App\Models\TaxEntityRelationship
+    private static function relationship(TaxEntity $source, TaxEntity $target, string $type): TaxEntityRelationship
     {
         return $source->sourceRelationships()->create([
             'target_entity_id' => $target->id,

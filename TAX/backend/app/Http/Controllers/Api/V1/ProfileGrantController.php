@@ -6,7 +6,6 @@ use App\Domain\Auth\GrantLevel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProfileGrant\StoreGrantRequest;
 use App\Http\Resources\ProfileGrantResource;
-use App\Models\ProfileGrant;
 use App\Models\TaxProfile;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;

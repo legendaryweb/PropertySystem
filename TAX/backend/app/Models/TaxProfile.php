@@ -101,7 +101,13 @@ class TaxProfile extends Model
             ->where('user_id', $user->id)
             ->value('grant_level');
 
-        return is_string($level) ? GrantLevel::from($level) : null;
+        // `value()` hydrates a model, so the cast yields a GrantLevel enum; the
+        // string branch only covers a raw read if the cast is ever dropped.
+        if ($level instanceof GrantLevel) {
+            return $level;
+        }
+
+        return is_string($level) ? GrantLevel::tryFrom($level) : null;
     }
 
     /**
