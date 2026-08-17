@@ -22,6 +22,17 @@ case "$PROFILE" in
   *) echo "error: unknown profile '${PROFILE}' (expected fast|standard|full)" >&2; exit 2 ;;
 esac
 
+# Integration/Functional mutate a database. Never run those suites from the
+# live Contabo tree (`/opt/propertysystem`) unless an operator explicitly opts
+# in against a *_testing database. CI and local checkouts are unaffected.
+if [[ "$PROFILE" != "fast" && "${PROPERTYSYSTEM_ALLOW_DB_TESTS:-}" != "1" && "$ROOT" == "/opt/propertysystem" ]]; then
+  echo "error: refusing '${PROFILE}' tests on the live deploy tree (${ROOT})." >&2
+  echo "Integration/Functional suites must not run against live pip/pmd/tax." >&2
+  echo "On Contabo use: API_BASE=http://127.0.0.1 PIP/testing/smoke-test.sh" >&2
+  echo "Override only with PROPERTYSYSTEM_ALLOW_DB_TESTS=1 and a *_testing database." >&2
+  exit 1
+fi
+
 declare -A BACKEND=(
   [pip]=PIP/backend
   [pmd]=PMD/backend

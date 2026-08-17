@@ -380,9 +380,12 @@ backed by mutation testing (§11), the real quality signal.
   `ensure-pip-testing-db.sh`).
 - `RefreshDatabase` (migrate once, wrap each test in a transaction) is the default; `DatabaseTruncation`
   only where a test needs committed state.
-- **Production-safety guard** in `IntegrationTestCase::setUp()`: abort unless the connection's database name
-  ends in `_testing` **and** `APP_ENV === 'testing'`. This makes "never test against production data"
-  structural, not aspirational.
+- **Production-safety guard** on `Tests\TestCase` (`GuardsTestDatabase`): abort unless the connection's
+  database name ends in `_testing` **and** `APP_ENV === 'testing'`. The check runs in
+  `beforeRefreshingDatabase()` so `RefreshDatabase` never migrates a live database. Functional tests
+  inherit this (they previously did not). `scripts/test.sh standard|full` also refuses to run from
+  `/opt/propertysystem` (Contabo) unless `PROPERTYSYSTEM_ALLOW_DB_TESTS=1`. CI and local Docker still
+  use `pip_testing`. This makes "never test against production data" structural, not aspirational.
 - Unit tests get no database connection; the architecture suite fails any Unit test that resolves one.
 
 ---

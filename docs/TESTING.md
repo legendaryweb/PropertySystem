@@ -152,7 +152,8 @@ match the vector; then inspect the production code for the difference.
 | Symptom | Cause / fix |
 |---------|-------------|
 | Unit test fails with "database" or "connection" | The test is booting Laravel — it belongs in Integration or must drop the framework |
-| Integration test fails with "not a *_testing database" | Run against a `*_testing` DB, never production |
+| Integration/Functional fails with "Refusing to run database tests" | The suite is pointed at live `pip` (or APP_ENV is not `testing`). Use Docker + `pip_testing`. On Contabo run `PIP/testing/smoke-test.sh`, not phpunit. |
+| `test.sh standard` refuses on `/opt/propertysystem` | Intentional live-tree lock. Smoke-test the deployed app; do not PHPUnit production. |
 | Functional test hangs | A real external was called — `Http::preventStrayRequests()` or a fake is missing |
 | Acceptance test is flaky | Reduce it; flakiness is a defect, not acceptable |
 | Coverage gate blocks CI | Check `scripts/coverage-gate.php` output for the namespace below threshold |
