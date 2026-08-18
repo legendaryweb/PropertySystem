@@ -1,0 +1,62 @@
+{
+  "notes": "Non-ACTIVE overlay for status-filter tests (RF-012). PENDING_REVIEW must not resolve; SUPERSEDED historical years must.",
+  "rows": [
+    {
+      "rule_id": "DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION",
+      "tax_type": "donations",
+      "rule_name": "Annual donations tax exemption (proposed)",
+      "effective_from": "2026-03-01",
+      "effective_to": "2027-02-28",
+      "tax_year": "2026/27",
+      "value": "999999.00",
+      "unit": "ZAR",
+      "calculation_method": "flat_amount",
+      "source_url": "https://www.sars.gov.za/types-of-tax/other-types-of-tax/donations-tax/",
+      "source_document": "Probe overlay",
+      "source_date": "2026-08-18",
+      "retrieved_at": "2026-08-18T00:00:00+00:00",
+      "status": "PENDING_REVIEW",
+      "confidence": "low",
+      "notes": "Deliberately overlapping the ACTIVE 2026/27 exemption. Resolution must ignore this row.",
+      "supersedes_rule_id": null
+    },
+    {
+      "rule_id": "DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION",
+      "tax_type": "donations",
+      "rule_name": "Annual donations tax exemption",
+      "effective_from": "2023-03-01",
+      "effective_to": "2024-02-29",
+      "tax_year": "2023/24",
+      "value": "100000.00",
+      "unit": "ZAR",
+      "calculation_method": "flat_amount",
+      "source_url": "https://www.sars.gov.za/types-of-tax/other-types-of-tax/donations-tax/",
+      "source_document": "Donations tax rates and exemption",
+      "source_date": "2023-02-22",
+      "retrieved_at": "2026-08-18T00:00:00+00:00",
+      "status": "SUPERSEDED",
+      "confidence": "high",
+      "notes": "Closed historical year. get(rule, 2023/24) must still resolve (K §4.2 rule 3).",
+      "supersedes_rule_id": null
+    },
+    {
+      "rule_id": "DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION",
+      "tax_type": "donations",
+      "rule_name": "Annual donations tax exemption (rejected)",
+      "effective_from": "2026-03-01",
+      "effective_to": "2027-02-28",
+      "tax_year": "2026/27",
+      "value": "1.00",
+      "unit": "ZAR",
+      "calculation_method": "flat_amount",
+      "source_url": "https://www.sars.gov.za/types-of-tax/other-types-of-tax/donations-tax/",
+      "source_document": "Probe overlay",
+      "source_date": "2026-08-18",
+      "retrieved_at": "2026-08-18T00:00:00+00:00",
+      "status": "REJECTED",
+      "confidence": "low",
+      "notes": "Rejected proposal. Must never resolve.",
+      "supersedes_rule_id": null
+    }
+  ]
+}

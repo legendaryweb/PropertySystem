@@ -12,7 +12,7 @@ Companion to [C-domain-ownership.md](C-domain-ownership.md) §3/§7a (who owns w
 Status: **proposed**. No TAX code exists — `TAX/` is a Vite shell and the `tax` database is empty. This
 document is the specification an engineer implements in Phase 6; nothing in it describes existing code.
 
-Last updated: 2026-08-16
+Last updated: 2026-08-18
 
 ---
 
@@ -152,7 +152,7 @@ thresholds, exemptions, brackets, credits, official interest rates.
 | `effective_to` | Nullable; null means "still current" |
 | `tax_year` | Applicable tax year where the rule is year-scoped (nullable for date-scoped rules like the official rate) |
 | `value` | Decimal string, or a JSON structure for bracket tables (§4.3) |
-| `unit` | `ZAR`, `percent`, `ratio`, `count`, `bracket_table` |
+| `unit` | `ZAR`, `percent`, `ratio`, `count`, `bracket_table`, `age_band_table`, `per_member_table` |
 | `calculation_method` | How the value is applied: `flat_amount`, `percentage`, `progressive_brackets`, `per_period_rate`, `credit_per_month` |
 | `source_url` | The SARS page or PDF |
 | `source_document` | Document title, e.g. "Budget 2026 Tax Guide", an Interpretation Note number |
@@ -192,6 +192,20 @@ presented confidently.
 Progressive brackets are one row whose `value` is an ordered JSON table
 (`[{from, to, rate, base_amount}, …]`) with `unit = bracket_table`, versioned as a unit. A bracket
 table is never split across rows, because a partially-updated table computes a plausible wrong tax.
+
+`from` / `to` / `base_amount` are **whole rands** as SARS publishes them; `rate` is an integer percent.
+Matching a cent-denominated taxable income floors to a whole rand before the inclusive band test.
+
+Age-banded scalars (interest exemption) use `unit = age_band_table` with keys `under_65` /
+`65_and_over`. Per-member monthly credits use `unit = per_member_table` with keys `main_member` /
+`first_dependant` / `additional_dependant`. Those two units were added in Phase 6.2 so `bracket_table`
+is not overloaded with non-bracket shapes.
+
+Resolution reads `ACTIVE` and `SUPERSEDED` rows (historical dates must still resolve after a
+supersession). When both statuses cover the same instant — a same-period correction — resolution
+**prefers the single ACTIVE row** rather than picking arbitrarily. `PENDING_REVIEW` and `REJECTED`
+never resolve. The schema overlap constraint is **ACTIVE-scoped**, so a proposal may occupy the
+same dates as a live row (K §13.4).
 
 ### 4.4 Rule catalogue (initial)
 
@@ -839,8 +853,8 @@ produces an unexpected tax consequence.
 |---|----------|-------------------|
 | K-Q1 | Does TAX call the property registry directly for `property_uid`, or only ever receive uids inside PMD reference envelopes? | Phase 6.11 |
 | K-Q2 | Is the donations allowance tracked per natural person **globally** across all their profiles, or per personal profile? Leaning global — the exemption belongs to the person, and one person should not hold two personal profiles | Phase 6.5 |
-| K-Q3 | Who may approve a rule activation: any holder of an `admin` grant on an affected profile, or a platform-level tax administrator? Affects whether rule versions are global or per-tenant | Phase 6.2 |
-| K-Q4 | Are `sars_tax_rules` rows global to the installation (one SARS, one truth) or scoped per owner? Global is simpler and correct in principle, but couples unrelated users' calculations to one approval queue | Phase 6.2 |
+| K-Q3 | Who may approve a rule activation: any holder of an `admin` grant on an affected profile, or a platform-level tax administrator? Affects whether rule versions are global or per-tenant | Phase 6.8 (no activation API in 6.2) |
+| K-Q4 | Are `sars_tax_rules` rows global to the installation (one SARS, one truth) or scoped per owner? **Decided in 6.2: global.** One SARS, one catalogue. The approval queue is therefore installation-wide; tenant-scoped rules would duplicate statute. | 6.2 — decided |
 | K-Q5 | Which SARS sources are stable enough to checksum daily without false positives, and what is the fallback when a source is restructured? | Phase 6.8 |
 | K-Q6 | Does a closed tax year become immutable by an explicit user action, or automatically by date? §15 item 4 ("never rewrite historical completed tax years") needs a definition of "completed" | Phase 6.10 |
 | K-Q7 | How are trust distributions and the conduit principle modelled, given they affect which profile bears the tax? Out of scope for the first cut, but the schema should not preclude it | Phase 6 review |

@@ -1,0 +1,62 @@
+{
+  "notes": "Correction overlay: SUPERSEDED overlapping ACTIVE must not win (prefer ACTIVE). Two SUPERSEDED rows for the same year must throw.",
+  "rows": [
+    {
+      "rule_id": "DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION",
+      "tax_type": "donations",
+      "rule_name": "Annual donations tax exemption (superseded error)",
+      "effective_from": "2026-03-01",
+      "effective_to": "2027-02-28",
+      "tax_year": "2026/27",
+      "value": "100000.00",
+      "unit": "ZAR",
+      "calculation_method": "flat_amount",
+      "source_url": "https://www.sars.gov.za/types-of-tax/other-types-of-tax/donations-tax/",
+      "source_document": "Probe overlay",
+      "source_date": "2026-02-01",
+      "retrieved_at": "2026-08-18T00:00:00+00:00",
+      "status": "SUPERSEDED",
+      "confidence": "high",
+      "notes": "Same dates as the live 2026/27 ACTIVE row. Resolution must prefer ACTIVE (R150,000), not this R100,000.",
+      "supersedes_rule_id": null
+    },
+    {
+      "rule_id": "AMBIGUOUS_PROBE",
+      "tax_type": "personal",
+      "rule_name": "Ambiguous superseded probe A",
+      "effective_from": "2020-03-01",
+      "effective_to": "2021-02-28",
+      "tax_year": "2020/21",
+      "value": "1.00",
+      "unit": "ZAR",
+      "calculation_method": "flat_amount",
+      "source_url": "https://www.sars.gov.za/",
+      "source_document": "Probe overlay",
+      "source_date": "2020-02-01",
+      "retrieved_at": "2026-08-18T00:00:00+00:00",
+      "status": "SUPERSEDED",
+      "confidence": "low",
+      "notes": null,
+      "supersedes_rule_id": null
+    },
+    {
+      "rule_id": "AMBIGUOUS_PROBE",
+      "tax_type": "personal",
+      "rule_name": "Ambiguous superseded probe B",
+      "effective_from": "2020-03-01",
+      "effective_to": "2021-02-28",
+      "tax_year": "2020/21",
+      "value": "2.00",
+      "unit": "ZAR",
+      "calculation_method": "flat_amount",
+      "source_url": "https://www.sars.gov.za/",
+      "source_document": "Probe overlay",
+      "source_date": "2020-03-01",
+      "retrieved_at": "2026-08-18T00:00:00+00:00",
+      "status": "SUPERSEDED",
+      "confidence": "low",
+      "notes": null,
+      "supersedes_rule_id": null
+    }
+  ]
+}

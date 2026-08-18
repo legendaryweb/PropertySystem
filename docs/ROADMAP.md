@@ -6,7 +6,7 @@ Companion to `docs/memory/Property-Intelligence-Ecosystem-Master-Project-Plan.pd
 This document is deliverable **J (Development Roadmap)** from master plan §17, and carries enough detail
 to hand any phase to an engineer or agent without further interpretation.
 
-Last updated: 2026-08-16
+Last updated: 2026-08-18
 Status legend: **DONE** / **IN PROGRESS** / **NOT STARTED** / **BLOCKED** — **DS** = completed by the DeepSeek agent in this development cycle (2026-08-14)
 
 ---
@@ -764,7 +764,7 @@ every assumption it used.
 
 ---
 
-### Phase 6 — TAX (Track B) — **IN PROGRESS** (6.0 merged `9e3cb2b`; 6.1 on `track-b/phase6_1-tax-entities-profiles-grants`)
+### Phase 6 — TAX (Track B) — **IN PROGRESS** (6.0 merged `9e3cb2b`; 6.1 merged `28e8cc1`; 6.2 on this branch)
 
 **Scope expanded 2026-08-16.** The original Phase 6 was a *retrospective classifier*: capture SARS
 documents, classify PMD transactions, assemble a completed tax year. That remains (6.12), but it is no
@@ -795,7 +795,7 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
 - *Acceptance:* `/up` green, admin login works, one trivial resource round-trips through the standard
   envelopes, `docs/api/openapi-tax.yaml` published
 
-**6.1 Tax entities, profiles and access grants (G31) — K §2, §3 — IN PROGRESS (`track-b/phase6_1-tax-entities-profiles-grants`)**
+**6.1 Tax entities, profiles and access grants (G31) — K §2, §3 — DONE (merged `28e8cc1`)**
 - `tax_entities` (personal / business / trust), `tax_profiles` (entity + tax year), `tax_years` carrying
   **real** start/end dates — 1 March → last day of February for individuals and trusts, configurable
   per company (K §14.4)
@@ -806,16 +806,23 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
   is immediate, a cross-profile calculation **fails closed** rather than silently omitting the other side,
   and no ungranted profile appears on any pagination page
 
-**6.2 SARS tax rules repository (G24, G25) — K §4**
-- Append-only `sars_tax_rules` with the full column set (K §4.1) and a constraint preventing overlapping
-  effective ranges for one `rule_id`
-- `TaxRuleRepository` — the only reader; returns value **plus the row id** that produced it; **throws**
-  when no rule applies rather than defaulting
-- Seed the catalogue (K §4.4) with real history for 2024/25 → 2026/27, including every official-rate
-  change in those years, each row carrying its SARS source URL and retrieval date
-- Bracket tables versioned as one row (`unit = bracket_table`), never split
+**6.2 SARS tax rules repository (G24, G25) — K §4 — implemented (this branch; awaiting review)**
+- Append-only `sars_tax_rules` with the full column set (K §4.1). Self-referential
+  `supersedes_rule_id` FK is added in a second `Schema::table` call (Postgres rejects it inside
+  `Schema::create`, RF-030). Overlap exclusion is **ACTIVE-scoped** (`WHERE status = 'ACTIVE'`) so a
+  `PENDING_REVIEW` proposal can share dates with a live row (K §4.2 rule 4, K §13.4, RF-001)
+- Domain `TaxRuleRepository` interface; Eloquent implementation is the only reader. Returns value
+  **plus the row id**; throws on miss. Resolves `ACTIVE` and `SUPERSEDED`; prefers ACTIVE when a
+  same-period correction overlaps; ignores `PENDING_REVIEW` / `REJECTED`. Never unordered `first()`
+- Catalogue is JSON (`TAX/backend/database/data/sars_tax_rules.json`) for 2024/25 → 2026/27, including
+  every official-rate change in those years, each row carrying its SARS source URL and retrieval date.
+  The seeder inserts; it never overwrites
+- Bracket tables versioned as one row (`unit = bracket_table`). Age bands and per-member credits use
+  `age_band_table` / `per_member_table` (K §4.1 extended — do not overload `bracket_table`, RF-019)
+- Rows are **global** to the installation (K-Q4). Rule activation (K-Q3) remains Phase 6.8
 - *Acceptance:* resolving a rule for a 2024/25 date returns the 2024/25 value while a 2026/27 row exists;
-  a missing rule raises; no SARS numeric literal exists anywhere in the tax namespace
+  a missing rule raises; no SARS numeric literal exists in `TAX/backend/app` (architecture scan, including
+  decimal strings, RF-002)
 
 **6.3 Loans and forecasting — K §11**
 - Shareholder/director loans as a TAX-owned entity: principal, rate, accrual frequency, payment
@@ -1091,5 +1098,6 @@ begin until 5.8 exists, or DS will be written against rows it would be tempted t
 | ~~17~~ | ~~PMD scope expansion — deliverable **L**, Phase 5 rewrite (5.0–5.13), ownership/access/portfolio revisions across B, C, D, E, G, H~~ — done 2026-08-16 (documentation only; no PMD code) | B |
 | ~~18~~ | ~~Phase 3.4 — outbox + `GET /changes?since=`~~ — done 2026-08-16 (`outbox_events` + `RecordsOutboxEvents` on Property/Deal + `GET /api/v1/changes` cursor poll, `pip:read`-gated; D-Q2 resolved: PIP's outbox is permanent) | B |
 | ~~19~~ | ~~Phase 6.0 — TAX backend bootstrap~~ — done 2026-08-17, **merged `9e3cb2b`** (`TAX/backend` Laravel app, PIP-mirrored auth/envelopes/pagination, trivial `TaxEntity` resource, M test structure + K vectors, `openapi-tax.yaml`, CI matrix) | B |
-| 21 | Phase 6.1 — Tax entities, profiles and access grants (G31, K §2/§3). **In progress** on `track-b/phase6_1-tax-entities-profiles-grants`: `tax_years`, `tax_profiles`, `profile_grants`, `tax_entity_relationships`, `GrantLevel` enum, `ScopeViolationException` (fail-closed), scoped visibility, and the four K §3.3 isolation assertions | B |
+| ~~21~~ | ~~Phase 6.1 — Tax entities, profiles and access grants (G31, K §2/§3)~~ — done 2026-08-17, **merged `28e8cc1`** | B |
+| 22 | Phase 6.2 — SARS tax rules repository (G24, G25, K §4). **In progress** on `agent/cursor-grok/aa4a0ef6`: `sars_tax_rules` with split self-FK (RF-030) and ACTIVE-scoped overlap (RF-001), domain `TaxRuleRepository` + Eloquent reader, catalogue JSON 2024/25–2026/27, `age_band_table`/`per_member_table` (RF-019), four-layer tests | B |
 | 20 | Phase 5.0 — PMD backend bootstrap. **This is the next PMD action**; nothing else in PMD starts before it, and no PMD code is written against the old thirteen-table Phase 5 scope | B |

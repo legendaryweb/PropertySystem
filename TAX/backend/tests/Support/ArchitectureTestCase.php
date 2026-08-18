@@ -60,6 +60,11 @@ abstract class ArchitectureTestCase extends TestCase
 
     protected function relative(string $path): string
     {
+        $backend = $this->taxBackendRoot();
+        if (str_starts_with($path, $backend.'/')) {
+            return 'TAX/backend/'.substr($path, strlen($backend) + 1);
+        }
+
         return str_replace($this->projectRoot().'/', '', $path);
     }
 
@@ -94,5 +99,64 @@ abstract class ArchitectureTestCase extends TestCase
         }
 
         return $matches;
+    }
+
+    /**
+     * Token-scan PHP for SARS-looking literals, including decimal *strings*
+     * such as `'150000.00'`. Comments are ignored; string contents are not
+     * stripped (RF-002).
+     *
+     * @return list<string>
+     */
+    protected function sarsLiteralsIn(string $source): array
+    {
+        $found = [];
+
+        foreach (token_get_all($source) as $token) {
+            if (! is_array($token)) {
+                continue;
+            }
+
+            [$id, $text] = $token;
+
+            if (in_array($id, [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+
+            if ($id === T_LNUMBER && strlen($text) >= 4) {
+                $found[] = $text;
+            }
+
+            if ($id === T_DNUMBER) {
+                $found[] = $text;
+            }
+
+            if ($id === T_CONSTANT_ENCAPSED_STRING) {
+                $inner = substr($text, 1, -1);
+                if (preg_match('/^-?\d+\.\d+$/', $inner) === 1 || preg_match('/^-?\d{4,}$/', $inner) === 1) {
+                    $found[] = $text;
+                }
+            }
+        }
+
+        return array_values(array_unique($found));
+    }
+
+    /**
+     * @param  list<string>  $files
+     * @return list<string>
+     */
+    protected function filesWithSarsLiterals(array $files): array
+    {
+        $hits = [];
+
+        foreach ($files as $file) {
+            $literals = $this->sarsLiteralsIn($this->contents($file));
+            if ($literals !== []) {
+                $hits[] = $this->relative($file).' ('.implode(', ', $literals).')';
+            }
+        }
+
+        return $hits;
     }
 }
