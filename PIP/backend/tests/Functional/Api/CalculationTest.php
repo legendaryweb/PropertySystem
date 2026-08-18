@@ -49,6 +49,84 @@ class CalculationTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function financial_calculation_rejects_negative_price_without_snapshot(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $property = $this->makeProperty($user);
+
+        $this->postJson("/api/v1/calculations/financial/{$property->id}", $this->validPayload([
+            'purchase_price' => -100,
+        ]))
+            ->assertUnprocessable();
+
+        $this->assertDatabaseMissing('calculation_snapshots', [
+            'engine' => 'financial',
+            'entity_id' => $property->id,
+        ]);
+    }
+
+    #[Test]
+    public function financial_calculation_rejects_zero_price_without_snapshot(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $property = $this->makeProperty($user);
+
+        $this->postJson("/api/v1/calculations/financial/{$property->id}", $this->validPayload([
+            'purchase_price' => 0,
+        ]))
+            ->assertUnprocessable();
+
+        $this->assertDatabaseMissing('calculation_snapshots', [
+            'engine' => 'financial',
+            'entity_id' => $property->id,
+        ]);
+    }
+
+    #[Test]
+    public function omitted_price_and_null_listing_price_is_unprocessable(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $property = Property::query()->create([
+            'user_id' => $user->id,
+            'address' => '2 Calc Court',
+            'listing_price' => null,
+        ]);
+
+        $payload = $this->validPayload();
+        unset($payload['purchase_price']);
+
+        $this->postJson("/api/v1/calculations/financial/{$property->id}", $payload)
+            ->assertUnprocessable();
+
+        $this->assertDatabaseMissing('calculation_snapshots', [
+            'engine' => 'financial',
+            'entity_id' => $property->id,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function validPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'purchase_price' => 1_200_000,
+            'monthly_rent' => 9_000,
+            'deposit' => 120_000,
+            'bond_rate_annual' => 10.5,
+            'bond_term_years' => 20,
+            'monthly_insurance' => 350,
+            'vacancy_percent' => 5,
+            'maintenance_percent' => 5,
+            'management_percent' => 8,
+        ], $overrides);
+    }
+
+    #[Test]
     public function risk_calculation_returns_snapshot(): void
     {
         $user = User::factory()->create();

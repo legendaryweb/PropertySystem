@@ -20,8 +20,11 @@ class CalculationController extends Controller
 
     public function financial(RunFinancialCalculationRequest $request, Property $property): CalculationSnapshotResource
     {
+        $rawPrice = $request->input('purchase_price', $property->listing_price);
+        $purchasePrice = is_numeric($rawPrice) ? (float) $rawPrice : NAN;
+
         $inputs = new FinancialInputs(
-            purchasePrice: (float) $request->input('purchase_price', $property->listing_price ?? 0),
+            purchasePrice: $purchasePrice,
             monthlyRent: (float) $request->input('monthly_rent'),
             deposit: (float) $request->input('deposit'),
             bondRateAnnual: (float) $request->input('bond_rate_annual'),

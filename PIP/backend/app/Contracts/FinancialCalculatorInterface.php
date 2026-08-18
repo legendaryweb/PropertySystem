@@ -11,7 +11,7 @@ interface FinancialCalculatorInterface
 
     /**
      * @param  array<string, FinancialInputs>  $scenarios
-     * @return array<string, array<string, float|int>>
+     * @return array<string, array<string, float|int|null>>
      */
     public function calculateScenarios(array $scenarios): array;
 }

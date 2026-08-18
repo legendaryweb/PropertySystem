@@ -12,15 +12,15 @@ final readonly class FinancialResult
         public float $monthlyCashFlow,
         public float $roi,
         public float $roe,
-        public float $irr,
-        public float $npv,
+        public ?float $irr,
+        public ?float $npv,
         public float $annualRent,
         public float $annualCosts,
         public float $equity,
     ) {}
 
     /**
-     * @return array<string, float>
+     * @return array<string, float|null>
      */
     public function toArray(): array
     {
@@ -32,8 +32,8 @@ final readonly class FinancialResult
             'monthly_cash_flow' => round($this->monthlyCashFlow, 2),
             'roi' => round($this->roi, 4),
             'roe' => round($this->roe, 4),
-            'irr' => round($this->irr, 4),
-            'npv' => round($this->npv, 2),
+            'irr' => $this->irr === null ? null : round($this->irr, 4),
+            'npv' => $this->npv === null ? null : round($this->npv, 2),
             'annual_rent' => round($this->annualRent, 2),
             'annual_costs' => round($this->annualCosts, 2),
             'equity' => round($this->equity, 2),
