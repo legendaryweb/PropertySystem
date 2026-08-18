@@ -81,22 +81,4 @@ final class TaxVectors
             'above official rate' => [900, 775, 0],
         ];
     }
-
-    /**
-     * Donations-tax exemption boundary matrix (K §8): the annual exemption
-     * grants are keyed to cumulative donations in the tax year.
-     *
-     * @return array<string, array{int, int}>
-     */
-    public static function donationsBoundaries(): array
-    {
-        $exempt = 15_000_000; // R150,000
-
-        return [
-            'just under exemption' => [$exempt - 1, $exempt - 1],
-            'exactly at exemption' => [$exempt, $exempt],
-            'one cent over exemption' => [$exempt + 1, $exempt + 1],
-            'double the exemption' => [$exempt * 2, $exempt * 2],
-        ];
-    }
 }

@@ -27,7 +27,11 @@ class TaxEntityTest extends FunctionalTestCase
 
         $id = $created->json('data.id');
 
-        $this->assertNotEmpty($id);
+        $this->assertMatchesRegularExpression(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/',
+            $id,
+            'A created tax entity must carry a UUID id.',
+        );
         $created->assertJsonPath('data.type', 'trust')
             ->assertJsonPath('data.name', 'Buckley Heritage Trust')
             ->assertJsonPath('data.tax_reference_number', '9999999999');
@@ -35,7 +39,9 @@ class TaxEntityTest extends FunctionalTestCase
         $this->getJson("/api/v1/tax-entities/{$id}")
             ->assertOk()
             ->assertJsonPath('data.id', $id)
-            ->assertJsonPath('data.name', 'Buckley Heritage Trust');
+            ->assertJsonPath('data.type', 'trust')
+            ->assertJsonPath('data.name', 'Buckley Heritage Trust')
+            ->assertJsonPath('data.tax_reference_number', '9999999999');
     }
 
     #[Test]

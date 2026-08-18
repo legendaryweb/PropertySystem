@@ -839,8 +839,8 @@ produces an unexpected tax consequence.
 |---|----------|-------------------|
 | K-Q1 | Does TAX call the property registry directly for `property_uid`, or only ever receive uids inside PMD reference envelopes? | Phase 6.11 |
 | K-Q2 | Is the donations allowance tracked per natural person **globally** across all their profiles, or per personal profile? Leaning global — the exemption belongs to the person, and one person should not hold two personal profiles | Phase 6.5 |
-| K-Q3 | Who may approve a rule activation: any holder of an `admin` grant on an affected profile, or a platform-level tax administrator? Affects whether rule versions are global or per-tenant | Phase 6.2 |
-| K-Q4 | Are `sars_tax_rules` rows global to the installation (one SARS, one truth) or scoped per owner? Global is simpler and correct in principle, but couples unrelated users' calculations to one approval queue | Phase 6.2 |
+| ~~K-Q3~~ | ~~Who may approve a rule activation: any holder of an `admin` grant on an affected profile, or a platform-level tax administrator?~~ **Resolved 2026-08-17 (Phase 6.2): a platform-level tax administrator.** Rule versions are global, never per-tenant | Phase 6.2 |
+| ~~K-Q4~~ | ~~Are `sars_tax_rules` rows global to the installation (one SARS, one truth) or scoped per owner?~~ **Resolved 2026-08-17 (Phase 6.2): global** — one SARS, one truth, one approval queue | Phase 6.2 |
 | K-Q5 | Which SARS sources are stable enough to checksum daily without false positives, and what is the fallback when a source is restructured? | Phase 6.8 |
 | K-Q6 | Does a closed tax year become immutable by an explicit user action, or automatically by date? §15 item 4 ("never rewrite historical completed tax years") needs a definition of "completed" | Phase 6.10 |
 | K-Q7 | How are trust distributions and the conduit principle modelled, given they affect which profile bears the tax? Out of scope for the first cut, but the schema should not preclude it | Phase 6 review |

@@ -21,7 +21,15 @@ class TaxEntityPersistenceTest extends IntegrationTestCase
             'type' => 'business',
         ]);
 
-        $this->assertNotEmpty($entity->id);
-        $this->assertNotNull(TaxEntity::query()->find($entity->id));
+        $this->assertMatchesRegularExpression(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/',
+            $entity->id,
+            'A persisted tax entity must carry a UUID id.',
+        );
+
+        $found = TaxEntity::query()->find($entity->id);
+        $this->assertSame($entity->id, $found?->id);
+        $this->assertSame('Buckley Dynasty Investments (Pty) Ltd', $found?->name);
+        $this->assertSame('business', $found?->type);
     }
 }

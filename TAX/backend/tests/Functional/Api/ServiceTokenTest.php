@@ -2,6 +2,7 @@
 
 namespace Tests\Functional\Api;
 
+use App\Models\TaxEntity;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
@@ -44,17 +45,29 @@ class ServiceTokenTest extends FunctionalTestCase
 
         $this->withToken($this->bearer($user, ['tax:write']))
             ->postJson('/api/v1/tax-entities', ['type' => 'business', 'name' => 'Service Co'])
-            ->assertCreated();
+            ->assertCreated()
+            ->assertJsonPath('data.type', 'business')
+            ->assertJsonPath('data.name', 'Service Co');
+
+        $this->assertDatabaseHas('tax_entities', [
+            'name' => 'Service Co',
+            'type' => 'business',
+            'created_by' => $user->id,
+        ]);
     }
 
     #[Test]
     public function a_tax_read_token_can_read_tax_data(): void
     {
         $user = User::factory()->create();
+        $entity = TaxEntity::factory()->create(['created_by' => $user->id]);
 
         $this->withToken($this->bearer($user, ['tax:read']))
             ->getJson('/api/v1/tax-entities')
-            ->assertOk();
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $entity->id)
+            ->assertJsonPath('data.0.name', $entity->name);
     }
 
     #[Test]
@@ -64,7 +77,9 @@ class ServiceTokenTest extends FunctionalTestCase
 
         $this->withToken($this->bearer($user, []))
             ->getJson('/api/v1/tax-entities')
-            ->assertForbidden();
+            ->assertForbidden()
+            ->assertJsonPath('code', 'forbidden')
+            ->assertJsonPath('message', 'Missing required ability.');
     }
 
     #[Test]
@@ -74,16 +89,27 @@ class ServiceTokenTest extends FunctionalTestCase
 
         $this->withToken($this->bearer($user, ['tax:read']))
             ->postJson('/api/v1/tax-entities', ['type' => 'business', 'name' => 'Direct Write'])
-            ->assertForbidden();
+            ->assertForbidden()
+            ->assertJsonPath('code', 'forbidden')
+            ->assertJsonPath('message', 'Missing required ability.');
     }
 
     #[Test]
     public function a_session_human_is_not_ability_scoped(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
 
         $this->postJson('/api/v1/tax-entities', ['type' => 'personal', 'name' => 'Human Lane'])
-            ->assertCreated();
+            ->assertCreated()
+            ->assertJsonPath('data.type', 'personal')
+            ->assertJsonPath('data.name', 'Human Lane');
+
+        $this->assertDatabaseHas('tax_entities', [
+            'name' => 'Human Lane',
+            'type' => 'personal',
+            'created_by' => $user->id,
+        ]);
     }
 
     #[Test]

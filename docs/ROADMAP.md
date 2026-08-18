@@ -140,8 +140,8 @@ sub-phase and to a section of [`K-tax-engine.md`](architecture/K-tax-engine.md).
 
 | # | Gap | Lands in |
 |---|-----|----------|
-| G24 | **No SARS tax-rules repository.** No `sars_tax_rules` table, no rule catalogue, nowhere for a SARS rate/threshold/exemption to live as versioned data | 6.2 (K §4) |
-| G25 | **No rule-version resolution.** Nothing resolves "the value that applied on this date / in this tax year", so a historical calculation would silently use today's numbers | 6.2 (K §4.3) |
+| G24 | **No SARS tax-rules repository.** No `sars_tax_rules` table, no rule catalogue, nowhere for a SARS rate/threshold/exemption to live as versioned data — **resolved 2026-08-17 (Phase 6.2)** | 6.2 (K §4) |
+| G25 | **No rule-version resolution.** Nothing resolves "the value that applied on this date / in this tax year", so a historical calculation would silently use today's numbers — **resolved 2026-08-17 (Phase 6.2)** | 6.2 (K §4.3) |
 | G26 | **No section 7C engine.** No deemed-donation calculation, no rate-period splitting, no connected-person determination | 6.4 (K §6) |
 | G27 | **No donations allowance tracker.** No per-natural-person annual-exemption utilisation, so nothing can say how much exemption is left | 6.5 (K §7) |
 | G28 | **No threshold/warning engine.** No configurable buffer bands, so a threshold can only be reported after it is breached | 6.5 (K §8) |
@@ -795,7 +795,7 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
 - *Acceptance:* `/up` green, admin login works, one trivial resource round-trips through the standard
   envelopes, `docs/api/openapi-tax.yaml` published
 
-**6.1 Tax entities, profiles and access grants (G31) — K §2, §3 — IN PROGRESS (`track-b/phase6_1-tax-entities-profiles-grants`)**
+**6.1 Tax entities, profiles and access grants (G31) — K §2, §3 — DONE (merged `28e8cc1`, 2026-08-17)**
 - `tax_entities` (personal / business / trust), `tax_profiles` (entity + tax year), `tax_years` carrying
   **real** start/end dates — 1 March → last day of February for individuals and trusts, configurable
   per company (K §14.4)
@@ -806,7 +806,7 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
   is immediate, a cross-profile calculation **fails closed** rather than silently omitting the other side,
   and no ungranted profile appears on any pagination page
 
-**6.2 SARS tax rules repository (G24, G25) — K §4**
+**6.2 SARS tax rules repository (G24, G25) — K §4 — IN PROGRESS (`track-b/phase6_2-sars-tax-rules-repository`)**
 - Append-only `sars_tax_rules` with the full column set (K §4.1) and a constraint preventing overlapping
   effective ranges for one `rule_id`
 - `TaxRuleRepository` — the only reader; returns value **plus the row id** that produced it; **throws**
@@ -1055,6 +1055,7 @@ begin until 5.8 exists, or DS will be written against rows it would be tempted t
 | 2026-08-16 | **Trust is a first-class profile type**, not a business variant — own rate table, own donations position, own connected-person relationships | K §2.1 |
 | 2026-08-16 | **SARS rules are versioned data, never code.** Append-only `sars_tax_rules`, resolved by tax year or date; superseded, never overwritten; a missing rule throws rather than defaulting | §2.4, K §4 |
 | 2026-08-16 | **Hermes and cron may only propose tax rules.** `PENDING_REVIEW` is the only status automation can write; activation is a human, audited action | §2.4, K §13.4 |
+| 2026-08-17 | **SARS rule catalogue is global and approved at platform level** (resolves K-Q3, K-Q4). One `sars_tax_rules` truth per installation; only a platform-level tax administrator activates a version — not a per-profile `admin` grant | K §4, K-Q3, K-Q4 |
 | 2026-08-16 | **A section 7C deemed donation never increases loan principal** — actual liability and tax calculation are separate concepts | K §6.5 |
 | 2026-08-16 | **TAX 6.0–6.10 are parallel-safe with PMD Phase 5**; only 6.11–6.12 are PMD-gated | §4, Phase 6 |
 | 2026-08-16 | **PMD is a financial and portfolio engine**, not owned-property CRUD: bonds are amortising instruments, time is modelled as periods, and the portfolio, strategy, capacity and scenario engines are deterministic | §2.2, Phase 5, L |
@@ -1091,5 +1092,6 @@ begin until 5.8 exists, or DS will be written against rows it would be tempted t
 | ~~17~~ | ~~PMD scope expansion — deliverable **L**, Phase 5 rewrite (5.0–5.13), ownership/access/portfolio revisions across B, C, D, E, G, H~~ — done 2026-08-16 (documentation only; no PMD code) | B |
 | ~~18~~ | ~~Phase 3.4 — outbox + `GET /changes?since=`~~ — done 2026-08-16 (`outbox_events` + `RecordsOutboxEvents` on Property/Deal + `GET /api/v1/changes` cursor poll, `pip:read`-gated; D-Q2 resolved: PIP's outbox is permanent) | B |
 | ~~19~~ | ~~Phase 6.0 — TAX backend bootstrap~~ — done 2026-08-17, **merged `9e3cb2b`** (`TAX/backend` Laravel app, PIP-mirrored auth/envelopes/pagination, trivial `TaxEntity` resource, M test structure + K vectors, `openapi-tax.yaml`, CI matrix) | B |
-| 21 | Phase 6.1 — Tax entities, profiles and access grants (G31, K §2/§3). **In progress** on `track-b/phase6_1-tax-entities-profiles-grants`: `tax_years`, `tax_profiles`, `profile_grants`, `tax_entity_relationships`, `GrantLevel` enum, `ScopeViolationException` (fail-closed), scoped visibility, and the four K §3.3 isolation assertions | B |
+| ~~21~~ | ~~Phase 6.1 — Tax entities, profiles and access grants (G31, K §2/§3)~~ — **merged 2026-08-17** (`28e8cc1`) | B |
+| 22 | Phase 6.2 — SARS tax rules repository (G24, G25, K §4). **In progress** on `track-b/phase6_2-sars-tax-rules-repository`: `sars_tax_rules` (+ overlap-preventing EXCLUDE constraint), `SarsTaxRule` model, `RuleResolution` value object (integer cents/bps, no floats), `TaxRuleRepository` (`get`/`getOn`/`getOfficialInterestRate`, throws on missing, returns row id), `SarsTaxRuleSeeder` (34 rows, 2024/25–2026/27, SARS sources), unit + integration + architecture tests; resolves **K-Q3/K-Q4** (global catalogue, platform-level approval) | B |
 | 20 | Phase 5.0 — PMD backend bootstrap. **This is the next PMD action**; nothing else in PMD starts before it, and no PMD code is written against the old thirteen-table Phase 5 scope | B |

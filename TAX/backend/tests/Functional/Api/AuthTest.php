@@ -50,7 +50,10 @@ class AuthTest extends FunctionalTestCase
         $this->postJson('/api/v1/auth/login', [
             'email' => 'login@tax.local',
             'password' => 'wrong-password',
-        ])->assertStatus(422);
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'validation_failed')
+            ->assertJsonPath('errors.email.0', 'The provided credentials are incorrect.');
     }
 
     #[Test]
@@ -65,7 +68,10 @@ class AuthTest extends FunctionalTestCase
         $this->postJson('/api/v1/auth/login', [
             'email' => 'inactive@tax.local',
             'password' => 'correct-horse',
-        ])->assertStatus(422);
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'validation_failed')
+            ->assertJsonPath('errors.email.0', 'The provided credentials are incorrect.');
     }
 
     #[Test]
@@ -90,5 +96,8 @@ class AuthTest extends FunctionalTestCase
         $this->postJson('/api/v1/auth/logout')
             ->assertOk()
             ->assertJsonPath('message', 'Logged out');
+
+        // Logout must invalidate the session, not just answer 200.
+        $this->getJson('/api/v1/auth/user')->assertUnauthorized();
     }
 }

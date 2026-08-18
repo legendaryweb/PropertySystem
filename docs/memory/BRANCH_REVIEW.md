@@ -6,7 +6,8 @@ Reviewed against `origin/main` on 2026-08-12.
 
 - **Phase 3 (3.1–3.5) merged to `main`** as `6a4a975` (`Merge Track B Phase 3: registry, tokens, checksums, outbox, testing architecture`). The `track-b/phase3-property-registry` line is now closed.
 - **Phase 6.0 (TAX backend bootstrap) merged to `main`** as `9e3cb2b` (`Merge Phase 6.0: bootstrap the TAX backend (#14)`). The `track-b/phase6-tax-backend-bootstrap` line is now closed.
-- **`track-b/phase6_1-tax-entities-profiles-grants`** — current feature branch off the 6.0 merge, carrying **Phase 6.1 (tax entities, profiles and access grants, G31 — K §2/§3)**. Contains `tax_years` / `tax_profiles` / `profile_grants` / `tax_entity_relationships` migrations + models, `GrantLevel` enum, fail-closed `ScopeViolationException` (`entity_scope_violation`), scoped visibility, controllers/resources/requests, `TaxYearSeeder`, functional tests (incl. the four K §3.3 isolation assertions), and the extended `docs/api/openapi-tax.yaml`. Not yet merged.
+- **Phase 6.1 (tax entities, profiles and access grants, G31 — K §2/§3) merged to `main`** as `28e8cc1` (`Merge Phase 6.1: tax entities, profiles and access grants (#15)`). The `track-b/phase6_1-tax-entities-profiles-grants` line is now closed.
+- **`track-b/phase6_2-sars-tax-rules-repository`** — current feature branch off the 6.1 merge, carrying **Phase 6.2 (SARS tax rules repository, G24/G25 — K §4)**. Contains `sars_tax_rules` migration (+ `btree_gist` EXCLUDE overlap constraint), `SarsTaxRule` model, `RuleResolution` value object, `TaxRuleRepository` (`get`/`getOn`/`getOfficialInterestRate`), `SarsTaxRuleSeeder` (34 rows, 2024/25–2026/27 with SARS sources), unit + integration + architecture tests. Not yet merged.
 
 ## Verdict
 

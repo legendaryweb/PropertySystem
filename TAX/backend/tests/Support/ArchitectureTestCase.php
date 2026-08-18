@@ -95,4 +95,48 @@ abstract class ArchitectureTestCase extends TestCase
 
         return $matches;
     }
+
+    /**
+     * Return the relative paths of files whose *code* (comments and string
+     * literals stripped) matches $regex. Used by rules that must target real
+     * literals without false-positiving on docblock examples such as `150000`
+     * or `9.25` (K §19.1, M §10 rule 4).
+     *
+     * @param  list<string>  $files
+     * @return list<string>
+     */
+    protected function matchingCodeFiles(string $regex, array $files): array
+    {
+        $matches = [];
+
+        foreach ($files as $file) {
+            if (preg_match($regex, $this->codeWithoutCommentsAndStrings($this->contents($file))) === 1) {
+                $matches[] = $this->relative($file);
+            }
+        }
+
+        return $matches;
+    }
+
+    private function codeWithoutCommentsAndStrings(string $contents): string
+    {
+        $code = $contents;
+
+        // Comments first: a docblock may contain apostrophes or quotes that
+        // would otherwise be misread as string delimiters and mangle the
+        // content before the block comment is removed.
+        $code = (string) preg_replace('!/\*.*?\*/!s', '', $code);
+        // The lookbehind keeps `https://` inside a (now removed) line or
+        // remaining string from being read as a comment.
+        $code = (string) preg_replace('~(?<![:\\w])//[^\n]*~', '', $code);
+        // PHP 8 `#[...]` attribute lines carry no numeric literals this scan
+        // needs.
+        $code = (string) preg_replace('!#[^\n]*!', '', $code);
+
+        // String literals now — safe, because comments are already gone.
+        $code = (string) preg_replace('!"(?:\\\\.|[^"\\\\])*"!s', '', $code);
+        $code = (string) preg_replace("!'[^']*'!s", '', $code);
+
+        return $code;
+    }
 }

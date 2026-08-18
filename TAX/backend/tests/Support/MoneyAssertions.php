@@ -15,10 +15,21 @@ trait MoneyAssertions
     protected function toCents(float|int|string $amount): int
     {
         if (is_string($amount)) {
-            $amount = (float) $amount;
+            // Decimal strings are scaled as integers — never through float — so
+            // a stored `"150000.00"` cannot drift (M §7.1, K §4.3).
+            $negative = str_starts_with($amount, '-');
+            $value = ltrim($amount, '-');
+
+            $parts = explode('.', $value, 2);
+            $whole = $parts[0] !== '' ? $parts[0] : '0';
+            $fraction = str_pad(substr($parts[1] ?? '', 0, 2), 2, '0');
+
+            $cents = (int) $whole * 100 + (int) $fraction;
+
+            return $negative ? -$cents : $cents;
         }
 
-        return (int) round($amount * 100);
+        return (int) round((float) $amount * 100);
     }
 
     /**
