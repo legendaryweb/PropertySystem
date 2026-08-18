@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Domain\Financial\InvalidFinancialInput;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -15,7 +16,7 @@ class ErrorEnvelope
 {
     public static function status(Throwable $e): int
     {
-        if ($e instanceof ValidationException) {
+        if ($e instanceof ValidationException || $e instanceof InvalidFinancialInput) {
             return 422;
         }
 

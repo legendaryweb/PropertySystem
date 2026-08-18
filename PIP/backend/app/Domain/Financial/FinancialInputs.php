@@ -18,7 +18,56 @@ final readonly class FinancialInputs
         public float $managementPercent,
         public string $entityType = 'natural_person',
         public float $discountRate = 10.0,
-    ) {}
+    ) {
+        $this->assertValid();
+    }
+
+    public function assertValid(): void
+    {
+        foreach ([
+            'purchasePrice' => $this->purchasePrice,
+            'monthlyRent' => $this->monthlyRent,
+            'deposit' => $this->deposit,
+            'bondRateAnnual' => $this->bondRateAnnual,
+            'monthlyLevies' => $this->monthlyLevies,
+            'monthlyRates' => $this->monthlyRates,
+            'monthlyInsurance' => $this->monthlyInsurance,
+            'vacancyPercent' => $this->vacancyPercent,
+            'maintenancePercent' => $this->maintenancePercent,
+            'managementPercent' => $this->managementPercent,
+            'discountRate' => $this->discountRate,
+        ] as $field => $value) {
+            if (! is_finite($value)) {
+                throw new InvalidFinancialInput("{$field} must be a finite number.");
+            }
+        }
+
+        if ($this->purchasePrice <= 0) {
+            throw new InvalidFinancialInput('purchasePrice must be greater than 0.');
+        }
+
+        if ($this->deposit < 0 || $this->deposit > $this->purchasePrice) {
+            throw new InvalidFinancialInput('deposit must be between 0 and purchasePrice inclusive.');
+        }
+
+        foreach ([
+            'vacancyPercent' => $this->vacancyPercent,
+            'maintenancePercent' => $this->maintenancePercent,
+            'managementPercent' => $this->managementPercent,
+        ] as $field => $value) {
+            if ($value < 0 || $value > 100) {
+                throw new InvalidFinancialInput("{$field} must be between 0 and 100.");
+            }
+        }
+
+        if ($this->bondTermYears < 1) {
+            throw new InvalidFinancialInput('bondTermYears must be at least 1.');
+        }
+
+        if ($this->bondRateAnnual < 0 || $this->discountRate < 0) {
+            throw new InvalidFinancialInput('rates must be greater than or equal to 0.');
+        }
+    }
 
     /**
      * @return array<string, mixed>

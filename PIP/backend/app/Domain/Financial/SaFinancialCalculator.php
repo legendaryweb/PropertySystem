@@ -6,14 +6,16 @@ use App\Contracts\FinancialCalculatorInterface;
 
 class SaFinancialCalculator implements FinancialCalculatorInterface
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
 
     public function calculate(FinancialInputs $inputs): FinancialResult
     {
+        $inputs->assertValid();
+
         $annualRent = $inputs->monthlyRent * 12;
         $effectiveRent = $annualRent * (1 - ($inputs->vacancyPercent / 100));
 
-        $principal = max(0, $inputs->purchasePrice - $inputs->deposit);
+        $principal = $inputs->purchasePrice - $inputs->deposit;
         $monthlyBond = $this->monthlyBondPayment($principal, $inputs->bondRateAnnual, $inputs->bondTermYears);
 
         $maintenance = $effectiveRent * ($inputs->maintenancePercent / 100);
@@ -37,20 +39,14 @@ class SaFinancialCalculator implements FinancialCalculatorInterface
             - ($maintenance / 12)
             - ($management / 12);
 
-        $grossYield = $inputs->purchasePrice > 0
-            ? ($annualRent / $inputs->purchasePrice) * 100
-            : 0;
+        $grossYield = ($annualRent / $inputs->purchasePrice) * 100;
 
-        $netYield = $inputs->purchasePrice > 0
-            ? (($effectiveRent - ($annualCosts - ($monthlyBond * 12))) / $inputs->purchasePrice) * 100
-            : 0;
+        $netYield = (($effectiveRent - ($annualCosts - ($monthlyBond * 12))) / $inputs->purchasePrice) * 100;
 
         $equity = $inputs->purchasePrice - $principal;
         $annualCashFlow = $monthlyCashFlow * 12;
 
-        $roi = $inputs->purchasePrice > 0
-            ? ($annualCashFlow / $inputs->purchasePrice) * 100
-            : 0;
+        $roi = ($annualCashFlow / $inputs->purchasePrice) * 100;
 
         $roe = $equity > 0
             ? ($annualCashFlow / $equity) * 100
@@ -67,10 +63,10 @@ class SaFinancialCalculator implements FinancialCalculatorInterface
             monthlyBond: $monthlyBond,
             transferCosts: $transferCosts,
             monthlyCashFlow: $monthlyCashFlow,
-            roi: $this->clampPercent($roi),
-            roe: $this->clampPercent($roe),
-            irr: $this->clampPercent($irr),
-            npv: max(min($npv, 999999999999.99), -999999999999.99),
+            roi: $roi,
+            roe: $roe,
+            irr: $irr,
+            npv: $npv,
             annualRent: $annualRent,
             annualCosts: $annualCosts,
             equity: $equity,
@@ -79,7 +75,7 @@ class SaFinancialCalculator implements FinancialCalculatorInterface
 
     /**
      * @param  array<string, FinancialInputs>  $scenarios
-     * @return array<string, array<string, float|int>>
+     * @return array<string, array<string, float|int|null>>
      */
     public function calculateScenarios(array $scenarios): array
     {
@@ -94,23 +90,45 @@ class SaFinancialCalculator implements FinancialCalculatorInterface
 
     public function monthlyBondPayment(float $principal, float $annualRate, int $years): float
     {
-        if ($principal <= 0 || $years <= 0) {
-            return 0;
+        if (! is_finite($principal) || $principal < 0) {
+            throw new InvalidFinancialInput('principal must be a finite number greater than or equal to 0.');
+        }
+
+        if (! is_finite($annualRate) || $annualRate < 0) {
+            throw new InvalidFinancialInput('bond rate must be a finite number greater than or equal to 0.');
+        }
+
+        if ($years <= 0) {
+            throw new InvalidFinancialInput('bond term years must be greater than 0.');
+        }
+
+        if ($principal === 0.0) {
+            return 0.0;
         }
 
         $monthlyRate = $annualRate / 100 / 12;
         $months = $years * 12;
 
         if ($monthlyRate === 0.0) {
-            return $principal / $months;
+            $payment = $principal / $months;
+        } else {
+            $payment = $principal * ($monthlyRate * (1 + $monthlyRate) ** $months)
+                / ((1 + $monthlyRate) ** $months - 1);
         }
 
-        return $principal * ($monthlyRate * (1 + $monthlyRate) ** $months)
-            / ((1 + $monthlyRate) ** $months - 1);
+        if (! is_finite($payment)) {
+            throw new InvalidFinancialInput('bond payment is not a finite number for the given term.');
+        }
+
+        return $payment;
     }
 
     public function transferCosts(float $price, string $entityType): float
     {
+        if (! is_finite($price) || $price <= 0) {
+            throw new InvalidFinancialInput('purchase price must be a finite number greater than 0.');
+        }
+
         // Transfer Duty Act 40 of 1949 s 2(1)(b) as amended by Rates and
         // Monetary Amounts Act 3 of 2026 (GG 54446), effective 1 April 2025.
         // POPS-25 SARS pack, retrieved 2026-08-18.
@@ -147,15 +165,19 @@ class SaFinancialCalculator implements FinancialCalculatorInterface
     /**
      * @param  array<int, float>  $cashFlows
      */
-    private function irr(array $cashFlows): float
+    private function irr(array $cashFlows): ?float
     {
+        if (! $this->hasSignChange($cashFlows)) {
+            return null;
+        }
+
         $rate = 0.01;
         $maxIterations = 100;
         $tolerance = 0.0001;
 
         for ($i = 0; $i < $maxIterations; $i++) {
-            $npv = 0;
-            $derivative = 0;
+            $npv = 0.0;
+            $derivative = 0.0;
 
             foreach ($cashFlows as $period => $flow) {
                 $denominator = (1 + $rate) ** $period;
@@ -166,45 +188,61 @@ class SaFinancialCalculator implements FinancialCalculatorInterface
             }
 
             if (abs($derivative) < 1e-10) {
-                break;
+                return null;
             }
 
             $newRate = $rate - ($npv / $derivative);
 
             if (! is_finite($newRate) || $newRate < -0.99 || $newRate > 10) {
-                return 0;
+                return null;
             }
 
             if (abs($newRate - $rate) < $tolerance) {
-                return $this->clampPercent($newRate * 12 * 100);
+                $annualPercent = $newRate * 12 * 100;
+
+                return is_finite($annualPercent) ? $annualPercent : null;
             }
 
             $rate = $newRate;
         }
 
-        return $this->clampPercent($rate * 12 * 100);
-    }
-
-    private function clampPercent(float $value): float
-    {
-        if (! is_finite($value)) {
-            return 0;
-        }
-
-        return max(min($value, 9999.9999), -9999.9999);
+        return null;
     }
 
     /**
      * @param  array<int, float>  $cashFlows
      */
-    private function npv(array $cashFlows, float $monthlyDiscountRate): float
+    private function hasSignChange(array $cashFlows): bool
     {
-        $npv = 0;
+        $hasPositive = false;
+        $hasNegative = false;
+
+        foreach ($cashFlows as $flow) {
+            if ($flow > 0) {
+                $hasPositive = true;
+            } elseif ($flow < 0) {
+                $hasNegative = true;
+            }
+
+            if ($hasPositive && $hasNegative) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<int, float>  $cashFlows
+     */
+    private function npv(array $cashFlows, float $monthlyDiscountRate): ?float
+    {
+        $npv = 0.0;
 
         foreach ($cashFlows as $period => $flow) {
             $npv += $flow / ((1 + $monthlyDiscountRate) ** $period);
         }
 
-        return $npv;
+        return is_finite($npv) ? $npv : null;
     }
 }

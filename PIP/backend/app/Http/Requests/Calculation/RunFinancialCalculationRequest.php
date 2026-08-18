@@ -14,7 +14,7 @@ class RunFinancialCalculationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'purchase_price' => ['nullable', 'numeric', 'min:0'],
+            'purchase_price' => ['nullable', 'numeric', 'gt:0'],
             'monthly_rent' => ['required', 'numeric', 'min:0'],
             'deposit' => ['required', 'numeric', 'min:0'],
             'bond_rate_annual' => ['required', 'numeric', 'min:0'],

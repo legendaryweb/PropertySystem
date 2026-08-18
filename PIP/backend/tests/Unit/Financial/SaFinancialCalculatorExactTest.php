@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Financial;
 
+use App\Domain\Financial\InvalidFinancialInput;
 use App\Domain\Financial\SaFinancialCalculator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -105,8 +106,9 @@ final class SaFinancialCalculatorExactTest extends UnitTestCase
     }
 
     #[Test]
-    public function zero_term_has_no_bond(): void
+    public function zero_term_is_invalid(): void
     {
-        $this->assertSame(0.0, $this->calculator->monthlyBondPayment(1_000_000, 10.5, 0));
+        $this->expectException(InvalidFinancialInput::class);
+        $this->calculator->monthlyBondPayment(1_000_000, 10.5, 0);
     }
 }
