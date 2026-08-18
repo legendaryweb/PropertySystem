@@ -19,13 +19,15 @@ class SaFinancialCalculator implements FinancialCalculatorInterface
         $maintenance = $effectiveRent * ($inputs->maintenancePercent / 100);
         $management = $effectiveRent * ($inputs->managementPercent / 100);
 
+        // Vacancy is applied exactly once, by reducing effective rent above.
+        // It is NOT added again as a cost line here: vacancy is foregone income,
+        // not an operating cost, and double-counting it understates net yield.
         $annualCosts = ($inputs->monthlyLevies * 12)
             + ($inputs->monthlyRates * 12)
             + ($inputs->monthlyInsurance * 12)
             + ($monthlyBond * 12)
             + $maintenance
-            + $management
-            + ($annualRent - $effectiveRent);
+            + $management;
 
         $monthlyCashFlow = ($effectiveRent / 12)
             - $inputs->monthlyLevies
