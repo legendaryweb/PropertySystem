@@ -109,11 +109,16 @@ class SaFinancialCalculator implements FinancialCalculatorInterface
 
     public function transferCosts(float $price, string $entityType): float
     {
+        // Transfer Duty Act 40 of 1949 s 2(1)(b) as amended by Rates and
+        // Monetary Amounts Act 3 of 2026 (GG 54446), effective 1 April 2025.
+        // POPS-25 SARS pack, retrieved 2026-08-18.
         $transferDuty = match (true) {
-            $price <= 1_100_000 => $price * 0.03,
-            $price <= 1_512_500 => 33_000 + (($price - 1_100_000) * 0.06),
-            $price <= 2_117_500 => 57_750 + (($price - 1_512_500) * 0.08),
-            default => 106_150 + (($price - 2_117_500) * 0.11),
+            $price <= 1_210_000 => 0.0,
+            $price <= 1_663_800 => ($price - 1_210_000) * 0.03,
+            $price <= 2_329_300 => 13_614 + (($price - 1_663_800) * 0.06),
+            $price <= 2_994_800 => 53_544 + (($price - 2_329_300) * 0.08),
+            $price <= 13_310_000 => 106_784 + (($price - 2_994_800) * 0.11),
+            default => 1_241_456 + (($price - 13_310_000) * 0.13),
         };
 
         $conveyancing = max(8_000, $price * 0.01);

@@ -85,8 +85,9 @@ test('login → search → property → financial calculation', async ({ page })
   const outputs = body.data.outputs
 
   expect(body.data.engine).toBe('financial')
-  // Exact vectors: transfer duty on R1,000,000 (natural person) is R41,500 and
-  // the bond payment on R1,000,000 at 10.5%/20y is R9,983.80.
-  expect(Number(outputs.transfer_costs)).toBeCloseTo(41_500, 1)
+  // R1,000,000 is below the R1,210,000 transfer-duty exemption (Act 3 of 2026):
+  // duty R0 + 1% conveyancing (R10,000) + R1,500 registration = R11,500.
+  // Bond payment on R1,000,000 at 10.5%/20y is R9,983.80.
+  expect(Number(outputs.transfer_costs)).toBeCloseTo(11_500, 1)
   expect(Number(outputs.monthly_bond)).toBeCloseTo(9_983.8, 1)
 })

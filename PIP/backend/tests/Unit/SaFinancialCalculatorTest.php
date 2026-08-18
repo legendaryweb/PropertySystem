@@ -54,7 +54,9 @@ class SaFinancialCalculatorTest extends UnitTestCase
     {
         $costs = $this->calculator->transferCosts(1_200_000, 'natural_person');
 
-        $this->assertGreaterThan(50_000, $costs);
+        // R1,200,000 is below the R1,210,000 exemption — duty R0,
+        // costs = 1% conveyancing (R12000) + R1500 registration = R13500.
+        $this->assertEqualsWithDelta(13_500, $costs, 0.01);
     }
 
     #[Test]
