@@ -6,12 +6,10 @@ use App\Contracts\FinancialCalculatorInterface;
 
 class SaFinancialCalculator implements FinancialCalculatorInterface
 {
-    public const VERSION = '1.1.0';
+    public const VERSION = '1.2.0';
 
     public function calculate(FinancialInputs $inputs): FinancialResult
     {
-        $inputs->assertValid();
-
         $annualRent = $inputs->monthlyRent * 12;
         $effectiveRent = $annualRent * (1 - ($inputs->vacancyPercent / 100));
 
@@ -53,7 +51,8 @@ class SaFinancialCalculator implements FinancialCalculatorInterface
             : 0;
 
         $transferCosts = $this->transferCosts($inputs->purchasePrice, $inputs->entityType);
-        $cashFlows = $this->projectCashFlows($monthlyCashFlow, $inputs->bondTermYears * 12);
+        $initialOutlay = $inputs->deposit + $transferCosts;
+        $cashFlows = $this->projectCashFlows($initialOutlay, $monthlyCashFlow, $inputs->bondTermYears * 12);
         $irr = $this->irr($cashFlows);
         $npv = $this->npv($cashFlows, $inputs->discountRate / 100 / 12);
 
@@ -129,6 +128,10 @@ class SaFinancialCalculator implements FinancialCalculatorInterface
             throw new InvalidFinancialInput('purchase price must be a finite number greater than 0.');
         }
 
+        if (! in_array($entityType, FinancialInputs::ENTITY_TYPES, true)) {
+            throw new InvalidFinancialInput('entityType must be one of: '.implode(', ', FinancialInputs::ENTITY_TYPES).'.');
+        }
+
         // Transfer Duty Act 40 of 1949 s 2(1)(b) as amended by Rates and
         // Monetary Amounts Act 3 of 2026 (GG 54446), effective 1 April 2025.
         // POPS-25 SARS pack, retrieved 2026-08-18.
@@ -151,9 +154,9 @@ class SaFinancialCalculator implements FinancialCalculatorInterface
     /**
      * @return array<int, float>
      */
-    private function projectCashFlows(float $monthlyCashFlow, int $months): array
+    private function projectCashFlows(float $initialOutlay, float $monthlyCashFlow, int $months): array
     {
-        $flows = [-50_000];
+        $flows = [-$initialOutlay];
 
         for ($i = 0; $i < $months; $i++) {
             $flows[] = $monthlyCashFlow;

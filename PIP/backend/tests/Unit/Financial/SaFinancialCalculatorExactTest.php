@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Financial;
 
+use App\Domain\Financial\FinancialInputs;
 use App\Domain\Financial\InvalidFinancialInput;
 use App\Domain\Financial\SaFinancialCalculator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -22,6 +23,11 @@ use Tests\Support\UnitTestCase;
  * registration; company adds 15% VAT on conveyancing only.
  * Bond amortisation is float (`**` exponentiation) so it is held within a
  * one-cent tolerance. Keep the bond vectors unchanged.
+ *
+ * The IRR/NPV vectors below are RF-005/RF-011 regressions. They are derived
+ * by hand from the initial-outlay model (outlay = deposit + transfer costs),
+ * NOT by running this class: NPV at a 0% discount rate is an exact sum of the
+ * cash flows, and the IRR is computed independently by bisection on NPV = 0.
  */
 final class SaFinancialCalculatorExactTest extends UnitTestCase
 {
@@ -110,5 +116,72 @@ final class SaFinancialCalculatorExactTest extends UnitTestCase
     {
         $this->expectException(InvalidFinancialInput::class);
         $this->calculator->monthlyBondPayment(1_000_000, 10.5, 0);
+    }
+
+    #[Test]
+    public function initial_outlay_npv_is_exact_at_zero_discount(): void
+    {
+        // RF-005 regression: the initial outlay must be deposit + transfer
+        // costs, NOT the old hard-coded -R50,000. Hand-derived for a cash
+        // purchase (deposit = price, so no bond) with no operating costs:
+        //
+        //   transfer costs (R1.2m, natural person) = 0 + 12,000 + 1,500 = 13,500
+        //   initial outlay = 1,200,000 + 13,500 = 1,213,500
+        //   monthly cash flow = rent = 10,000
+        //   NPV @ 0% = -1,213,500 + (240 × 10,000) = 1,186,500.00  (exact)
+        //
+        // With the old -50,000 outlay this would read R2,350,000 — the vector
+        // fails that regression by design.
+        $result = $this->calculator->calculate($this->cashPurchaseInputs(discountRate: 0.0));
+
+        $this->assertMoneyEquals(
+            '1186500.00',
+            $result->npv,
+            'NPV at 0% discount',
+            'cash purchase R1.2m, rent R10k, no costs, 20yr',
+            'sum of cash flows: -initialOutlay + 240×monthlyCashFlow',
+        );
+        $this->assertMoneyEquals(
+            '13500.00',
+            $result->transferCosts,
+            'transfer costs for cash purchase',
+            'price=1200000 entity=natural_person',
+            'duty 0 + conveyancing 12000 + registration 1500',
+        );
+    }
+
+    #[Test]
+    public function cash_purchase_irr_matches_independent_bisection(): void
+    {
+        // IRR independently derived by bisection on NPV = 0 for the stream
+        // [-1,213,500, +10,000 × 240] → 0.6500358%/month → 7.80043%/year
+        // (reference implementation, not this class).
+        $result = $this->calculator->calculate($this->cashPurchaseInputs());
+
+        $this->assertNotNull($result->irr);
+        $this->assertEqualsWithDelta(7.80, $result->irr, 0.1);
+    }
+
+    /**
+     * Cash purchase: deposit equals price so the bond is zero, and all
+     * operating/vacancy percentages are zero so monthly cash flow equals rent.
+     */
+    private function cashPurchaseInputs(float $discountRate = 0.0): FinancialInputs
+    {
+        return new FinancialInputs(
+            purchasePrice: 1_200_000.0,
+            monthlyRent: 10_000.0,
+            deposit: 1_200_000.0,
+            bondRateAnnual: 10.5,
+            bondTermYears: 20,
+            monthlyLevies: 0.0,
+            monthlyRates: 0.0,
+            monthlyInsurance: 0.0,
+            vacancyPercent: 0.0,
+            maintenancePercent: 0.0,
+            managementPercent: 0.0,
+            entityType: 'natural_person',
+            discountRate: $discountRate,
+        );
     }
 }

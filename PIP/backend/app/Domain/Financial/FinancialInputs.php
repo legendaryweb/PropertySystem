@@ -4,6 +4,8 @@ namespace App\Domain\Financial;
 
 final readonly class FinancialInputs
 {
+    public const ENTITY_TYPES = ['natural_person', 'company'];
+
     public function __construct(
         public float $purchasePrice,
         public float $monthlyRent,
@@ -48,6 +50,21 @@ final readonly class FinancialInputs
 
         if ($this->deposit < 0 || $this->deposit > $this->purchasePrice) {
             throw new InvalidFinancialInput('deposit must be between 0 and purchasePrice inclusive.');
+        }
+
+        foreach ([
+            'monthlyRent' => $this->monthlyRent,
+            'monthlyLevies' => $this->monthlyLevies,
+            'monthlyRates' => $this->monthlyRates,
+            'monthlyInsurance' => $this->monthlyInsurance,
+        ] as $field => $value) {
+            if ($value < 0) {
+                throw new InvalidFinancialInput("{$field} must be greater than or equal to 0.");
+            }
+        }
+
+        if (! in_array($this->entityType, self::ENTITY_TYPES, true)) {
+            throw new InvalidFinancialInput('entityType must be one of: '.implode(', ', self::ENTITY_TYPES).'.');
         }
 
         foreach ([
