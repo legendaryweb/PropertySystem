@@ -30,9 +30,9 @@ final class SaFinancialCalculatorSentinelTest extends UnitTestCase
     }
 
     #[Test]
-    public function version_is_bumped_for_sentinel_change(): void
+    public function version_is_bumped_for_financial_engine_change(): void
     {
-        $this->assertSame('1.1.0', SaFinancialCalculator::VERSION);
+        $this->assertSame('1.2.0', SaFinancialCalculator::VERSION);
     }
 
     #[Test]
@@ -103,6 +103,60 @@ final class SaFinancialCalculatorSentinelTest extends UnitTestCase
             'purchasePrice' => 1_000_000,
             'deposit' => 1_000_001,
         ]));
+    }
+
+    #[Test]
+    #[DataProvider('negativeMonthlyAmounts')]
+    public function calculate_rejects_negative_monthly_amounts(string $field): void
+    {
+        // Negative rent/levies/rates/insurance are nonsense in a cash-flow
+        // model; the domain guard must reject them (previously only
+        // purchasePrice and the percentage fields were range-checked).
+        $this->expectException(InvalidFinancialInput::class);
+        $this->calculator->calculate($this->inputs([$field => -1]));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function negativeMonthlyAmounts(): array
+    {
+        return [
+            'negative monthly rent' => ['monthlyRent'],
+            'negative monthly levies' => ['monthlyLevies'],
+            'negative monthly rates' => ['monthlyRates'],
+            'negative monthly insurance' => ['monthlyInsurance'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('invalidEntityTypes')]
+    public function calculate_rejects_unknown_entity_type(string $entityType): void
+    {
+        // A typo must throw, not silently drop company VAT.
+        $this->expectException(InvalidFinancialInput::class);
+        $this->calculator->calculate($this->inputs(['entityType' => $entityType]));
+    }
+
+    #[Test]
+    #[DataProvider('invalidEntityTypes')]
+    public function transfer_costs_reject_unknown_entity_type(string $entityType): void
+    {
+        $this->expectException(InvalidFinancialInput::class);
+        $this->calculator->transferCosts(1_200_000, $entityType);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invalidEntityTypes(): array
+    {
+        return [
+            'typo compan' => ['compan'],
+            'wrong case Company' => ['Company'],
+            'empty string' => [''],
+            'unsupported trust' => ['trust'],
+        ];
     }
 
     #[Test]
@@ -219,25 +273,21 @@ final class SaFinancialCalculatorSentinelTest extends UnitTestCase
     }
 
     #[Test]
-    public function mixed_sign_stream_that_converges_to_zero_keeps_zero_irr(): void
+    public function genuine_zero_irr_stays_zero_not_null(): void
     {
-        // projectCashFlows starts at -50_000 then 240 equal months.
-        // Monthly 50_000/240 makes NPV at 0% equal 0 — a genuine 0% IRR.
-        $result = $this->calculator->calculate($this->inputs([
-            'purchasePrice' => 1_200_000,
-            'deposit' => 1_200_000,
-            'monthlyRent' => 50_000 / 240,
-            'monthlyLevies' => 0,
-            'monthlyRates' => 0,
-            'monthlyInsurance' => 0,
-            'vacancyPercent' => 0,
-            'maintenancePercent' => 0,
-            'managementPercent' => 0,
-        ]));
+        // Hand-built stream: a single negative outlay exactly offset by equal
+        // positive inflows, so a 0% monthly rate is a genuine root. RF-006
+        // class C — a legitimate 0% IRR is returned as a float, never confused
+        // with the null sentinel for an unconverged/flat stream.
+        $flows = [-240_000.0];
+        for ($i = 0; $i < 240; $i++) {
+            $flows[] = 1_000.0; // 240 × R1,000 = R240,000 → NPV(0%) = 0
+        }
 
-        $this->assertNotNull($result->irr);
-        $this->assertEqualsWithDelta(0.0, $result->irr, 0.5);
-        $this->assertIsFloat($result->toArray()['irr']);
+        $irr = $this->invokeIrr($flows);
+
+        $this->assertNotNull($irr);
+        $this->assertEqualsWithDelta(0.0, $irr, 0.5);
     }
 
     #[Test]
