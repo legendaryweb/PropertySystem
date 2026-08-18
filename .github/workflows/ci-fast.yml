@@ -56,3 +56,17 @@ jobs:
 
       - name: Frontend unit tests
         run: npm run test
+
+  pip-mcp:
+    name: PIP-MCP (unit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: MCP unit tests
+        working-directory: PIP/mcp
+        run: python3 -m unittest discover -s tests -v

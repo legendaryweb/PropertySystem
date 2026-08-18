@@ -6,7 +6,7 @@ Companion to `docs/memory/Property-Intelligence-Ecosystem-Master-Project-Plan.pd
 This document is deliverable **J (Development Roadmap)** from master plan §17, and carries enough detail
 to hand any phase to an engineer or agent without further interpretation.
 
-Last updated: 2026-08-16
+Last updated: 2026-08-18
 Status legend: **DONE** / **IN PROGRESS** / **NOT STARTED** / **BLOCKED** — **DS** = completed by the DeepSeek agent in this development cycle (2026-08-14)
 
 ---
@@ -583,17 +583,18 @@ and the PIP suite reorganised behind the four-layer structure with CI running.
 
 ---
 
-### Phase 4 — Hermes integration (Track B, with Track A for server wiring) — **NOT STARTED**
+### Phase 4 — Hermes integration (Track B, with Track A for server wiring) — **IN PROGRESS**
 
 Hermes is [Nous Research hermes-agent](https://github.com/NousResearch/hermes-agent) at `/home/hermes/.hermes`:
 MCP support (`mcp_serve.py`, `optional-mcps/`), cron scheduler, skills, chat gateways. It listens on no TCP port,
 so integration is localhost-only.
 
-**4.1 Hermes → PIP (primary direction)**
+**4.1 Hermes → PIP (primary direction) — DONE 2026-08-18 — Grok 2026-08-18**
 - Create `hermes` service user + scoped token (Phase 3.2)
-- Ship a `PIP-MCP` server exposing narrow tools: `search_properties`, `get_property`, `get_deals`, `ingest_listing`, `ingest_document`
-- Each tool is a thin HTTP call to `http://127.0.0.1/api/v1`, never direct database access
-- Track A registers it in Hermes `optional-mcps` and confirms it is not exposed publicly
+- ✅ `PIP/mcp/` stdio MCP server exposing `search_properties`, `get_property`, `get_deals`, `ingest_listing`, `ingest_document`. Each tool is a thin HTTP call to `http://127.0.0.1/api/v1` (`pip_mcp/client.py`); no database driver, no TCP bind.
+- ✅ Catalog entry at `hermes/optional-mcps/pip/manifest.yaml` plus `hermes/config.pip-mcp.yaml` (stdio only — no `url:`). Track A copies the catalog onto Contabo Hermes (`/home/hermes/.hermes`) and points `PROPERTYSYSTEM_ROOT` at the sandbox checkout.
+- ✅ Guardrail (4.3): Hermes ingest stamps `Evidence.source_type = hermes` and an **unverified** `KnowledgeFact`; `properties.listing_price` is not written. `ServiceIngestPolicy` + `HermesIngestTest`.
+- Tests: `python3 -m unittest discover -s PIP/mcp/tests -v` (search_properties and get_deals at minimum); PHP unit `ServiceIngestPolicyTest`; architecture `PipMcpBoundaryTest`.
 
 **4.2 PIP → Hermes (secondary)**
 - `app/Infrastructure/Hermes/HermesClient.php`, gated by `HERMES_ENABLED` / `HERMES_BASE_URL` / `HERMES_TOKEN`
@@ -1091,5 +1092,6 @@ begin until 5.8 exists, or DS will be written against rows it would be tempted t
 | ~~17~~ | ~~PMD scope expansion — deliverable **L**, Phase 5 rewrite (5.0–5.13), ownership/access/portfolio revisions across B, C, D, E, G, H~~ — done 2026-08-16 (documentation only; no PMD code) | B |
 | ~~18~~ | ~~Phase 3.4 — outbox + `GET /changes?since=`~~ — done 2026-08-16 (`outbox_events` + `RecordsOutboxEvents` on Property/Deal + `GET /api/v1/changes` cursor poll, `pip:read`-gated; D-Q2 resolved: PIP's outbox is permanent) | B |
 | ~~19~~ | ~~Phase 6.0 — TAX backend bootstrap~~ — done 2026-08-17, **merged `9e3cb2b`** (`TAX/backend` Laravel app, PIP-mirrored auth/envelopes/pagination, trivial `TaxEntity` resource, M test structure + K vectors, `openapi-tax.yaml`, CI matrix) | B |
+| ~~22~~ | ~~Phase 4.1 — PIP-MCP server (Hermes → PIP)~~ — done 2026-08-18 (Grok): `PIP/mcp/` stdio tools, `hermes/optional-mcps/pip`, ingest guardrail | B |
 | 21 | Phase 6.1 — Tax entities, profiles and access grants (G31, K §2/§3). **In progress** on `track-b/phase6_1-tax-entities-profiles-grants`: `tax_years`, `tax_profiles`, `profile_grants`, `tax_entity_relationships`, `GrantLevel` enum, `ScopeViolationException` (fail-closed), scoped visibility, and the four K §3.3 isolation assertions | B |
 | 20 | Phase 5.0 — PMD backend bootstrap. **This is the next PMD action**; nothing else in PMD starts before it, and no PMD code is written against the old thirteen-table Phase 5 scope | B |

@@ -1,0 +1,27 @@
+# Local PIP-MCP registration for Hermes (stdio, localhost-only).
+#
+# Merge the `mcp_servers.pip` block into ~/.hermes/config.yaml on the Contabo
+# box. Do not add a `url:` key — that would expose an HTTP MCP endpoint.
+#
+# PIP_TOKEN is read from ~/.hermes/.env (never commit it).
+# Issue the token once: `php artisan service:token hermes` in the PIP backend.
+
+mcp_servers:
+  pip:
+    command: python3
+    args:
+      - "${PROPERTYSYSTEM_ROOT}/PIP/mcp/server.py"
+    env:
+      PIP_API_BASE: "http://127.0.0.1/api/v1"
+      PIP_TOKEN: "${PIP_TOKEN}"
+    enabled: true
+    timeout: 30
+    tools:
+      include:
+        - search_properties
+        - get_property
+        - get_deals
+        - ingest_listing
+        - ingest_document
+      resources: false
+      prompts: false

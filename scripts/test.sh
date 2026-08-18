@@ -83,15 +83,28 @@ run_smoke() {
   "$ROOT/PIP/testing/smoke-test.sh"
 }
 
+run_pip_mcp() {
+  if [[ "$PROFILE" != "fast" ]]; then
+    return 0
+  fi
+  if [[ -n "$APP" && "$APP" != "pip" ]]; then
+    return 0
+  fi
+  echo "== PIP-MCP unit tests =="
+  (cd "$ROOT/PIP/mcp" && python3 -m unittest discover -s tests -v)
+}
+
 if [[ -n "$APP" ]]; then
   run_backend "$APP"
   run_frontend "$APP"
+  run_pip_mcp
   run_smoke
 else
   for app in pip pmd tax ds; do
     run_backend "$app"
     run_frontend "$app"
   done
+  run_pip_mcp
   run_smoke
 fi
 
