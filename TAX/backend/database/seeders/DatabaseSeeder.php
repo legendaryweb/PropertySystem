@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(TaxYearSeeder::class);
+        $this->call(SarsTaxRuleSeeder::class);
 
         User::query()->updateOrCreate(
             ['email' => 'admin@tax.local'],

@@ -2,16 +2,17 @@
 
 namespace Tests\Unit\Fixtures;
 
+use App\Domain\TaxRules\TaxRuleNotFoundException;
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Fixtures\Vectors\TaxVectors;
 use Tests\Support\FakeTaxRuleRepository;
 use Tests\Support\UnitTestCase;
 
 /**
- * Fixture-integrity test: proves the seeded vectors and SARS rule JSON match
- * the exact values recorded in deliverable K. This is not a substitute for
- * production tests — it guards the fixtures those tests consume, so a doc/fixture
- * drift is caught before an engine asserts against it (M §7.3).
+ * Fixture-integrity test: proves the catalogue JSON matches the exact values
+ * recorded in deliverable K. This guards the fixtures engine tests consume
+ * (M §7.3) — it is not a substitute for TaxRuleRepository integration tests.
  */
 final class FixtureIntegrityTest extends UnitTestCase
 {
@@ -44,16 +45,59 @@ final class FixtureIntegrityTest extends UnitTestCase
     }
 
     #[Test]
-    public function sars_rule_fixture_exposes_known_values(): void
+    public function catalogue_resolves_k_cited_values_through_the_fake(): void
     {
-        $repo = new FakeTaxRuleRepository(dirname(__DIR__, 2).'/Fixtures/SarsRules');
+        $repo = FakeTaxRuleRepository::withNonActiveOverlay();
 
-        $this->assertSame(15_000_000, $repo->get('DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION', '2026/27')['value_cents']);
-        $this->assertSame(2_380_000, $repo->get('PERSONAL_INTEREST_EXEMPTION', '2026/27')['value_cents']);
-        $this->assertSame(775, $repo->get('SECTION_7C_OFFICIAL_RATE', '2026/27')['value_bps']);
+        // K §7.1 / §8: 2026/27 natural-person donations exemption is R150,000.
         $this->assertSame(
-            [10_500_000, 12_750_000, 14_250_000, 15_000_000],
-            $repo->get('DONATIONS_THRESHOLD_BANDS', '2026/27')['bands_cents'],
+            15_000_000,
+            $repo->get('DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION', '2026/27')->zarCents(),
         );
+
+        // K §9.4: R23,800 under 65. Age-banded, not a ZAR scalar.
+        $this->assertSame(
+            '23800.00',
+            $repo->get('PERSONAL_INTEREST_EXEMPTION', '2026/27')->ageBandTable()['under_65'],
+        );
+
+        // K §6.5: official rate 7.75% on the worked 2026/27 example date.
+        $this->assertSame(
+            775,
+            $repo->getOn('SECTION_7C_OFFICIAL_RATE', new DateTimeImmutable('2026-03-01'))->basisPoints(),
+        );
+    }
+
+    #[Test]
+    public function pending_review_overlay_does_not_change_the_active_exemption(): void
+    {
+        $repo = FakeTaxRuleRepository::withNonActiveOverlay();
+
+        $this->assertSame(
+            15_000_000,
+            $repo->get('DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION', '2026/27')->zarCents(),
+        );
+    }
+
+    #[Test]
+    public function superseded_historical_year_still_resolves(): void
+    {
+        $repo = FakeTaxRuleRepository::withNonActiveOverlay();
+
+        $this->assertSame(
+            10_000_000,
+            $repo->get('DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION', '2023/24')->zarCents(),
+        );
+    }
+
+    #[Test]
+    public function missing_rule_names_the_rule_and_year(): void
+    {
+        $repo = FakeTaxRuleRepository::withNonActiveOverlay();
+
+        $this->expectException(TaxRuleNotFoundException::class);
+        $this->expectExceptionMessage("No resolvable SARS rule 'NO_SUCH_RULE' for tax year 2026/27.");
+
+        $repo->get('NO_SUCH_RULE', '2026/27');
     }
 }

@@ -2,6 +2,11 @@
 
 Reviewed against `origin/main` on 2026-08-12.
 
+## Update — 2026-08-18
+
+- **Phase 6.1 (tax entities, profiles and access grants) merged to `main`** as `28e8cc1`.
+- **`agent/cursor-grok/aa4a0ef6`** — Phase 6.2 rewrite of the SARS tax rules repository (K §4): RF-030 self-FK migration, ACTIVE-scoped overlap, domain/interface split, catalogue JSON, four-layer tests.
+
 ## Update — 2026-08-17
 
 - **Phase 3 (3.1–3.5) merged to `main`** as `6a4a975` (`Merge Track B Phase 3: registry, tokens, checksums, outbox, testing architecture`). The `track-b/phase3-property-registry` line is now closed.
