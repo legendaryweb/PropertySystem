@@ -5,6 +5,8 @@ namespace Tests\Support;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
+require_once __DIR__.'/../../../../packages/boundary-policy/BoundaryPolicy.php';
+
 /**
  * Base class for the architecture suite (M §10).
  *
@@ -104,42 +106,14 @@ abstract class ArchitectureTestCase extends TestCase
     /**
      * Token-scan PHP for SARS-looking literals, including decimal *strings*
      * such as `'150000.00'`. Comments are ignored; string contents are not
-     * stripped (RF-002).
+     * stripped (RF-002). Delegates to the shared {@see \BoundaryPolicy} scanner
+     * so PIP and TAX cannot drift (RF-015).
      *
      * @return list<string>
      */
     protected function sarsLiteralsIn(string $source): array
     {
-        $found = [];
-
-        foreach (token_get_all($source) as $token) {
-            if (! is_array($token)) {
-                continue;
-            }
-
-            [$id, $text] = $token;
-
-            if (in_array($id, [T_COMMENT, T_DOC_COMMENT], true)) {
-                continue;
-            }
-
-            if ($id === T_LNUMBER && strlen($text) >= 4) {
-                $found[] = $text;
-            }
-
-            if ($id === T_DNUMBER) {
-                $found[] = $text;
-            }
-
-            if ($id === T_CONSTANT_ENCAPSED_STRING) {
-                $inner = substr($text, 1, -1);
-                if (preg_match('/^-?\d+\.\d+$/', $inner) === 1 || preg_match('/^-?\d{4,}$/', $inner) === 1) {
-                    $found[] = $text;
-                }
-            }
-        }
-
-        return array_values(array_unique($found));
+        return \BoundaryPolicy::numericLiteralsIn($source);
     }
 
     /**
