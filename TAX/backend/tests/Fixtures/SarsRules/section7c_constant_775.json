@@ -1,0 +1,24 @@
+{
+  "source": "Test fixture: a single constant official rate so the K §6.5 vector resolves exactly.",
+  "rows": [
+    {
+      "rule_id": "SECTION_7C_OFFICIAL_RATE",
+      "tax_type": "official_rate",
+      "rule_name": "Official rate of interest",
+      "effective_from": "2020-01-01",
+      "effective_to": null,
+      "tax_year": null,
+      "value": "7.75",
+      "unit": "percent",
+      "calculation_method": "per_period_rate",
+      "source_url": "https://example.test/rule",
+      "source_document": "Test fixture",
+      "source_date": "2020-01-01",
+      "retrieved_at": "2026-08-18T00:00:00+00:00",
+      "status": "ACTIVE",
+      "confidence": "high",
+      "notes": "Constant 7.75% for K §6.5.",
+      "supersedes_rule_id": null
+    }
+  ]
+}

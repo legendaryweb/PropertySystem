@@ -2,10 +2,14 @@
 
 Reviewed against `origin/main` on 2026-08-12.
 
+## Update — 2026-08-19
+
+- **TAX engine completion (Phase 6.3–6.7, 6.10, TAX-side 6.8, 6.12 dashboard + value labelling) and the listing SPA** are implemented on the working tree (not yet merged, no commit). Deterministic engines (`LoanForecastEngine`, `Section7cEngine`, `DonationsAllowanceTracker`, `ThresholdEngine`, `InterestExposureEngine`, `ScenarioEngine`, `RuleChangeImpactEngine`) + `WarningComposer`; `RuleProposal` workflow; Tax Health endpoint + value labelling; K §20 seeders; `openapi-tax.yaml` extensions; money-columns architecture test; full React listing SPA with Vitest.
+
 ## Update — 2026-08-18
 
 - **Phase 6.1 (tax entities, profiles and access grants) merged to `main`** as `28e8cc1`.
-- **`agent/cursor-grok/aa4a0ef6`** — Phase 6.2 rewrite of the SARS tax rules repository (K §4): RF-030 self-FK migration, ACTIVE-scoped overlap, domain/interface split, catalogue JSON, four-layer tests.
+- **Phase 6.2 (SARS tax rules repository, K §4) merged to `main`** as `3ff8cce` (`POPS-17`): RF-030 self-FK migration, ACTIVE-scoped overlap, domain/interface split, catalogue JSON, four-layer tests. The `agent/cursor-grok/aa4a0ef6` branch is now closed.
 
 ## Update — 2026-08-17
 

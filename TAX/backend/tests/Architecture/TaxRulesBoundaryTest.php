@@ -68,4 +68,17 @@ final class TaxRulesBoundaryTest extends ArchitectureTestCase
             'Only EloquentTaxRuleRepository and the SarsTaxRule model may name the sars_tax_rules table',
         );
     }
+
+    #[Test]
+    public function tax_money_columns_are_decimal_never_float(): void
+    {
+        $files = $this->filesWithSuffix($this->taxBackendRoot().'/database/migrations', 'php');
+
+        // Money is a decimal string + ZAR (D §5.3); a float/double/real money
+        // column silently corrupts cents at serialisation boundaries.
+        $this->assertNoViolations(
+            $this->matchingFiles('/->(float|double|real|decimal\s*\(\s*\d+\s*,\s*0\s*\))\(/', $files),
+            'TAX migrations must not declare float/double/real (or scale-0 decimal) money columns',
+        );
+    }
 }

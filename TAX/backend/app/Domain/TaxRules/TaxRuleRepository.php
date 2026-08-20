@@ -36,4 +36,11 @@ interface TaxRuleRepository
      * `$taxableIncomeCents` falls in a published band (K §4.3, §9.3).
      */
     public function getPersonalIncomeTaxBracket(string $taxYear, int $taxableIncomeCents): RuleResolution;
+
+    /**
+     * Annual interest exemption for a natural person in `$taxYear`, resolved
+     * for `$ageBand` (`under_65` | `65_and_over`). Returns a ZAR scalar that
+     * still carries the source row id (K §4.3 age-banded scalars, §9.4).
+     */
+    public function getPersonalInterestExemption(string $taxYear, string $ageBand): RuleResolution;
 }

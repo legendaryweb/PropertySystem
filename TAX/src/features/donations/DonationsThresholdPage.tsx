@@ -1,0 +1,115 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { PageHeader } from '@property-system/ui'
+import { getTaxHealth, getTaxProfiles } from '../../api/endpoints'
+import { EmptyState, ErrorPanel, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
+import { formatCents } from '../../types'
+
+const DONATION_KEYS = [
+  'annual_donations_exemption',
+  'donations_exemption_available',
+  'taxable_donation',
+  'donations_exemption_utilisation',
+  'section_7c_deemed_donation',
+]
+
+const KEY_LABELS: Record<string, string> = {
+  annual_donations_exemption: 'Annual donations exemption',
+  donations_exemption_available: 'Exemption available',
+  taxable_donation: 'Taxable donation',
+  donations_exemption_utilisation: 'Exemption utilisation',
+  section_7c_deemed_donation: 'Section 7C deemed donation',
+}
+
+const BAND_STYLES: Record<string, string> = {
+  GREEN: 'text-green-400',
+  AMBER: 'text-amber-400',
+  ORANGE: 'text-orange-400',
+  RED: 'text-red-400',
+  CRITICAL: 'text-red-500',
+}
+
+export function DonationsThresholdPage() {
+  const { data: profiles, isLoading } = useQuery({
+    queryKey: ['tax-profiles'],
+    queryFn: getTaxProfiles,
+  })
+
+  const personalProfiles = (profiles ?? []).filter((p) => p.entity?.type === 'personal')
+
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const activeId = selectedId ?? personalProfiles[0]?.id ?? null
+
+  const { data: health, isLoading: healthLoading } = useQuery({
+    queryKey: ['tax-health', activeId],
+    queryFn: () => getTaxHealth(activeId!),
+    enabled: activeId != null,
+  })
+
+  if (isLoading) return <PageLoader />
+
+  if (!personalProfiles.length) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Donations & Threshold" subtitle="Natural-person donations allowance" />
+        <EmptyState>No personal tax profiles are visible to you.</EmptyState>
+      </div>
+    )
+  }
+
+  const figures = health?.figures.filter((f) => DONATION_KEYS.includes(f.key)) ?? []
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Donations & Threshold"
+        subtitle="Annual donations exemption consumption and the warning band"
+        actions={
+          <select
+            aria-label="Select personal profile"
+            value={activeId ?? ''}
+            onChange={(e) => setSelectedId(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
+          >
+            {personalProfiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.entity?.name ?? profile.tax_entity_id} · {profile.tax_year?.label ?? 'current'}
+              </option>
+            ))}
+          </select>
+        }
+      />
+
+      {healthLoading ? (
+        <PageLoader />
+      ) : health ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {figures.map((figure) => (
+            <Panel key={figure.key}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-slate-400">{KEY_LABELS[figure.key] ?? figure.key}</span>
+                <ValueLabelBadge label={figure.label} />
+              </div>
+              <div className="mt-2">
+                {figure.cents != null ? (
+                  <span className="text-lg font-semibold text-white">{formatCents(figure.cents)}</span>
+                ) : figure.text ? (
+                  <span className={`text-lg font-semibold ${BAND_STYLES[figure.text] ?? 'text-white'}`}>
+                    {figure.text}
+                  </span>
+                ) : (
+                  <span className="text-slate-500">—</span>
+                )}
+              </div>
+              {figure.wording && <p className="mt-2 text-xs text-slate-500">{figure.wording}</p>}
+            </Panel>
+          ))}
+        </div>
+      ) : null}
+
+      {health && figures.length === 0 && (
+        <ErrorPanel message="No donations figures are available for this profile." />
+      )}
+    </div>
+  )
+}

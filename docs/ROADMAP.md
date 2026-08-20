@@ -764,7 +764,7 @@ every assumption it used.
 
 ---
 
-### Phase 6 — TAX (Track B) — **IN PROGRESS** (6.0 merged `9e3cb2b`; 6.1 merged `28e8cc1`; 6.2 on this branch)
+### Phase 6 — TAX (Track B) — **IN PROGRESS** (6.0 merged `9e3cb2b`; 6.1 merged `28e8cc1`; 6.2 merged `3ff8cce`; 6.3–6.7, 6.10, TAX-side 6.8, 6.12 dashboard + value labelling, and the listing SPA implemented, pending merge)
 
 **Scope expanded 2026-08-16.** The original Phase 6 was a *retrospective classifier*: capture SARS
 documents, classify PMD transactions, assemble a completed tax year. That remains (6.12), but it is no
@@ -806,7 +806,7 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
   is immediate, a cross-profile calculation **fails closed** rather than silently omitting the other side,
   and no ungranted profile appears on any pagination page
 
-**6.2 SARS tax rules repository (G24, G25) — K §4 — implemented (this branch; awaiting review)**
+**6.2 SARS tax rules repository (G24, G25) — K §4 — DONE (merged `3ff8cce`)**
 - Append-only `sars_tax_rules` with the full column set (K §4.1). Self-referential
   `supersedes_rule_id` FK is added in a second `Schema::table` call (Postgres rejects it inside
   `Schema::create`, RF-030). Overlap exclusion is **ACTIVE-scoped** (`WHERE status = 'ACTIVE'`) so a
@@ -824,7 +824,7 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
   a missing rule raises; no SARS numeric literal exists in `TAX/backend/app` (architecture scan, including
   decimal strings, RF-002)
 
-**6.3 Loans and forecasting — K §11**
+**6.3 Loans and forecasting — K §11 — DONE**
 - Shareholder/director loans as a TAX-owned entity: principal, rate, accrual frequency, payment
   frequency, interest paid, interest unpaid, capitalisation setting, repayments, advances, maturity
 - **Accrued-but-unpaid interest does not compound** unless the agreement capitalises it — the setting is
@@ -833,7 +833,7 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
 - *Acceptance:* an unpaid-interest loan and a capitalising loan with identical inputs produce different
   balances, and the non-capitalising one does not compound
 
-**6.4 Section 7C engine (G26) — K §6**
+**6.4 Section 7C engine (G26) — K §6 — DONE**
 - `Section7cEngine`: `DEEMED_DONATION = OFFICIAL_RATE_INTEREST − ACTUAL_INTEREST`, floored at zero,
   computed per segment of constant balance and constant official rate, summed across the tax year
 - **Rate-period splitting is mandatory** — never one annual rate when SARS specified several
@@ -842,7 +842,7 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
   **and a 7C run leaves the loan balance untouched** (K §6.5 — R180,000 stays R180,000; it does not become
   R186,750)
 
-**6.5 Donations allowance tracker + buffer ladder (G27, G28) — K §7, §8**
+**6.5 Donations allowance tracker + buffer ladder (G27, G28) — K §7, §8 — DONE**
 - Per-natural-person, per-tax-year tracker: annual exemption, donations made, 7C deemed donations, other
   taxable donations, remaining exemption, taxable donation, estimated donations tax
 - `AVAILABLE_EXEMPTION = ANNUAL_EXEMPTION − DONATIONS_ALREADY_USING_EXEMPTION`;
@@ -852,7 +852,7 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
 - *Acceptance:* multiple loans and multiple donations in one tax year consume **one** shared exemption; a
   R135,000 projection against a R150,000 exemption reports `ORANGE` with the K §8 message wording
 
-**6.6 Personal interest and marginal-bracket projection — K §9**
+**6.6 Personal interest and marginal-bracket projection — K §9 — DONE**
 - Interest received, interest accrued, applicable exemption, taxable interest, marginal effect
 - Projected taxable income = employment + projected taxable interest + other; report the marginal rate on
   the **incremental** amount, not an average
@@ -860,20 +860,23 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
   UI never renders "interest may not exceed R23,800" — it renders the K §9.4 wording with the figure and
   age band resolved from the rules table
 
-**6.7 Scenario / loan-optimisation analysis — K §10**
+**6.7 Scenario / loan-optimisation analysis — K §10 — DONE**
 - Scenarios A (0%), B (contractual), C (official rate), D (user-defined), each producing the full
   thirteen-figure output list in K §10
 - **No automatic preference** for the highest or lowest rate — the trade-off is genuinely two-sided
 - *Acceptance:* raising the rate visibly reduces 7C exposure *and* increases the lender's taxable interest
   in the same comparison table
 
-**6.8 Hermes SARS scanner + approval workflow (G29) — K §13**
+**6.8 Hermes SARS scanner + approval workflow (G29) — K §13 — TAX-side DONE (scanner deferred to Phase 4 Hermes)**
 - Source scanner, source verification, extraction, comparison, `PENDING_REVIEW` proposal queue, admin
   diff view, approve/reject, activation with effective date, previous version marked `SUPERSEDED`
 - SARS is the **only** authoritative source — a non-SARS `source_url` is rejected at validation
 - Hermes holds `tax:rules:propose` and nothing that can write an `ACTIVE` row (D §4.2)
 - *Acceptance:* a proposal cannot reach `ACTIVE` without a human approval, by test; an unverifiable change
   is recorded as a research item and activates nothing
+- **This pass built** the TAX-side proposal/approval workflow: `RuleProposal` model + migration,
+  `POST /api/v1/rules/proposals` (gated `tax:rules:propose`), admin `index`/`decision` endpoints, and the
+  no-silent-activation guard test. The Hermes scanner execution itself stays deferred (Phase 4 Hermes).
 
 **6.9 Cron cadence (G30) — K §14**
 - **Daily:** SARS source-change checks (checksum the retrieved source) where practical
@@ -886,7 +889,7 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
 - *Acceptance:* jobs create proposals only; a scheduled run with rules changed at source leaves every
   `ACTIVE` row untouched
 
-**6.10 Rule-change impact engine — K §15**
+**6.10 Rule-change impact engine — K §15 — DONE**
 - On approval: identify affected loans/profiles/years (possible because every calculation records the rule
   row ids it used), recalculate **future and open-year** projections, display the K §15 change summary,
   require acknowledgement for material changes
@@ -906,7 +909,7 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
 - *Acceptance:* the two forecasting questions in K §12 answer from real PMD data; a corrected PMD expense
   flags rather than silently restating
 
-**6.12 Dashboard, documents and classification — K §17, §18**
+**6.12 Dashboard, documents and classification — K §17, §18 — dashboard + value labelling DONE (documents/OCR deferred)**
 - Tax Health dashboard: personal / business / trust panels per K §17
 - Every value labelled `CALCULATED` / `PROJECTED` / `WARNING` / `REQUIRES REVIEW` (K §18); a bare number is
   not permitted for the last three
@@ -916,8 +919,11 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
   confirms), and missing-document detection ("you claimed rental income but there is no lease on file")
 - *Acceptance:* nothing unconfirmed presents as confirmed; the "needs review" queue is the only path to a
   confirmed treatment
+- **This pass built** the Tax Health dashboard + `WarningComposer` + value labelling (K §17/§18), exposed
+  via `GET /api/v1/tax-profiles/{id}/tax-health` and rendered by the listing SPA. Document capture / OCR /
+  classification stays deferred (needs Hermes OCR + PMD money facts).
 
-**Seed configuration (6.1, K §20)**
+**Seed configuration (6.1, K §20) — DONE (`TaxProfileSeeder`, `TaxLoanSeeder`)**
 
 | Type | Entity |
 |------|--------|
@@ -934,6 +940,13 @@ Ownership: Buckley Heritage Trust 998 shares, Darren 1, Minette 1.
 
 **Entry into the system implies nothing about compliance.** Neither loan is assumed section 7C-compliant
 because it was captured. The engine flags both for 7C analysis across every tax year they span.
+
+**Listing SPA (frontend) — DONE.** The `TAX/` Vite shell is now a full React listing SPA consuming the
+backend: API client (`TAX/src/api/client.ts`, `endpoints.ts`) with decimal-string coercion before any
+`toFixed` (handoff rule 7); Login; Tax Health dashboard; Entities list/detail; Profiles list/detail
+(+ grants); Loans list/detail (+ forecast); Tax Years; Rules proposal queue (admin); Scenario calculator
+(A/B/C/D); Donations/threshold view. Reuses `@property-system/ui`, wired through TanStack Query, covered
+by Vitest (`npm run test`) in `scripts/test.sh fast`.
 
 **Exit gate:** a user enters *"I want to lend the company R500,000"* and immediately sees proposed loan
 balance, actual interest under each scenario, section 7C deemed donation, remaining annual donations
@@ -1099,5 +1112,6 @@ begin until 5.8 exists, or DS will be written against rows it would be tempted t
 | ~~18~~ | ~~Phase 3.4 — outbox + `GET /changes?since=`~~ — done 2026-08-16 (`outbox_events` + `RecordsOutboxEvents` on Property/Deal + `GET /api/v1/changes` cursor poll, `pip:read`-gated; D-Q2 resolved: PIP's outbox is permanent) | B |
 | ~~19~~ | ~~Phase 6.0 — TAX backend bootstrap~~ — done 2026-08-17, **merged `9e3cb2b`** (`TAX/backend` Laravel app, PIP-mirrored auth/envelopes/pagination, trivial `TaxEntity` resource, M test structure + K vectors, `openapi-tax.yaml`, CI matrix) | B |
 | ~~21~~ | ~~Phase 6.1 — Tax entities, profiles and access grants (G31, K §2/§3)~~ — done 2026-08-17, **merged `28e8cc1`** | B |
-| 22 | Phase 6.2 — SARS tax rules repository (G24, G25, K §4). **In progress** on `agent/cursor-grok/aa4a0ef6`: `sars_tax_rules` with split self-FK (RF-030) and ACTIVE-scoped overlap (RF-001), domain `TaxRuleRepository` + Eloquent reader, catalogue JSON 2024/25–2026/27, `age_band_table`/`per_member_table` (RF-019), four-layer tests | B |
+| ~~22~~ | ~~Phase 6.2 — SARS tax rules repository (G24, G25, K §4)~~ — done 2026-08-18, **merged `3ff8cce`**: `sars_tax_rules` with split self-FK (RF-030) and ACTIVE-scoped overlap (RF-001), domain `TaxRuleRepository` + Eloquent reader, catalogue JSON 2024/25–2026/27, `age_band_table`/`per_member_table` (RF-019), four-layer tests | B |
+| ~~23~~ | ~~Phase 6.3–6.7, 6.10, TAX-side 6.8, 6.12 dashboard + value labelling, and the listing SPA~~ — implemented 2026-08-19 (pending merge): deterministic engines (`LoanForecastEngine`, `Section7cEngine`, `DonationsAllowanceTracker`, `ThresholdEngine`, `InterestExposureEngine`, `ScenarioEngine`, `RuleChangeImpactEngine`), `WarningComposer`, proposal/approval workflow (`RuleProposal`, `tax:rules:propose`, admin decision), Tax Health endpoint + value labelling, K §20 seeders, `openapi-tax.yaml` extensions, money-columns architecture test, and the full React listing SPA with Vitest | B |
 | 20 | Phase 5.0 — PMD backend bootstrap. **This is the next PMD action**; nothing else in PMD starts before it, and no PMD code is written against the old thirteen-table Phase 5 scope | B |
