@@ -28,11 +28,5 @@ final class Section7cInput
         if ($contractualRateBps < 0) {
             throw new InvalidArgumentException('Contractual rate cannot be negative.');
         }
-
-        foreach ($segments as $segment) {
-            if (! $segment instanceof LoanForecastSegment) {
-                throw new InvalidArgumentException('Segments must be LoanForecastSegment instances.');
-            }
-        }
     }
 }

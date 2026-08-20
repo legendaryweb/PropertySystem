@@ -20,7 +20,9 @@ use Tests\Support\UnitTestCase;
 final class ScenarioEngineTest extends UnitTestCase
 {
     private const FROM = '2026-06-01';
+
     private const TO = '2027-02-28';
+
     private const AS_OF = '2026-06-01';
 
     #[Test]
@@ -110,7 +112,7 @@ final class ScenarioEngineTest extends UnitTestCase
 
     private function engine(): ScenarioEngine
     {
-        return new ScenarioEngine(new FakeTaxRuleRepository());
+        return new ScenarioEngine(new FakeTaxRuleRepository);
     }
 
     private function input(

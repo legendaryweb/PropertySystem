@@ -19,7 +19,7 @@ final class DonationsAllowanceTrackerTest extends UnitTestCase
     #[Test]
     public function resolves_the_annual_exemption_per_tax_year(): void
     {
-        $tracker = new DonationsAllowanceTracker(new FakeTaxRuleRepository());
+        $tracker = new DonationsAllowanceTracker(new FakeTaxRuleRepository);
 
         $this->assertSame(
             15_000_000,
@@ -34,7 +34,7 @@ final class DonationsAllowanceTrackerTest extends UnitTestCase
     #[Test]
     public function a_donation_within_the_exemption_is_not_taxable(): void
     {
-        $result = (new DonationsAllowanceTracker(new FakeTaxRuleRepository()))
+        $result = (new DonationsAllowanceTracker(new FakeTaxRuleRepository))
             ->assess('2026/27', $this->asOf(), 10_000_000);
 
         $this->assertSame(15_000_000, $result->annualExemptionCents);
@@ -46,7 +46,7 @@ final class DonationsAllowanceTrackerTest extends UnitTestCase
     #[Test]
     public function a_donation_above_the_exemption_is_taxable_at_20_percent(): void
     {
-        $result = (new DonationsAllowanceTracker(new FakeTaxRuleRepository()))
+        $result = (new DonationsAllowanceTracker(new FakeTaxRuleRepository))
             ->assess('2026/27', $this->asOf(), 20_000_000);
 
         $this->assertSame(5_000_000, $result->taxableDonationCents);
@@ -56,7 +56,7 @@ final class DonationsAllowanceTrackerTest extends UnitTestCase
     #[Test]
     public function multiple_donations_share_one_annual_exemption(): void
     {
-        $tracker = new DonationsAllowanceTracker(new FakeTaxRuleRepository());
+        $tracker = new DonationsAllowanceTracker(new FakeTaxRuleRepository);
 
         $first = $tracker->assess('2026/27', $this->asOf(), 12_000_000);
         $this->assertSame(0, $first->taxableDonationCents);
@@ -74,7 +74,7 @@ final class DonationsAllowanceTrackerTest extends UnitTestCase
     #[Test]
     public function donations_tax_is_progressive_above_r30m(): void
     {
-        $result = (new DonationsAllowanceTracker(new FakeTaxRuleRepository()))
+        $result = (new DonationsAllowanceTracker(new FakeTaxRuleRepository))
             ->assess('2026/27', $this->asOf(), 3_020_000_000);
 
         $this->assertSame(3_005_000_000, $result->taxableDonationCents);
@@ -84,7 +84,7 @@ final class DonationsAllowanceTrackerTest extends UnitTestCase
     #[Test]
     public function a_result_records_the_rule_rows_it_resolved(): void
     {
-        $result = (new DonationsAllowanceTracker(new FakeTaxRuleRepository()))
+        $result = (new DonationsAllowanceTracker(new FakeTaxRuleRepository))
             ->assess('2026/27', $this->asOf(), 0);
 
         $this->assertNotSame('', $result->exemptionRuleRowId);

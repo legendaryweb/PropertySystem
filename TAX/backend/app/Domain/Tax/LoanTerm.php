@@ -44,11 +44,5 @@ final class LoanTerm
         if ($capitalisationIntervalMonths < 1) {
             throw new InvalidArgumentException('Capitalisation interval must be at least one month.');
         }
-
-        foreach ($movements as $movement) {
-            if (! $movement instanceof LoanMovement) {
-                throw new InvalidArgumentException('Movements must be LoanMovement instances.');
-            }
-        }
     }
 }

@@ -16,6 +16,7 @@ use App\Domain\Tax\WarningComposer;
 use App\Models\TaxLoan;
 use App\Models\TaxProfile;
 use DateTimeImmutable;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Assembles a profile's tax-health summary (K §17) from persisted loans and
@@ -36,14 +37,13 @@ final class TaxHealthService
         private readonly DonationsAllowanceTracker $donations,
         private readonly ThresholdEngine $threshold,
         private readonly WarningComposer $warnings,
-    ) {
-    }
+    ) {}
 
     public function summarise(TaxProfile $profile, DateTimeImmutable $asOf): TaxHealthSummary
     {
         $entity = $profile->entity;
         $type = $entity->type;
-        $taxYearLabel = $profile->taxYear?->label ?? 'current';
+        $taxYearLabel = $profile->taxYear->label ?? 'current';
 
         $yearStart = $profile->effectiveStartDate();
         $yearEnd = $profile->effectiveEndDate();
@@ -52,7 +52,16 @@ final class TaxHealthService
         $warnings = [];
 
         if ($yearStart !== null && $yearEnd !== null) {
-            $this->composeSection7c($entity->id, $type, $taxYearLabel, $asOf, $yearStart, $yearEnd, $figures, $warnings);
+            $this->composeSection7c(
+                $entity->id,
+                $type,
+                $taxYearLabel,
+                $asOf,
+                DateTimeImmutable::createFromInterface($yearStart),
+                DateTimeImmutable::createFromInterface($yearEnd),
+                $figures,
+                $warnings,
+            );
         }
 
         if ($type === 'business') {
@@ -139,7 +148,7 @@ final class TaxHealthService
         $figures[] = new LabelledFigure(
             key: 'shareholder_loan_balance',
             label: ValueLabel::Calculated,
-            cents: $balance === null ? 0 : Money::toCents((string) $balance),
+            cents: Money::toCents((string) $balance),
         );
     }
 
@@ -181,7 +190,7 @@ final class TaxHealthService
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Collection<int, TaxLoan>
+     * @return Collection<int, TaxLoan>
      */
     private function lenderLoans(string $entityId)
     {

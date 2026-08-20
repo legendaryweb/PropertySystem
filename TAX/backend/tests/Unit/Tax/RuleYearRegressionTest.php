@@ -16,12 +16,13 @@ use Tests\Support\UnitTestCase;
 final class RuleYearRegressionTest extends UnitTestCase
 {
     private const AFTER = __DIR__.'/../../Fixtures/SarsRules/rule_change_2026_after.json';
+
     private const AS_OF = '2026-08-01';
 
     #[Test]
     public function updating_a_later_year_leaves_an_earlier_year_identical(): void
     {
-        $before = new DonationsAllowanceTracker(new FakeTaxRuleRepository());
+        $before = new DonationsAllowanceTracker(new FakeTaxRuleRepository);
         $after = new DonationsAllowanceTracker(new FakeTaxRuleRepository(self::AFTER));
 
         $asOf = new DateTimeImmutable(self::AS_OF);
@@ -43,7 +44,7 @@ final class RuleYearRegressionTest extends UnitTestCase
     #[Test]
     public function a_historical_calculation_reruns_reproducibly(): void
     {
-        $before = new DonationsAllowanceTracker(new FakeTaxRuleRepository());
+        $before = new DonationsAllowanceTracker(new FakeTaxRuleRepository);
         $after = new DonationsAllowanceTracker(new FakeTaxRuleRepository(self::AFTER));
 
         $asOf = new DateTimeImmutable(self::AS_OF);

@@ -17,12 +17,10 @@ use App\Domain\TaxRules\TaxRuleRepository;
  */
 final class ScenarioEngine
 {
-    public function __construct(private readonly TaxRuleRepository $rules)
-    {
-    }
+    public function __construct(private readonly TaxRuleRepository $rules) {}
 
     /**
-     * @return list<ScenarioResult>  scenarios A, B, C, D in order
+     * @return list<ScenarioResult> scenarios A, B, C, D in order
      */
     public function analyse(ScenarioInput $input): array
     {
@@ -115,6 +113,6 @@ final class ScenarioEngine
     {
         $term = new LoanTerm($input->principalCents, $input->contractualRateBps, $input->from, $input->to);
 
-        return (new LoanForecastEngine())->forecast($term)->segments;
+        return (new LoanForecastEngine)->forecast($term)->segments;
     }
 }

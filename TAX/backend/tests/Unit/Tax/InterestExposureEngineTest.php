@@ -100,7 +100,7 @@ final class InterestExposureEngineTest extends UnitTestCase
     #[Test]
     public function the_interest_and_donations_exemptions_resolve_independently(): void
     {
-        $rules = new FakeTaxRuleRepository();
+        $rules = new FakeTaxRuleRepository;
 
         $donations = $rules->get('DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION', '2026/27');
         $interest = $rules->getPersonalInterestExemption('2026/27', 'under_65');
@@ -122,7 +122,7 @@ final class InterestExposureEngineTest extends UnitTestCase
 
     private function engine(): InterestExposureEngine
     {
-        return new InterestExposureEngine(new FakeTaxRuleRepository());
+        return new InterestExposureEngine(new FakeTaxRuleRepository);
     }
 
     private function input(

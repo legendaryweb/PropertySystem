@@ -18,7 +18,7 @@ final class ThresholdEngineTest extends UnitTestCase
     #[Test]
     public function the_k_example_r135000_is_orange(): void
     {
-        $result = (new ThresholdEngine())->assess(13_500_000, 15_000_000);
+        $result = (new ThresholdEngine)->assess(13_500_000, 15_000_000);
 
         $this->assertSame(ThresholdStatus::Orange, $result->status);
         $this->assertSame(90.0, $result->percentage);
@@ -53,7 +53,7 @@ final class ThresholdEngineTest extends UnitTestCase
     #[DataProvider('bandBoundaries')]
     public function band_cutoffs_classify_exactly(int $amountCents, ThresholdStatus $expected): void
     {
-        $result = (new ThresholdEngine())->assess($amountCents, 15_000_000);
+        $result = (new ThresholdEngine)->assess($amountCents, 15_000_000);
 
         $this->assertSame($expected, $result->status);
     }
@@ -61,7 +61,7 @@ final class ThresholdEngineTest extends UnitTestCase
     #[Test]
     public function a_custom_band_ladder_is_honoured(): void
     {
-        $result = (new ThresholdEngine())->assess(80_000, 100_000, [50, 70, 90, 100]);
+        $result = (new ThresholdEngine)->assess(80_000, 100_000, [50, 70, 90, 100]);
 
         $this->assertSame(ThresholdStatus::Orange, $result->status);
     }
@@ -71,7 +71,7 @@ final class ThresholdEngineTest extends UnitTestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        (new ThresholdEngine())->assess(100, 0);
+        (new ThresholdEngine)->assess(100, 0);
     }
 
     #[Test]
@@ -79,7 +79,7 @@ final class ThresholdEngineTest extends UnitTestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        (new ThresholdEngine())->assess(100, 100, [70, 85, 95]);
+        (new ThresholdEngine)->assess(100, 100, [70, 85, 95]);
     }
 
     #[Test]
@@ -87,6 +87,6 @@ final class ThresholdEngineTest extends UnitTestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        (new ThresholdEngine())->assess(100, 100, [70, 95, 85, 100]);
+        (new ThresholdEngine)->assess(100, 100, [70, 95, 85, 100]);
     }
 }

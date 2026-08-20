@@ -2,11 +2,12 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Models\RuleProposal;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\RuleProposal
+ * @mixin RuleProposal
  */
 class RuleProposalResource extends JsonResource
 {
@@ -20,11 +21,11 @@ class RuleProposalResource extends JsonResource
             'rule_id' => $this->rule_id,
             'tax_type' => $this->tax_type,
             'rule_name' => $this->rule_name,
-            'effective_from' => $this->effective_from?->toDateString(),
+            'effective_from' => $this->effective_from->toDateString(),
             'effective_to' => $this->effective_to?->toDateString(),
             'tax_year' => $this->tax_year,
             'value' => $this->value,
-            'unit' => $this->unit?->value,
+            'unit' => $this->unit->value,
             'calculation_method' => $this->calculation_method,
             'source_url' => $this->source_url,
             'source_document' => $this->source_document,

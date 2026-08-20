@@ -16,9 +16,7 @@ use App\Domain\TaxRules\TaxRuleRepository;
  */
 final class InterestExposureEngine
 {
-    public function __construct(private readonly TaxRuleRepository $rules)
-    {
-    }
+    public function __construct(private readonly TaxRuleRepository $rules) {}
 
     public function assess(InterestExposureInput $input): InterestExposureResult
     {

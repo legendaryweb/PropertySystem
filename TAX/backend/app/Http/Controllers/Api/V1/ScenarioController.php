@@ -20,9 +20,7 @@ use Illuminate\Http\JsonResponse;
  */
 class ScenarioController extends Controller
 {
-    public function __construct(private readonly ScenarioEngine $engine)
-    {
-    }
+    public function __construct(private readonly ScenarioEngine $engine) {}
 
     public function store(StoreScenarioCalculationRequest $request): JsonResponse
     {

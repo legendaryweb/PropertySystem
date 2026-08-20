@@ -26,7 +26,7 @@ final class LoanForecastEngineTest extends UnitTestCase
             endDate: new DateTimeImmutable('2027-02-28'),
         );
 
-        $forecast = (new LoanForecastEngine())->forecast($term);
+        $forecast = (new LoanForecastEngine)->forecast($term);
 
         $this->assertSame(720_000, $forecast->totalInterestCents);    // R7,200
         $this->assertSame(18_000_000, $forecast->finalBalanceCents);  // unchanged
@@ -44,7 +44,7 @@ final class LoanForecastEngineTest extends UnitTestCase
             capitalisesInterest: false,
         );
 
-        $forecast = (new LoanForecastEngine())->forecast($term);
+        $forecast = (new LoanForecastEngine)->forecast($term);
 
         // Balance never moves — accrued interest is tracked separately (K §11.2).
         $this->assertSame(10_000_000, $forecast->finalBalanceCents);
@@ -64,7 +64,7 @@ final class LoanForecastEngineTest extends UnitTestCase
             capitalisationIntervalMonths: 12,
         );
 
-        $forecast = (new LoanForecastEngine())->forecast($term);
+        $forecast = (new LoanForecastEngine)->forecast($term);
 
         $this->assertSame(11_200_000, $forecast->finalBalanceCents);     // R112,000
         $this->assertSame(2_544_000, $forecast->totalInterestCents);     // R12,000 + R13,440
@@ -85,7 +85,7 @@ final class LoanForecastEngineTest extends UnitTestCase
             ],
         );
 
-        $forecast = (new LoanForecastEngine())->forecast($term);
+        $forecast = (new LoanForecastEngine)->forecast($term);
 
         // 10,000,000 − 1,000,000 + 500,000 — the advance increases, never nets.
         $this->assertSame(9_500_000, $forecast->finalBalanceCents);
@@ -105,7 +105,7 @@ final class LoanForecastEngineTest extends UnitTestCase
             movements: $movements,
         );
 
-        $forecast = (new LoanForecastEngine())->forecast($term);
+        $forecast = (new LoanForecastEngine)->forecast($term);
 
         $this->assertSame($expectedFinalCents, $forecast->finalBalanceCents);
     }
@@ -163,7 +163,7 @@ final class LoanForecastEngineTest extends UnitTestCase
             ],
         );
 
-        $forecast = (new LoanForecastEngine())->forecast($term);
+        $forecast = (new LoanForecastEngine)->forecast($term);
 
         $this->assertCount(2, $forecast->segments);
         $this->assertSame(10_000_000, $forecast->segments[0]->balanceCents);

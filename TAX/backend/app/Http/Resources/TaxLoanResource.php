@@ -25,7 +25,7 @@ class TaxLoanResource extends JsonResource
             'interest_paid_cents' => $this->interest_paid_cents,
             'interest_unpaid_cents' => $this->interest_unpaid_cents,
             'capitalises_interest' => $this->capitalises_interest,
-            'start_date' => $this->start_date?->toDateString(),
+            'start_date' => $this->start_date->toDateString(),
             'maturity' => $this->maturity?->toDateString(),
             'notes' => $this->notes,
             'lender' => new TaxEntityResource($this->whenLoaded('lender')),

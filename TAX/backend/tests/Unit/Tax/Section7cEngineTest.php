@@ -22,6 +22,7 @@ use Tests\Support\UnitTestCase;
 final class Section7cEngineTest extends UnitTestCase
 {
     private const CONSTANT_775 = __DIR__.'/../../Fixtures/SarsRules/section7c_constant_775.json';
+
     private const EMPTY = __DIR__.'/../../Fixtures/SarsRules/empty.json';
 
     #[Test]
@@ -70,7 +71,7 @@ final class Section7cEngineTest extends UnitTestCase
     public function a_mid_year_rate_change_splits_into_segments_and_sums_them(): void
     {
         // The production catalogue moves 7.75% → 8.00% on 2026-06-01.
-        $engine = new Section7cEngine(new FakeTaxRuleRepository());
+        $engine = new Section7cEngine(new FakeTaxRuleRepository);
         $result = $engine->calculate(new Section7cInput(
             segments: $this->segments(18_000_000, 400, '2026-03-01', '2027-02-28'),
             contractualRateBps: 400,
@@ -173,6 +174,6 @@ final class Section7cEngineTest extends UnitTestCase
     {
         $term = new LoanTerm($principalCents, $rateBps, new DateTimeImmutable($from), new DateTimeImmutable($to));
 
-        return (new LoanForecastEngine())->forecast($term)->segments;
+        return (new LoanForecastEngine)->forecast($term)->segments;
     }
 }

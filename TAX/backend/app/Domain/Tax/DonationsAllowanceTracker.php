@@ -21,9 +21,7 @@ use DateTimeImmutable;
  */
 final class DonationsAllowanceTracker
 {
-    public function __construct(private readonly TaxRuleRepository $rules)
-    {
-    }
+    public function __construct(private readonly TaxRuleRepository $rules) {}
 
     public function assess(
         string $taxYear,

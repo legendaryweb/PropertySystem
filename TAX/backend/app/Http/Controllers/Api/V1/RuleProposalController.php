@@ -18,9 +18,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  */
 class RuleProposalController extends Controller
 {
-    public function __construct(private readonly RuleProposalService $proposals)
-    {
-    }
+    public function __construct(private readonly RuleProposalService $proposals) {}
 
     public function store(StoreRuleProposalRequest $request): RuleProposalResource
     {

@@ -21,9 +21,7 @@ use RuntimeException;
  */
 final class RuleProposalService
 {
-    public function __construct(private readonly EloquentTaxRuleRepository $rules)
-    {
-    }
+    public function __construct(private readonly EloquentTaxRuleRepository $rules) {}
 
     /**
      * @param  array<string, mixed>  $data

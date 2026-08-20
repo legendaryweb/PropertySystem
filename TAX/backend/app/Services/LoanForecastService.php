@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Domain\Tax\LoanForecast;
 use App\Domain\Tax\LoanForecastEngine;
 use App\Domain\Tax\LoanMovement;
-use App\Domain\Tax\Money;
 use App\Domain\Tax\LoanTerm;
+use App\Domain\Tax\Money;
 use App\Models\TaxLoan;
 use DateTimeImmutable;
 
@@ -17,9 +17,7 @@ use DateTimeImmutable;
  */
 final class LoanForecastService
 {
-    public function __construct(private readonly LoanForecastEngine $engine)
-    {
-    }
+    public function __construct(private readonly LoanForecastEngine $engine) {}
 
     public function forecast(TaxLoan $loan, DateTimeImmutable $endDate): LoanForecast
     {

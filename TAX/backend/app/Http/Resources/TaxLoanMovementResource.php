@@ -16,9 +16,9 @@ class TaxLoanMovementResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'type' => $this->type?->value,
+            'type' => $this->type->value,
             'amount_cents' => $this->amount_cents,
-            'occurred_on' => $this->occurred_on?->toDateString(),
+            'occurred_on' => $this->occurred_on->toDateString(),
             'note' => $this->note,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

@@ -5,6 +5,7 @@ namespace Tests\Unit\Tax;
 use App\Domain\Tax\AffectedCalculation;
 use App\Domain\Tax\RuleChange;
 use App\Domain\Tax\RuleChangeImpactEngine;
+use App\Domain\Tax\RuleChangeImpactResult;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\UnitTestCase;
@@ -19,7 +20,7 @@ final class RuleChangeImpactEngineTest extends UnitTestCase
     #[Test]
     public function identifies_affected_calculations_by_the_superseded_row_id(): void
     {
-        $result = (new RuleChangeImpactEngine())->assess(
+        $result = (new RuleChangeImpactEngine)->assess(
             $this->change(retrospective: false),
             $this->calculations(),
         );
@@ -33,7 +34,7 @@ final class RuleChangeImpactEngineTest extends UnitTestCase
     #[Test]
     public function a_retrospective_change_flags_completed_years_for_review_not_restatement(): void
     {
-        $result = (new RuleChangeImpactEngine())->assess(
+        $result = (new RuleChangeImpactEngine)->assess(
             $this->change(retrospective: true),
             $this->calculations(),
         );
@@ -47,7 +48,7 @@ final class RuleChangeImpactEngineTest extends UnitTestCase
     #[Test]
     public function produces_the_k_15_change_summary(): void
     {
-        $result = (new RuleChangeImpactEngine())->assess(
+        $result = (new RuleChangeImpactEngine)->assess(
             $this->change(retrospective: true),
             $this->calculations(),
         );
@@ -66,10 +67,10 @@ final class RuleChangeImpactEngineTest extends UnitTestCase
     #[Test]
     public function the_summary_includes_projected_tax_impact_when_supplied(): void
     {
-        $engine = new RuleChangeImpactEngine();
+        $engine = new RuleChangeImpactEngine;
         $base = $engine->assess($this->change(retrospective: false), $this->calculations());
 
-        $withImpact = new \App\Domain\Tax\RuleChangeImpactResult(
+        $withImpact = new RuleChangeImpactResult(
             change: $base->change,
             affected: $base->affected,
             toRecalculate: $base->toRecalculate,
@@ -84,7 +85,7 @@ final class RuleChangeImpactEngineTest extends UnitTestCase
     #[Test]
     public function a_change_matching_no_calculation_affects_nothing(): void
     {
-        $result = (new RuleChangeImpactEngine())->assess(
+        $result = (new RuleChangeImpactEngine)->assess(
             $this->change(retrospective: false),
             [new AffectedCalculation('Unrelated', 'row-OTHER', '2026/27', false)],
         );

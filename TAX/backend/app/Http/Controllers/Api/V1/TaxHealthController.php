@@ -19,9 +19,7 @@ use Illuminate\Http\Request;
  */
 class TaxHealthController extends Controller
 {
-    public function __construct(private readonly TaxHealthService $health)
-    {
-    }
+    public function __construct(private readonly TaxHealthService $health) {}
 
     public function show(Request $request, string $taxProfile): JsonResponse
     {

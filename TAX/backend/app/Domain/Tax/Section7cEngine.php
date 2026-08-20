@@ -18,9 +18,7 @@ use DateTimeImmutable;
  */
 final class Section7cEngine
 {
-    public function __construct(private readonly TaxRuleRepository $rules)
-    {
-    }
+    public function __construct(private readonly TaxRuleRepository $rules) {}
 
     public function calculate(Section7cInput $input): Section7cResult
     {

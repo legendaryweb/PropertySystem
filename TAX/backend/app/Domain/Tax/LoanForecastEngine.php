@@ -20,9 +20,6 @@ use DateTimeImmutable;
  */
 final class LoanForecastEngine
 {
-    /**
-     * @return list<LoanForecastSegment>
-     */
     public function forecast(LoanTerm $term): LoanForecast
     {
         $start = $term->startDate;

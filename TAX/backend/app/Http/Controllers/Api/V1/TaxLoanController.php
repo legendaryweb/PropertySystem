@@ -23,9 +23,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class TaxLoanController extends Controller
 {
-    public function __construct(private readonly LoanForecastService $forecastService)
-    {
-    }
+    public function __construct(private readonly LoanForecastService $forecastService) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {

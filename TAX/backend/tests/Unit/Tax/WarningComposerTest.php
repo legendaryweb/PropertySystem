@@ -20,7 +20,7 @@ final class WarningComposerTest extends UnitTestCase
     {
         parent::setUp();
 
-        $this->composer = new WarningComposer();
+        $this->composer = new WarningComposer;
     }
 
     #[Test]
