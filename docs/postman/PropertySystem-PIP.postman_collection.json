@@ -1,0 +1,1253 @@
+{
+  "info": {
+    "_postman_id": "b8f7c3d1-9a2e-4f5b-8c1d-pip-property-intel",
+    "name": "PropertySystem — PIP (Property Intelligence)",
+    "description": "# PIP (Property Intelligence Platform) API\n\nPostman collection for the **property intelligence** subsystem. Every URL is built from **collection variables**, so changing one variable updates every endpoint in the collection.\n\n## Central variables (edit once, applies everywhere)\n\n| Variable | Default | Purpose |\n| --- | --- | --- |\n| `host` | `http://localhost:8081` | API origin — swap to `http://169.58.168.18` for Contabo |\n| `frontend_url` | `http://localhost:5174` | SPA origin used for Sanctum's stateful/Referer check |\n| `email` | `admin@pip.local` | Default login |\n| `password` | `password` | Default login |\n| `bearer_token` | _(empty)_ | Optional service/machine token — set to switch to bearer auth |\n\n## Authentication\n\nTwo modes, controlled entirely by the `bearer_token` variable:\n\n1. **Human session (default)** — `bearer_token` is empty. Run the **Auth** folder's *Get CSRF Cookie* then *Login* first; the session cookie is stored in Postman's cookie jar and reused automatically.\n2. **Machine token** — set `bearer_token` to a token issued by `php artisan service:token {consumer}`. The collection then sends `Authorization: Bearer …` and drops the stateful headers.\n\n## Getting started\n\n1. Import this collection.\n2. (Optional) edit `host` to point at your environment.\n3. Run **1. Auth & Health → Get CSRF Cookie**, then **Login**.\n4. Call any endpoint; fill `{id}` placeholders from earlier responses (they map to collection variables such as `property_id`).\n\nSee [`PIP/CHANGELOG.md`](../../PIP/CHANGELOG.md) and [`docs/api/openapi.yaml`](../api/openapi.yaml).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "host", "value": "http://localhost:8081", "type": "string" },
+    { "key": "frontend_url", "value": "http://localhost:5174", "type": "string" },
+    { "key": "email", "value": "admin@pip.local", "type": "string" },
+    { "key": "password", "value": "password", "type": "string" },
+    { "key": "xsrf_token", "value": "", "type": "string" },
+    { "key": "xsrf_cookie", "value": "pip-xsrf-token", "type": "string" },
+    { "key": "bearer_token", "value": "", "type": "string" },
+    { "key": "property_id", "value": "", "type": "string" },
+    { "key": "fact_id", "value": "", "type": "string" },
+    { "key": "evidence_id", "value": "", "type": "string" },
+    { "key": "observation_id", "value": "", "type": "string" },
+    { "key": "complex_id", "value": "", "type": "string" },
+    { "key": "suburb_id", "value": "", "type": "string" },
+    { "key": "municipality_id", "value": "", "type": "string" },
+    { "key": "developer_id", "value": "", "type": "string" },
+    { "key": "managing_agent_id", "value": "", "type": "string" },
+    { "key": "body_corporate_id", "value": "", "type": "string" },
+    { "key": "estate_agent_id", "value": "", "type": "string" },
+    { "key": "inspection_id", "value": "", "type": "string" },
+    { "key": "document_id", "value": "", "type": "string" },
+    { "key": "deal_id", "value": "", "type": "string" },
+    { "key": "user_id", "value": "", "type": "string" },
+    { "key": "entity_type", "value": "property", "type": "string" },
+    { "key": "entity_id", "value": "1", "type": "string" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Sanctum auth bootstrap: session (cookie) by default, bearer opt-in.",
+          "const bearer = pm.collectionVariables.get('bearer_token');",
+          "if (bearer) {",
+          "    pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + bearer });",
+          "    pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });",
+          "    return;",
+          "}",
+          "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });",
+          "pm.request.headers.upsert({ key: 'X-Requested-With', value: 'XMLHttpRequest' });",
+          "const frontend = pm.collectionVariables.get('frontend_url');",
+          "if (frontend) {",
+          "    pm.request.headers.upsert({ key: 'Referer', value: frontend });",
+          "    pm.request.headers.upsert({ key: 'Origin', value: frontend });",
+          "}",
+          "const method = (pm.request.method || '').toUpperCase();",
+          "if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {",
+          "    let xsrf = pm.collectionVariables.get('xsrf_token');",
+          "    if (!xsrf) {",
+          "        const cookieName = pm.collectionVariables.get('xsrf_cookie') || 'pip-xsrf-token';",
+          "        const cookie = pm.cookies.get(cookieName) || pm.cookies.get('XSRF-TOKEN');",
+          "        if (cookie) {",
+          "            const raw = (typeof cookie === 'string') ? cookie : ((cookie && cookie.value) ? cookie.value : String(cookie));",
+          "            try { xsrf = decodeURIComponent(raw); } catch (e) { xsrf = raw; }",
+          "            if (xsrf) { pm.collectionVariables.set('xsrf_token', xsrf); }",
+          "        }",
+          "    }",
+          "    if (xsrf) {",
+          "        pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: xsrf });",
+          "    }",
+          "}",
+          "// Empty unquoted {{id}} values produce invalid JSON (`\"municipality_id\": ,`).",
+          "// Laravel then never sees `name` and reports it as required. Quote every id.",
+          "if (pm.request.body && pm.request.body.mode === 'raw') {",
+          "    const raw = pm.variables.replaceIn(pm.request.body.raw || '');",
+          "    const trimmed = raw.trim();",
+          "    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {",
+          "        try { JSON.parse(raw); }",
+          "        catch (e) {",
+          "            throw new Error('Body is not valid JSON after substituting variables. Quote ids, e.g. \\\"municipality_id\\\": \\\"{{municipality_id}}\\\". An empty unquoted variable becomes `key: ,` and Laravel reports unrelated fields as required.');",
+          "        }",
+          "    }",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Persist resource ids from successful List/Create so later requests stay valid JSON.",
+          "if (pm.response.code < 200 || pm.response.code >= 300) { return; }",
+          "let json; try { json = pm.response.json(); } catch (e) { return; }",
+          "const data = json && json.data;",
+          "if (!data) { return; }",
+          "const rec = Array.isArray(data) ? data[0] : data;",
+          "if (!rec || rec.id == null) { return; }",
+          "const path = pm.request.url.getPath();",
+          "const pairs = [",
+          "    ['/properties', 'property_id'],",
+          "    ['/knowledge/facts', 'fact_id'],",
+          "    ['/evidence', 'evidence_id'],",
+          "    ['/observations', 'observation_id'],",
+          "    ['/complexes', 'complex_id'],",
+          "    ['/suburbs', 'suburb_id'],",
+          "    ['/municipalities', 'municipality_id'],",
+          "    ['/developers', 'developer_id'],",
+          "    ['/managing-agents', 'managing_agent_id'],",
+          "    ['/body-corporates', 'body_corporate_id'],",
+          "    ['/estate-agents', 'estate_agent_id'],",
+          "    ['/inspections', 'inspection_id'],",
+          "    ['/documents', 'document_id'],",
+          "    ['/deals', 'deal_id'],",
+          "    ['/admin/users', 'user_id']",
+          "];",
+          "for (const [needle, key] of pairs) {",
+          "    if (path.indexOf(needle) !== -1) {",
+          "        pm.collectionVariables.set(key, String(rec.id));",
+          "        break;",
+          "    }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/up", "host": ["{{host}}"], "path": ["up"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get CSRF Cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Store the XSRF token (URL-decoded) for subsequent write requests.",
+                  "const cookieName = pm.collectionVariables.get('xsrf_cookie') || 'pip-xsrf-token';",
+                  "const xsrfCookie = pm.cookies.get(cookieName) || pm.cookies.get('XSRF-TOKEN');",
+                  "if (xsrfCookie) {",
+                  "    const raw = (typeof xsrfCookie === 'string') ? xsrfCookie : ((xsrfCookie && xsrfCookie.value) ? xsrfCookie.value : String(xsrfCookie));",
+                  "    let decoded; try { decoded = decodeURIComponent(raw); } catch (e) { decoded = raw; }",
+                  "    pm.collectionVariables.set('xsrf_token', decoded);",
+                  "} else {",
+                  "    const headers = pm.response.headers.all ? pm.response.headers.all() : [];",
+                  "    const escaped = cookieName.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');",
+                  "    const pattern = new RegExp('(?:' + escaped + '|XSRF-TOKEN)=([^;]+)');",
+                  "    for (const h of headers) {",
+                  "        if (h.key && h.key.toLowerCase() === 'set-cookie') {",
+                  "            const m = pattern.exec(h.value || '');",
+                  "            if (m) { let d; try { d = decodeURIComponent(m[1]); } catch (e) { d = m[1]; } pm.collectionVariables.set('xsrf_token', d); break; }",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/sanctum/csrf-cookie", "host": ["{{host}}"], "path": ["sanctum", "csrf-cookie"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/auth/login", "host": ["{{host}}"], "path": ["api", "v1", "auth", "login"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Current User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/auth/user", "host": ["{{host}}"], "path": ["api", "v1", "auth", "user"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/auth/logout", "host": ["{{host}}"], "path": ["api", "v1", "auth", "logout"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Dashboard & Change Feed",
+      "item": [
+        {
+          "name": "Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/dashboard/summary", "host": ["{{host}}"], "path": ["api", "v1", "dashboard", "summary"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Change Feed (outbox)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/api/v1/changes?since=0&limit=100",
+              "host": ["{{host}}"],
+              "path": ["api", "v1", "changes"],
+              "query": [
+                { "key": "since", "value": "0" },
+                { "key": "limit", "value": "100" }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Properties",
+      "item": [
+        {
+          "name": "List Properties",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/properties", "host": ["{{host}}"], "path": ["api", "v1", "properties"] }
+          },
+          "response": []
+        },
+        {
+          "name": "List Properties (paginated)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/api/v1/properties?paginate=1&per_page=50",
+              "host": ["{{host}}"],
+              "path": ["api", "v1", "properties"],
+              "query": [
+                { "key": "paginate", "value": "1" },
+                { "key": "per_page", "value": "50" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Property",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/properties/{{property_id}}", "host": ["{{host}}"], "path": ["api", "v1", "properties", "{{property_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Property Price History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/properties/{{property_id}}/price-history", "host": ["{{host}}"], "path": ["api", "v1", "properties", "{{property_id}}", "price-history"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Property",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"Unit 99, Example Estate\",\n  \"complex_id\": \"{{complex_id}}\",\n  \"suburb_id\": \"{{suburb_id}}\",\n  \"erf_number\": \"ERF-0001\",\n  \"scheme_name\": \"Example Estate\",\n  \"scheme_number\": \"12\",\n  \"unit_number\": \"99\",\n  \"bedrooms\": 2,\n  \"bathrooms\": 1,\n  \"listing_price\": 1250000,\n  \"monthly_levies\": 1600,\n  \"monthly_rates\": 750,\n  \"latitude\": -25.86,\n  \"longitude\": 28.18\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/properties", "host": ["{{host}}"], "path": ["api", "v1", "properties"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Property",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listing_price\": 1190000,\n  \"description\": \"Updated asking price.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/properties/{{property_id}}", "host": ["{{host}}"], "path": ["api", "v1", "properties", "{{property_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Property",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/properties/{{property_id}}", "host": ["{{host}}"], "path": ["api", "v1", "properties", "{{property_id}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Knowledge & Evidence",
+      "item": [
+        {
+          "name": "List Facts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/knowledge/facts", "host": ["{{host}}"], "path": ["api", "v1", "knowledge", "facts"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Fact",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/knowledge/facts/{{fact_id}}", "host": ["{{host}}"], "path": ["api", "v1", "knowledge", "facts", "{{fact_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Fact Evidence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/knowledge/facts/{{fact_id}}/evidence", "host": ["{{host}}"], "path": ["api", "v1", "knowledge", "facts", "{{fact_id}}", "evidence"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Fact",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entity_type\": \"{{entity_type}}\",\n  \"entity_id\": \"{{entity_id}}\",\n  \"fact_key\": \"market_value\",\n  \"fact_value\": { \"amount\": 1250000, \"currency\": \"ZAR\" },\n  \"evidence_ids\": [1],\n  \"confidence\": 0.85,\n  \"verification_status\": \"verified\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/knowledge/facts", "host": ["{{host}}"], "path": ["api", "v1", "knowledge", "facts"] }
+          },
+          "response": []
+        },
+        {
+          "name": "List Evidence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/evidence", "host": ["{{host}}"], "path": ["api", "v1", "evidence"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Evidence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/evidence/{{evidence_id}}", "host": ["{{host}}"], "path": ["api", "v1", "evidence", "{{evidence_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Evidence",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"Property24 Listing\",\n  \"source_type\": \"listing\",\n  \"entity_type\": \"{{entity_type}}\",\n  \"entity_id\": \"{{entity_id}}\",\n  \"url\": \"https://property24.co.za/centurion\",\n  \"confidence\": 0.85,\n  \"verified\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/evidence", "host": ["{{host}}"], "path": ["api", "v1", "evidence"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Evidence",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verified\": true,\n  \"confidence\": 0.9\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/evidence/{{evidence_id}}", "host": ["{{host}}"], "path": ["api", "v1", "evidence", "{{evidence_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Evidence",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/evidence/{{evidence_id}}", "host": ["{{host}}"], "path": ["api", "v1", "evidence", "{{evidence_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "List Observations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/observations", "host": ["{{host}}"], "path": ["api", "v1", "observations"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Observation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/observations/{{observation_id}}", "host": ["{{host}}"], "path": ["api", "v1", "observations", "{{observation_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Observation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"visit\",\n  \"content\": \"Property in good condition.\",\n  \"entity_type\": \"{{entity_type}}\",\n  \"entity_id\": \"{{entity_id}}\",\n  \"observed_at\": \"2026-08-22\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/observations", "host": ["{{host}}"], "path": ["api", "v1", "observations"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Observation",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Updated observation note.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/observations/{{observation_id}}", "host": ["{{host}}"], "path": ["api", "v1", "observations", "{{observation_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Observation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/observations/{{observation_id}}", "host": ["{{host}}"], "path": ["api", "v1", "observations", "{{observation_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Timeline",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/timeline/{{entity_type}}/{{entity_id}}", "host": ["{{host}}"], "path": ["api", "v1", "timeline", "{{entity_type}}", "{{entity_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Timeline Event",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entity_type\": \"{{entity_type}}\",\n  \"entity_id\": \"{{entity_id}}\",\n  \"event_type\": \"property_listed\",\n  \"payload\": { \"note\": \"Listed at new asking price.\" },\n  \"occurred_at\": \"2026-08-22\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/timeline", "host": ["{{host}}"], "path": ["api", "v1", "timeline"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Reference Data",
+      "item": [
+        {
+          "name": "Complexes",
+          "item": [
+            {
+              "name": "List Complexes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/complexes", "host": ["{{host}}"], "path": ["api", "v1", "complexes"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Complex",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/complexes/{{complex_id}}", "host": ["{{host}}"], "path": ["api", "v1", "complexes", "{{complex_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Create Complex",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Complex\",\n  \"construction_year\": 2020,\n  \"unit_count\": 40\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/complexes", "host": ["{{host}}"], "path": ["api", "v1", "complexes"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Complex",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Complex (renamed)\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/complexes/{{complex_id}}", "host": ["{{host}}"], "path": ["api", "v1", "complexes", "{{complex_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Complex",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/complexes/{{complex_id}}", "host": ["{{host}}"], "path": ["api", "v1", "complexes", "{{complex_id}}"] }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Suburbs",
+          "item": [
+            {
+              "name": "List Suburbs",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/suburbs", "host": ["{{host}}"], "path": ["api", "v1", "suburbs"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Suburb",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/suburbs/{{suburb_id}}", "host": ["{{host}}"], "path": ["api", "v1", "suburbs", "{{suburb_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Create Suburb",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Doringkloof\",\n  \"municipality_id\": \"{{municipality_id}}\",\n  \"postal_code\": \"0157\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/suburbs", "host": ["{{host}}"], "path": ["api", "v1", "suburbs"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Suburb",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Suburb (renamed)\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/suburbs/{{suburb_id}}", "host": ["{{host}}"], "path": ["api", "v1", "suburbs", "{{suburb_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Suburb",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/suburbs/{{suburb_id}}", "host": ["{{host}}"], "path": ["api", "v1", "suburbs", "{{suburb_id}}"] }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Municipalities",
+          "item": [
+            {
+              "name": "List Municipalities",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/municipalities", "host": ["{{host}}"], "path": ["api", "v1", "municipalities"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Municipality",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/municipalities/{{municipality_id}}", "host": ["{{host}}"], "path": ["api", "v1", "municipalities", "{{municipality_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Create Municipality",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Municipality\",\n  \"province\": \"Gauteng\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/municipalities", "host": ["{{host}}"], "path": ["api", "v1", "municipalities"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Municipality",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Municipality (renamed)\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/municipalities/{{municipality_id}}", "host": ["{{host}}"], "path": ["api", "v1", "municipalities", "{{municipality_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Municipality",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/municipalities/{{municipality_id}}", "host": ["{{host}}"], "path": ["api", "v1", "municipalities", "{{municipality_id}}"] }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Developers",
+          "item": [
+            {
+              "name": "List Developers",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/developers", "host": ["{{host}}"], "path": ["api", "v1", "developers"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Developer",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/developers/{{developer_id}}", "host": ["{{host}}"], "path": ["api", "v1", "developers", "{{developer_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Create Developer",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Developer\",\n  \"contact_email\": \"dev@example.com\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/developers", "host": ["{{host}}"], "path": ["api", "v1", "developers"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Developer",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Developer (renamed)\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/developers/{{developer_id}}", "host": ["{{host}}"], "path": ["api", "v1", "developers", "{{developer_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Developer",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/developers/{{developer_id}}", "host": ["{{host}}"], "path": ["api", "v1", "developers", "{{developer_id}}"] }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Managing Agents",
+          "item": [
+            {
+              "name": "List Managing Agents",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/managing-agents", "host": ["{{host}}"], "path": ["api", "v1", "managing-agents"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Managing Agent",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/managing-agents/{{managing_agent_id}}", "host": ["{{host}}"], "path": ["api", "v1", "managing-agents", "{{managing_agent_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Create Managing Agent",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Managing Agent\",\n  \"contact_email\": \"agent@example.com\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/managing-agents", "host": ["{{host}}"], "path": ["api", "v1", "managing-agents"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Managing Agent",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Managing Agent (renamed)\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/managing-agents/{{managing_agent_id}}", "host": ["{{host}}"], "path": ["api", "v1", "managing-agents", "{{managing_agent_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Managing Agent",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/managing-agents/{{managing_agent_id}}", "host": ["{{host}}"], "path": ["api", "v1", "managing-agents", "{{managing_agent_id}}"] }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Body Corporates",
+          "item": [
+            {
+              "name": "List Body Corporates",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/body-corporates", "host": ["{{host}}"], "path": ["api", "v1", "body-corporates"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Body Corporate",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/body-corporates/{{body_corporate_id}}", "host": ["{{host}}"], "path": ["api", "v1", "body-corporates", "{{body_corporate_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Create Body Corporate",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Body Corporate\",\n  \"registration_number\": \"BC-123\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/body-corporates", "host": ["{{host}}"], "path": ["api", "v1", "body-corporates"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Body Corporate",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Body Corporate (renamed)\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/body-corporates/{{body_corporate_id}}", "host": ["{{host}}"], "path": ["api", "v1", "body-corporates", "{{body_corporate_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Body Corporate",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/body-corporates/{{body_corporate_id}}", "host": ["{{host}}"], "path": ["api", "v1", "body-corporates", "{{body_corporate_id}}"] }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Estate Agents",
+          "item": [
+            {
+              "name": "List Estate Agents",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/estate-agents", "host": ["{{host}}"], "path": ["api", "v1", "estate-agents"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Estate Agent",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/estate-agents/{{estate_agent_id}}", "host": ["{{host}}"], "path": ["api", "v1", "estate-agents", "{{estate_agent_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Create Estate Agent",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Estate Agent\",\n  \"agency\": \"Example Agency\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/estate-agents", "host": ["{{host}}"], "path": ["api", "v1", "estate-agents"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Estate Agent",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Example Estate Agent (renamed)\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/estate-agents/{{estate_agent_id}}", "host": ["{{host}}"], "path": ["api", "v1", "estate-agents", "{{estate_agent_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Estate Agent",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/estate-agents/{{estate_agent_id}}", "host": ["{{host}}"], "path": ["api", "v1", "estate-agents", "{{estate_agent_id}}"] }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Inspections",
+          "item": [
+            {
+              "name": "List Inspections",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/inspections", "host": ["{{host}}"], "path": ["api", "v1", "inspections"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Inspection",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/inspections/{{inspection_id}}", "host": ["{{host}}"], "path": ["api", "v1", "inspections", "{{inspection_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Create Inspection",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"property_id\": \"{{property_id}}\",\n  \"type\": \"inspection\",\n  \"findings\": \"No issues found.\",\n  \"inspected_at\": \"2026-08-22\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/inspections", "host": ["{{host}}"], "path": ["api", "v1", "inspections"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Inspection",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"findings\": \"Updated findings.\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": { "raw": "{{host}}/api/v1/inspections/{{inspection_id}}", "host": ["{{host}}"], "path": ["api", "v1", "inspections", "{{inspection_id}}"] }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Inspection",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": { "raw": "{{host}}/api/v1/inspections/{{inspection_id}}", "host": ["{{host}}"], "path": ["api", "v1", "inspections", "{{inspection_id}}"] }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Documents",
+      "item": [
+        {
+          "name": "List Documents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/documents", "host": ["{{host}}"], "path": ["api", "v1", "documents"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Document",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/documents/{{document_id}}", "host": ["{{host}}"], "path": ["api", "v1", "documents", "{{document_id}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Deals",
+      "item": [
+        {
+          "name": "List Deals",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/deals", "host": ["{{host}}"], "path": ["api", "v1", "deals"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Deal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/deals/{{deal_id}}", "host": ["{{host}}"], "path": ["api", "v1", "deals", "{{deal_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Dismiss Deal",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/deals/{{deal_id}}/dismiss", "host": ["{{host}}"], "path": ["api", "v1", "deals", "{{deal_id}}", "dismiss"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Rescore Deal",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/deals/{{deal_id}}/rescore", "host": ["{{host}}"], "path": ["api", "v1", "deals", "{{deal_id}}", "rescore"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Explain Deal",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/deals/{{deal_id}}/explain", "host": ["{{host}}"], "path": ["api", "v1", "deals", "{{deal_id}}", "explain"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8. Search & AI",
+      "item": [
+        {
+          "name": "Search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/api/v1/search?q=centurion",
+              "host": ["{{host}}"],
+              "path": ["api", "v1", "search"],
+              "query": [{ "key": "q", "value": "centurion" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AI Complete",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"task\": \"summarise\",\n  \"data\": {},\n  \"facts\": []\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/ai/complete", "host": ["{{host}}"], "path": ["api", "v1", "ai", "complete"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9. Ingest",
+      "item": [
+        {
+          "name": "Ingest Data",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"property_listing\",\n  \"address\": \"Unit 12, Die Hoewes Park Estate\",\n  \"external_source\": \"property24\",\n  \"external_id\": \"centurion-12\",\n  \"listing_price\": 1850000,\n  \"bedrooms\": 3,\n  \"bathrooms\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/ingest", "host": ["{{host}}"], "path": ["api", "v1", "ingest"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. Calculations",
+      "item": [
+        {
+          "name": "Financial Calculation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monthly_rent\": 12500,\n  \"deposit\": 185000,\n  \"bond_rate_annual\": 11.75,\n  \"bond_term_years\": 20,\n  \"monthly_insurance\": 600,\n  \"vacancy_percent\": 5,\n  \"maintenance_percent\": 10,\n  \"management_percent\": 8\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/calculations/financial/{{property_id}}", "host": ["{{host}}"], "path": ["api", "v1", "calculations", "financial", "{{property_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Risk Calculation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_scores\": { \"location\": 70, \"condition\": 80, \"tenant\": 60 }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/calculations/risk/{{property_id}}", "host": ["{{host}}"], "path": ["api", "v1", "calculations", "risk", "{{property_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Investment Calculation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"net_yield\": 6.5,\n  \"gross_yield\": 8.2,\n  \"monthly_cash_flow\": 1500,\n  \"risk_score\": 40\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/calculations/investment/{{property_id}}", "host": ["{{host}}"], "path": ["api", "v1", "calculations", "investment", "{{property_id}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "11. Registry",
+      "item": [
+        {
+          "name": "Resolve Property",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"property24\",\n  \"source_ref\": \"centurion-12\",\n  \"scheme_name\": \"Die Hoewes Park Estate\",\n  \"scheme_number\": \"12\",\n  \"unit_number\": \"12\",\n  \"suburb\": \"Die Hoewes\",\n  \"municipality\": \"City of Tshwane\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/registry/resolve", "host": ["{{host}}"], "path": ["registry", "resolve"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "12. Admin",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/admin/users", "host": ["{{host}}"], "path": ["api", "v1", "admin", "users"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"New User\",\n  \"email\": \"user@pip.local\",\n  \"password\": \"secret123\",\n  \"is_admin\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/admin/users", "host": ["{{host}}"], "path": ["api", "v1", "admin", "users"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/admin/users/{{user_id}}", "host": ["{{host}}"], "path": ["api", "v1", "admin", "users", "{{user_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Reset User Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"newsecret123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/admin/users/{{user_id}}/reset-password", "host": ["{{host}}"], "path": ["api", "v1", "admin", "users", "{{user_id}}", "reset-password"] }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

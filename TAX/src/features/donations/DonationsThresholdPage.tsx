@@ -3,19 +3,15 @@ import { useState } from 'react'
 import { PageHeader } from '@property-system/ui'
 import { getTaxHealth, getTaxProfiles } from '../../api/endpoints'
 import { EmptyState, ErrorPanel, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
-import { formatCents } from '../../types'
+import { formatCents, type TaxHealthFigure, type ValueLabel } from '../../types'
 
 const DONATION_KEYS = [
-  'annual_donations_exemption',
-  'donations_exemption_available',
   'taxable_donation',
   'donations_exemption_utilisation',
   'section_7c_deemed_donation',
 ]
 
 const KEY_LABELS: Record<string, string> = {
-  annual_donations_exemption: 'Annual donations exemption',
-  donations_exemption_available: 'Exemption available',
   taxable_donation: 'Taxable donation',
   donations_exemption_utilisation: 'Exemption utilisation',
   section_7c_deemed_donation: 'Section 7C deemed donation',
@@ -27,6 +23,27 @@ const BAND_STYLES: Record<string, string> = {
   ORANGE: 'text-orange-400',
   RED: 'text-red-400',
   CRITICAL: 'text-red-500',
+}
+
+export function exemptionTotalUsed(figures: TaxHealthFigure[]): {
+  totalCents: number | null
+  usedCents: number | null
+  label: ValueLabel
+} | null {
+  const total = figures.find((figure) => figure.key === 'annual_donations_exemption')
+  const available = figures.find((figure) => figure.key === 'donations_exemption_available')
+  if (total == null && available == null) return null
+
+  const totalCents = total?.cents ?? null
+  const availableCents = available?.cents ?? null
+  const usedCents =
+    totalCents != null && availableCents != null ? Math.max(0, totalCents - availableCents) : null
+
+  return {
+    totalCents,
+    usedCents,
+    label: total?.label ?? available?.label ?? 'CALCULATED',
+  }
 }
 
 export function DonationsThresholdPage() {
@@ -58,6 +75,8 @@ export function DonationsThresholdPage() {
   }
 
   const figures = health?.figures.filter((f) => DONATION_KEYS.includes(f.key)) ?? []
+  const exemption = health ? exemptionTotalUsed(health.figures) : null
+  const hasDonationFigures = figures.length > 0 || exemption != null
 
   return (
     <div className="space-y-6">
@@ -84,6 +103,20 @@ export function DonationsThresholdPage() {
         <PageLoader />
       ) : health ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {exemption ? (
+            <Panel>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-slate-400">Donations exemption</span>
+                <ValueLabelBadge label={exemption.label} />
+              </div>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-lg font-semibold text-white">{formatCents(exemption.totalCents)}</span>
+                <span className="text-slate-500">/</span>
+                <span className="text-lg font-semibold text-white">{formatCents(exemption.usedCents)}</span>
+              </div>
+              <p className="mt-2 text-xs text-slate-500">Total / used</p>
+            </Panel>
+          ) : null}
           {figures.map((figure) => (
             <Panel key={figure.key}>
               <div className="flex items-center justify-between gap-2">
@@ -107,7 +140,7 @@ export function DonationsThresholdPage() {
         </div>
       ) : null}
 
-      {health && figures.length === 0 && (
+      {health && !hasDonationFigures && (
         <ErrorPanel message="No donations figures are available for this profile." />
       )}
     </div>

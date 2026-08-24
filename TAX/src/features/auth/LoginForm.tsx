@@ -1,9 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Button, Input } from '@property-system/ui'
 import { useAuth } from './context'
 
 export function LoginForm() {
   const { login } = useAuth()
+  useEffect(() => {
+    document.documentElement.dataset.accent = 'teal'
+  }, [])
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -33,11 +36,11 @@ export function LoginForm() {
     <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-600 text-xl font-bold text-white">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-accent text-xl font-bold text-white">
             TX
           </div>
-          <h1 className="text-2xl font-bold text-white">Tax Intelligence</h1>
-          <p className="mt-2 text-sm text-slate-400">Sign in to access your tax tooling</p>
+          <h1 className="text-2xl font-bold text-white">Tax Management</h1>
+          <p className="mt-2 text-sm text-slate-400">Sign in to collect facts and watch the year-end outcome</p>
         </div>
 
         <form

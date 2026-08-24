@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient, initCsrf } from './client'
 import {
+  createTaxLoan,
   decideRuleProposal,
+  getEstimate,
   getLoanForecast,
   getRuleProposals,
   getTaxEntities,
@@ -15,6 +17,7 @@ vi.mock('./client', () => ({
   apiClient: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
   },
 }))
 
@@ -100,5 +103,33 @@ describe('TAX API endpoints', () => {
     await decideRuleProposal('rp1', 'approve')
     expect(initCsrf).toHaveBeenCalled()
     expect(mockPost).toHaveBeenCalledWith('/rules/proposals/rp1/decision', { decision: 'approve' })
+  })
+
+  it('getEstimate unwraps the year-end estimate', async () => {
+    const estimate = { tax_payable_cents: 18000, value_label: 'CALCULATED' }
+    mockGet.mockResolvedValue({ data: { data: estimate } })
+
+    await expect(getEstimate('p1')).resolves.toEqual(estimate)
+    expect(mockGet).toHaveBeenCalledWith('/tax-profiles/p1/estimate')
+  })
+
+  it('createTaxLoan posts principal as a decimal string and rate in basis points', async () => {
+    const loan = { id: 'l1', principal: '180000.00', rate_bps: 400 }
+    mockPost.mockResolvedValue({ data: { data: loan } })
+
+    const payload = {
+      lender_entity_id: 'e1',
+      borrower_entity_id: 'e2',
+      principal: '180000.00',
+      rate_bps: 400,
+      accrual_frequency: 'annual',
+      payment_frequency: 'annual',
+      capitalises_interest: false,
+      start_date: '2026-03-01',
+    }
+
+    await expect(createTaxLoan(payload)).resolves.toEqual(loan)
+    expect(initCsrf).toHaveBeenCalled()
+    expect(mockPost).toHaveBeenCalledWith('/tax-loans', payload)
   })
 })

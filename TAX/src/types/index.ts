@@ -18,6 +18,13 @@ export interface TaxEntity {
   name: string
   tax_reference_number: string | null
   tax_residency: string | null
+  date_of_birth: string | null
+  identity_number: string | null
+  marital_status: string | null
+  marriage_type: string | null
+  has_disability: boolean
+  medical_scheme_member_months: number
+  medical_scheme_dependants: number
   created_at: string
   updated_at: string
 }
@@ -195,6 +202,129 @@ export interface ApiListResponse<T> {
 
 export interface ApiItemResponse<T> {
   data: T
+}
+
+export type LineDirection = 'inflow' | 'outflow'
+export type LineStatus = 'proposed' | 'confirmed' | 'rejected'
+export type LineProvenance = 'human' | 'ocr_stub' | 'slip_review' | 'pmd_reference'
+
+export type SlipKind = 'medical' | 'property' | 'unknown'
+export type SlipReviewStatus = 'needs_review' | 'confirmed'
+export type SlipItemTreatment = 'qualifying_medical' | 'not_claimable' | 'rental_repair' | 'unknown'
+export type SlipGap =
+  | 'missing_date'
+  | 'missing_kind'
+  | 'missing_supplier'
+  | 'missing_items'
+  | 'missing_item_amount'
+  | 'unknown_item'
+  | 'total_mismatch'
+
+export interface TaxSlipItem {
+  id?: string
+  sort_order: number
+  description: string
+  quantity: number
+  line_total_cents: number | null
+  catalogue_key: string | null
+  treatment: SlipItemTreatment
+  taxable: boolean | null
+  tax_line_code: string | null
+}
+
+export interface TaxDocument {
+  id: string
+  tax_profile_id: string
+  original_filename: string
+  mime: string
+  byte_size: number
+  checksum_sha256: string
+  kind: SlipKind
+  supplier: string | null
+  occurred_on: string | null
+  property_label: string | null
+  review_status: SlipReviewStatus
+  printed_total_cents: number | null
+  calculated_total_cents?: number
+  gaps: SlipGap[]
+  ocr_text: string | null
+  items?: TaxSlipItem[]
+  created_at: string
+  updated_at: string
+  confirmed_at: string | null
+}
+
+export interface LineCode {
+  code: string
+  direction: LineDirection
+  deductible: boolean
+  category: string
+  itr12_section: string
+  label: string
+  profile_types: EntityType[]
+}
+
+export interface TaxLineItem {
+  id: string
+  tax_profile_id: string
+  tax_document_id: string | null
+  code: string
+  direction: LineDirection
+  amount_cents: number
+  occurred_on: string
+  supplier: string | null
+  property_label: string | null
+  status: LineStatus
+  provenance: LineProvenance
+  source_system: string | null
+  source_entity: string | null
+  source_id: string | null
+  source_checksum: string | null
+  review_reason: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface YearEndEstimate {
+  income_cents: number
+  deduction_cents: number
+  taxable_income_cents: number
+  tax_before_credits_cents: number
+  rebate_cents: number
+  msftc_cents: number
+  amtc_cents: number
+  tax_payable_cents: number
+  value_label: ValueLabel
+  rule_row_ids: string[]
+  wording: string | null
+}
+
+export interface YearEndPack {
+  who: {
+    id: string | null
+    name: string | null
+    type: EntityType | null
+    tax_reference_number: string | null
+    identity_number: string | null
+    tax_residency: string | null
+    date_of_birth: string | null
+    marital_status: string | null
+    marriage_type: string | null
+    has_disability: boolean
+    medical_scheme_member_months: number
+    medical_scheme_dependants: number
+  }
+  year: {
+    id: string | null
+    label: string | null
+    start_date: string | null
+    end_date: string | null
+  }
+  estimate: YearEndEstimate
+  lines: TaxLineItem[]
+  documents: TaxDocument[]
+  loans: TaxLoan[]
+  filing_note: string
 }
 
 export interface LoginResponse {

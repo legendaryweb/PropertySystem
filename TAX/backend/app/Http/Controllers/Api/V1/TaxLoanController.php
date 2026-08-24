@@ -8,8 +8,10 @@ use App\Domain\Tax\LoanForecastSegment;
 use App\Domain\Tax\ValueLabel;
 use App\Exceptions\ScopeViolationException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\TaxLoan\StoreTaxLoanMovementRequest;
 use App\Http\Requests\TaxLoan\StoreTaxLoanRequest;
 use App\Http\Requests\TaxLoan\UpdateTaxLoanRequest;
+use App\Http\Resources\TaxLoanMovementResource;
 use App\Http\Resources\TaxLoanResource;
 use App\Models\TaxEntity;
 use App\Models\TaxLoan;
@@ -91,6 +93,19 @@ class TaxLoanController extends Controller
         $loan->delete();
 
         return response()->json(['message' => 'Deleted']);
+    }
+
+    public function storeMovement(StoreTaxLoanMovementRequest $request, string $taxLoan): JsonResponse
+    {
+        $user = $request->user();
+        $loan = TaxLoan::query()->visibleTo($user)->findOrFail($taxLoan);
+
+        $movement = $loan->movements()->create($request->validated());
+
+        return response()->json(
+            ['data' => (new TaxLoanMovementResource($movement))->resolve()],
+            201,
+        );
     }
 
     public function forecast(Request $request, string $taxLoan): JsonResponse

@@ -66,6 +66,7 @@ final class RuleProposalServiceTest extends IntegrationTestCase
             'status' => RuleStatus::Active,
             'effective_from' => '2025-06-01',
             'effective_to' => null,
+            'tax_year' => null,
             'value' => '7.75',
         ]);
 

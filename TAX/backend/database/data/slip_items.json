@@ -1,0 +1,69 @@
+{
+  "version": "2026-08-24",
+  "items": [
+    {
+      "key": "panado",
+      "aliases": ["panado", "paracetamol"],
+      "kind": "medical",
+      "treatment": "qualifying_medical",
+      "taxable": true,
+      "tax_line_code": "MEDICAL_QUALIFYING_EXPENSE"
+    },
+    {
+      "key": "grand_pa",
+      "aliases": ["grand-pa", "grandpa"],
+      "kind": "medical",
+      "treatment": "qualifying_medical",
+      "taxable": true,
+      "tax_line_code": "MEDICAL_QUALIFYING_EXPENSE"
+    },
+    {
+      "key": "consultation",
+      "aliases": ["consultation", "script fee", "dispensing fee"],
+      "kind": "medical",
+      "treatment": "qualifying_medical",
+      "taxable": true,
+      "tax_line_code": "MEDICAL_QUALIFYING_EXPENSE"
+    },
+    {
+      "key": "still_water",
+      "aliases": ["still water", "mineral water"],
+      "kind": "medical",
+      "treatment": "not_claimable",
+      "taxable": false,
+      "tax_line_code": null
+    },
+    {
+      "key": "toiletries",
+      "aliases": ["shampoo", "toothpaste", "deodorant"],
+      "kind": "medical",
+      "treatment": "not_claimable",
+      "taxable": false,
+      "tax_line_code": null
+    },
+    {
+      "key": "paint",
+      "aliases": ["plascon", "paint"],
+      "kind": "property",
+      "treatment": "rental_repair",
+      "taxable": true,
+      "tax_line_code": "RENTAL_REPAIR"
+    },
+    {
+      "key": "cement",
+      "aliases": ["cement", "cement 50kg"],
+      "kind": "property",
+      "treatment": "rental_repair",
+      "taxable": true,
+      "tax_line_code": "RENTAL_REPAIR"
+    },
+    {
+      "key": "screws",
+      "aliases": ["screws", "fasteners"],
+      "kind": "property",
+      "treatment": "rental_repair",
+      "taxable": true,
+      "tax_line_code": "RENTAL_REPAIR"
+    }
+  ]
+}

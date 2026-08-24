@@ -3,9 +3,12 @@
 use App\Exceptions\ErrorEnvelope;
 use App\Http\Middleware\EnsureTokenAbility;
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\RejectMalformedJson;
+use App\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -17,6 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        $middleware->web(replace: [
+            ValidateCsrfToken::class => VerifyCsrfToken::class,
+        ]);
+        $middleware->api(prepend: [
+            RejectMalformedJson::class,
+        ]);
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'abilities' => EnsureTokenAbility::class,

@@ -44,6 +44,24 @@ final class RuleResolution
     }
 
     /**
+     * Whole-number `count` (age thresholds, member counts). Refuses a
+     * fractional string rather than silently truncating.
+     */
+    public function countValue(): int
+    {
+        $this->assertUnit([RuleUnit::Count->value]);
+
+        $raw = $this->requireDecimalString();
+        if (str_contains($raw, '.')) {
+            throw new RuntimeException(
+                "SARS rule '{$this->ruleId}' count value '{$raw}' is not a whole number."
+            );
+        }
+
+        return (int) $raw;
+    }
+
+    /**
      * Integer basis points for a `percent` scalar (e.g. "9.25" → 925).
      */
     public function basisPoints(): int

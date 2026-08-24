@@ -91,4 +91,14 @@ class AuthTest extends FunctionalTestCase
             ->assertOk()
             ->assertJsonPath('message', 'Logged out');
     }
+
+    #[Test]
+    public function csrf_cookie_is_namespaced_to_this_system(): void
+    {
+        $cookies = collect($this->get('/sanctum/csrf-cookie')->headers->getCookies())
+            ->map(fn ($cookie) => $cookie->getName());
+
+        $this->assertTrue($cookies->contains('tax-xsrf-token'));
+        $this->assertFalse($cookies->contains('XSRF-TOKEN'));
+    }
 }

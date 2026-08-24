@@ -7,7 +7,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses = {
-  primary: 'bg-blue-600 text-white hover:bg-blue-500 disabled:bg-blue-800',
+  primary: 'bg-accent text-white hover:bg-accent-hover disabled:opacity-50',
   secondary:
     'border border-slate-700 bg-slate-850 text-slate-200 hover:border-slate-600 hover:bg-slate-800',
   ghost: 'text-slate-400 hover:bg-slate-850 hover:text-slate-200',

@@ -8,7 +8,7 @@ implementation, not in an aspirational design: every file path, column and cache
 Companion to [C-domain-ownership.md](C-domain-ownership.md) §4.3 (who owns a document) and
 [G-ai-architecture.md](G-ai-architecture.md) (where OCR sits relative to the AI pipeline).
 
-Last updated: 2026-08-14
+Last updated: 2026-08-24
 
 ---
 
@@ -152,7 +152,24 @@ Provenance is carried end-to-end by the checksum:
 
 ---
 
-## 8. Guardrails
+## 8. TAX slip OCR
+
+TAX does not use PIP's `documents` / `ocr_cache` tables. Slip originals live on
+`tax_documents` (SHA-256 + `storage_path`). Reading pixels is the shared
+`packages/ocr` contract (`PropertySystem\Ocr`):
+
+- JPEG / PNG / WebP → local Tesseract (`OCR_PROVIDER=tesseract`)
+- Digital PDF → `pdftotext`
+- Scanned PDF → `pdftoppm` first page, then Tesseract
+- `OCR_PROVIDER=null` (PHPUnit) → empty string; filename + human review still work
+
+Derived text is stored as `tax_documents.ocr_text` and can be regenerated.
+Catalogue matching and a human confirm still decide claimability. PMD should
+require the same package when it ingests statements and invoices.
+
+---
+
+## 9. Guardrails
 
 1. **A document is never a fact.** It is evidence. Facts require evidence and default to `Unverified`
    (`KnowledgeService::createFact` throws if given zero evidence ids).

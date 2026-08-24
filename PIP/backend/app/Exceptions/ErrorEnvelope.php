@@ -33,8 +33,12 @@ class ErrorEnvelope
         return 500;
     }
 
-    public static function code(int $status): string
+    public static function code(int $status, ?Throwable $e = null): string
     {
+        if ($e instanceof InvalidJsonException) {
+            return 'invalid_json';
+        }
+
         return match ($status) {
             400 => 'bad_request',
             401 => 'unauthenticated',
@@ -92,7 +96,7 @@ class ErrorEnvelope
 
         $payload = [
             'message' => self::message($e, $status),
-            'code' => self::code($status),
+            'code' => self::code($status, $e),
         ];
 
         if ($e instanceof ValidationException) {

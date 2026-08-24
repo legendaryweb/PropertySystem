@@ -764,12 +764,13 @@ every assumption it used.
 
 ---
 
-### Phase 6 — TAX (Track B) — **IN PROGRESS** (6.0 merged `9e3cb2b`; 6.1 merged `28e8cc1`; 6.2 merged `3ff8cce`; 6.3–6.7, 6.10, TAX-side 6.8, 6.12 dashboard + value labelling, and the listing SPA implemented, pending merge)
+### Phase 6 — TAX (Track B) — **IN PROGRESS** (6.0 merged `9e3cb2b`; 6.1 merged `28e8cc1`; 6.2 merged `3ff8cce`; 6.3–6.10 and TAX-side 6.8 implemented; **tax management engine** on `track-b/tax-management-engine`: slips, line items, PMD ingest stub, running estimate, year-end pack, admin users)
 
-**Scope expanded 2026-08-16.** The original Phase 6 was a *retrospective classifier*: capture SARS
-documents, classify PMD transactions, assemble a completed tax year. That remains (6.12), but it is no
-longer the objective. The objective is a **forward-looking tax exposure engine** that answers "what
-happens if I do this" before a threshold is triggered.
+**Scope.** TAX is a **tax management system**: a year-round engine that collects
+facts (slips, confirmed money lines, related-party loans, PMD property money),
+confirms SARS meaning from versioned catalogue data, and keeps a running year-end
+outcome. A human files with SARS; TAX prepares the pack (K §1.2). The
+forward-looking exposure engine (section 7C, donations, scenarios) remains.
 
 Full specification: [`docs/architecture/K-tax-engine.md`](architecture/K-tax-engine.md) — deliverable K.
 Every sub-phase below cites the K sections it implements. K is normative; this section is the sequencing.
@@ -897,31 +898,23 @@ only on Phase 3 contracts. Only 6.11 and 6.12 genuinely depend on PMD (§4 depen
 - *Acceptance:* the regression guard — updating 2026/27 rules leaves every 2024/25 figure identical to the
   cent, and a historical calculation re-runs reproducibly with its original rule versions
 
-**6.11 PMD integration — the only PMD-gated part — K §12**
-- Gated on **PMD 5.13** specifically (the outbox and material-field definitions), not on all of Phase 5
-- `GET /changes` polling (3.4) + reference envelopes with checksums for rental income, expenses, bonds and
-  the **bond interest component** PMD splits out per period (L §15.1) — TAX consumes that split rather than
-  deriving interest from a repayment figure
-- TAX stores `{system, entity, id, checksum}` and **never** a copy of a PMD amount; a checksum mismatch
-  moves the treatment to "needs review" rather than following the new figure (C §6.2)
-- Property/tax chain: rental income → expenses → financing → shareholder loans → interest → taxable profit
-  → company tax → cash available → debt repayment → acquisition capacity
-- *Acceptance:* the two forecasting questions in K §12 answer from real PMD data; a corrected PMD expense
-  flags rather than silently restating
+**6.11 PMD integration — the only PMD-gated part — K §12 — STUB on `track-b/tax-management-engine`**
+- Gated on **PMD 5.13** for live outbox polling; the TAX-side ingest contract is in place now
+- `POST /api/v1/ingest` (`tax:ingest`) accepts `{system, entity, id, checksum}` plus a proposed line.
+  Idempotent on that envelope. Checksum mismatch → 409, line flagged `REQUIRES REVIEW`, amount not
+  restated (C §6.2, K §12)
+- TAX decides deductibility from the line catalogue; PMD decides no tax question
+- Full `GET /changes` polling still waits on PMD 5.13
 
-**6.12 Dashboard, documents and classification — K §17, §18 — dashboard + value labelling DONE (documents/OCR deferred)**
-- Tax Health dashboard: personal / business / trust panels per K §17
-- Every value labelled `CALCULATED` / `PROJECTED` / `WARNING` / `REQUIRES REVIEW` (K §18); a bare number is
-  not permitted for the last three
-- The original Phase 6 content, retained: document capture with original preservation + OCR via Hermes,
-  classification with explicit confidence, the uncertainty layering (**raw evidence → extracted →
-  calculated → AI interpretation → confirmed treatment**, master plan §5 — AI proposes, only a human
-  confirms), and missing-document detection ("you claimed rental income but there is no lease on file")
-- *Acceptance:* nothing unconfirmed presents as confirmed; the "needs review" queue is the only path to a
+**6.12 Dashboard, documents and classification — K §17, §18 — documents + running estimate DONE (Hermes OCR deferred)**
+- Tax Health dashboard plus **Home running estimate** (who + year + expected outcome)
+- Document capture with original preservation + checksum (F). Local Tesseract
+  reads photos/PDFs; the catalogue proposes lines; **only a human confirms**.
+  Hermes remains for OCR *beyond* Tesseract (G)
+- Classification with explicit confidence remains for Hermes; the review queue is live
+- Year-end pack v1 for a human to file. No eFiling
+- *Acceptance:* nothing unconfirmed presents as confirmed; the review queue is the only path to a
   confirmed treatment
-- **This pass built** the Tax Health dashboard + `WarningComposer` + value labelling (K §17/§18), exposed
-  via `GET /api/v1/tax-profiles/{id}/tax-health` and rendered by the listing SPA. Document capture / OCR /
-  classification stays deferred (needs Hermes OCR + PMD money facts).
 
 **Seed configuration (6.1, K §20) — DONE (`TaxProfileSeeder`, `TaxLoanSeeder`)**
 
@@ -941,12 +934,11 @@ Ownership: Buckley Heritage Trust 998 shares, Darren 1, Minette 1.
 **Entry into the system implies nothing about compliance.** Neither loan is assumed section 7C-compliant
 because it was captured. The engine flags both for 7C analysis across every tax year they span.
 
-**Listing SPA (frontend) — DONE.** The `TAX/` Vite shell is now a full React listing SPA consuming the
-backend: API client (`TAX/src/api/client.ts`, `endpoints.ts`) with decimal-string coercion before any
-`toFixed` (handoff rule 7); Login; Tax Health dashboard; Entities list/detail; Profiles list/detail
-(+ grants); Loans list/detail (+ forecast); Tax Years; Rules proposal queue (admin); Scenario calculator
-(A/B/C/D); Donations/threshold view. Reuses `@property-system/ui`, wired through TanStack Query, covered
-by Vitest (`npm run test`) in `scripts/test.sh fast`.
+**Tax management SPA — DONE on `track-b/tax-management-engine`.** Home (who / year / running estimate /
+Add slip); Slips; Money (review queue); Loans create/edit/movements; People and companies (taxpayer
+attributes + open year + grants); Year-end pack; What-if; admin Users + SARS rule proposals. Shared
+`@property-system/ui` shell: light/dark and collapsible sidebar (TAX teal, PIP blue). Vitest covers Home,
+Layout, and endpoints.
 
 **Exit gate:** a user enters *"I want to lend the company R500,000"* and immediately sees proposed loan
 balance, actual interest under each scenario, section 7C deemed donation, remaining annual donations

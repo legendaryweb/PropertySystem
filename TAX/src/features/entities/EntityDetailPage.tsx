@@ -1,11 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { PageHeader } from '@property-system/ui'
-import { getTaxEntity, getTaxEntityRelationships } from '../../api/endpoints'
+import { Button, PageHeader } from '@property-system/ui'
+import { getTaxEntity, getTaxEntityRelationships, updateTaxEntity } from '../../api/endpoints'
 import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import type { TaxEntity } from '../../types'
+import { readParticulars, TaxpayerParticularsFields } from '../people/TaxpayerParticularsFields'
 
-export function EntityDetailPage() {
-  const { id } = useParams<{ id: string }>()
+export function EntityDetailPage({ entityId }: { entityId?: string } = {}) {
+  const { id: routeId } = useParams<{ id: string }>()
+  const id = entityId ?? routeId
 
   const { data: entity, isLoading, error } = useQuery({
     queryKey: ['tax-entity', id],
@@ -23,25 +27,31 @@ export function EntityDetailPage() {
   if (error) return <ErrorPanel message="Failed to load tax entity." />
   if (!entity) return null
 
+  const personal = entity.type === 'personal'
+
   return (
     <div className="space-y-6">
-      <PageHeader title={entity.name} subtitle={`${entity.type} tax entity`} />
+      <PageHeader
+        title={entity.name}
+        subtitle={personal ? 'Personal details · ITR12 particulars' : `${entity.type} tax entity`}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Panel title="Type">
-          <p className="capitalize text-white">{entity.type}</p>
-        </Panel>
-        <Panel title="Tax reference number">
-          <p className="text-white">{entity.tax_reference_number ?? '—'}</p>
-        </Panel>
-        <Panel title="Tax residency">
-          <p className="text-white">{entity.tax_residency ?? '—'}</p>
-        </Panel>
-      </div>
+      {personal && !entity.date_of_birth && (
+        <p className="rounded-lg border border-amber-500/30 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+          Date of birth is missing, so only the primary rebate can be applied. Set it below for the
+          65–74 and 75+ rebates on ITR12.
+        </p>
+      )}
 
-      <Panel title="Relationships">
+      <TaxpayerForm entity={entity} />
+
+      <Panel title="Ownership and trust links">
+        <p className="mb-3 text-xs text-slate-500">
+          Shareholdings, trust founder and beneficiary links — not marital status. Marital status is
+          saved in personal details above.
+        </p>
         {!relationships?.length ? (
-          <p className="text-sm text-slate-500">No outgoing relationships recorded.</p>
+          <p className="text-sm text-slate-500">No shareholding or trust links recorded.</p>
         ) : (
           <ul className="divide-y divide-slate-800">
             {relationships.map((rel) => (
@@ -68,5 +78,40 @@ export function EntityDetailPage() {
         )}
       </Panel>
     </div>
+  )
+}
+
+function TaxpayerForm({ entity }: { entity: TaxEntity }) {
+  const queryClient = useQueryClient()
+  const [saved, setSaved] = useState(false)
+  const save = useMutation({
+    mutationFn: (payload: Partial<TaxEntity>) => updateTaxEntity(entity.id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tax-entity', entity.id] })
+      setSaved(true)
+    },
+  })
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    save.mutate(readParticulars(new FormData(e.currentTarget)))
+  }
+
+  return (
+    <Panel title={entity.type === 'personal' ? 'ITR12 personal particulars' : 'Entity details'}>
+      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2">
+        <TaxpayerParticularsFields
+          entity={entity}
+          showPersonal={entity.type === 'personal'}
+          includeName
+        />
+        <div className="flex items-end gap-3 sm:col-span-2">
+          <Button type="submit" disabled={save.isPending}>
+            Save personal details
+          </Button>
+          {saved && <span className="text-xs text-slate-500">Saved</span>}
+        </div>
+      </form>
+    </Panel>
   )
 }
