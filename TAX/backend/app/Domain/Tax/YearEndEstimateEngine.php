@@ -4,7 +4,6 @@ namespace App\Domain\Tax;
 
 use App\Domain\TaxRules\RuleResolution;
 use App\Domain\TaxRules\TaxRuleRepository;
-use DateTimeImmutable;
 
 /**
  * Running year-end outcome from confirmed lines + taxpayer facts.

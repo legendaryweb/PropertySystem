@@ -34,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(CommandRunner::class, ProcCommandRunner::class);
         $this->app->singleton(OcrProvider::class, function ($app): OcrProvider {
             if (config('services.ocr.default') === 'null') {
-                return new NullOcrProvider();
+                return new NullOcrProvider;
             }
 
             return new TesseractOcrProvider(

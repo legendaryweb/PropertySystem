@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Tax\LineCatalogue;
+use App\Domain\Tax\LineCode;
 use App\Domain\Tax\LineProvenance;
 use App\Domain\Tax\LineStatus;
 use App\Http\Controllers\Concerns\AuthorizesTaxProfiles;
@@ -142,7 +143,7 @@ class TaxLineItemController extends Controller
         return response()->json(['message' => 'Deleted']);
     }
 
-    private function requireCode(string $code, string $profileType): \App\Domain\Tax\LineCode
+    private function requireCode(string $code, string $profileType): LineCode
     {
         try {
             $definition = $this->catalogue->get($code);

@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Ocr;
 
+use PHPUnit\Framework\Attributes\Test;
 use PropertySystem\Ocr\CommandResult;
 use PropertySystem\Ocr\TesseractOcrProvider;
-use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\Ocr\RecordingCommandRunner;
 use Tests\Support\UnitTestCase;
 

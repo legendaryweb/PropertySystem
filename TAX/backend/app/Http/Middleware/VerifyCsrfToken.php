@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken as Middleware;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Cookie;
 
 /**
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\Cookie;
 class VerifyCsrfToken extends Middleware
 {
     /**
-     * @param  \Illuminate\Http\Request  $request
+     * @param  Request  $request
      * @param  array<string, mixed>  $config
      */
     protected function newCookie($request, $config)
