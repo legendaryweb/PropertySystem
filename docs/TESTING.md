@@ -28,7 +28,7 @@ The orchestrator `scripts/test.sh` takes a profile (`fast`, `standard`, `full`) 
   PHP with no Docker, no database, no network. Target: seconds.
 - **`standard`** — adds Integration and Functional. Requires the Docker compose stack and a `*_testing`
   database. Run before every commit/PR.
-- **`full`** — adds Playwright acceptance and `PIP/testing/smoke-test.sh`. Run in CI/release.
+- **`full`** — adds Playwright acceptance (`pip-critical` against 5174, `pmd-critical` against 5176) and `PIP/testing/smoke-test.sh`. Run in CI/release. Pass `pmd` to run only the PMD acceptance spec.
 
 ## Layers
 
@@ -109,7 +109,7 @@ See `tests-e2e/critical-workflows/`. Add a spec only when a user-visible workflo
 
 ## Where fixtures live
 
-- Model factories: `PIP/backend/database/factories/`.
+- Model factories: `{PIP,PMD,TAX}/backend/database/factories/`.
 - Scenario builders: `tests/Support/Builders/`.
 - SARS rule fixtures: `tests/Fixtures/SarsRules/{tax_year}.json`.
 - Exact financial vectors: `tests/Fixtures/Vectors/` (each cites its source section in K or L).
@@ -152,7 +152,7 @@ match the vector; then inspect the production code for the difference.
 | Symptom | Cause / fix |
 |---------|-------------|
 | Unit test fails with "database" or "connection" | The test is booting Laravel — it belongs in Integration or must drop the framework |
-| Integration/Functional fails with "Refusing to run database tests" | The suite is pointed at live `pip`/`tax` (or APP_ENV is not `testing`). Use Docker + `pip_testing` / `tax_testing`. On Contabo run `PIP/testing/smoke-test.sh`, not phpunit. |
+| Integration/Functional fails with "Refusing to run database tests" | The suite is pointed at live `pip`/`pmd`/`tax` (or APP_ENV is not `testing`). Use Docker + `pip_testing` / `pmd_testing` / `tax_testing`. On Contabo run `PIP/testing/smoke-test.sh`, not phpunit. |
 | `test.sh standard` refuses on `/opt/propertysystem` | Intentional live-tree lock. Smoke-test the deployed app; do not PHPUnit production. |
 | Functional test hangs | A real external was called — `Http::preventStrayRequests()` or a fake is missing |
 | Acceptance test is flaky | Reduce it; flakiness is a defect, not acceptable |
@@ -168,5 +168,5 @@ See `.github/workflows/`:
 
 - `ci-fast.yml` — push/PR: Pint, PHPStan, Unit + Architecture, Vitest.
 - `ci-standard.yml` — PR: PostGIS + redis services, Integration + Functional + coverage gate.
-- `ci-full.yml` — main/tag/nightly: compose stack, Playwright acceptance, smoke test.
+- `ci-full.yml` — main/tag/nightly: PIP compose + smoke + `pip-critical`; PMD compose + `pmd-critical`.
 - `mutation.yml` — weekly/manual: Infection over `app/Domain`.

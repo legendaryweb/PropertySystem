@@ -83,6 +83,51 @@
       "profile_types": ["personal", "business", "trust"]
     },
     {
+      "code": "RENTAL_SPECIAL_LEVY",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Special levy (not ordinary levy)",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_INSURANCE",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Property insurance",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_MANAGEMENT",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Property management fees",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_LEGAL",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Property legal expenses",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_OTHER",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Other rental expenditure",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
       "code": "RENTAL_CAPITAL",
       "direction": "outflow",
       "deductible": false,

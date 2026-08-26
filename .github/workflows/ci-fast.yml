@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [PIP, TAX]
+        app: [PIP, TAX, PMD]
     defaults:
       run:
         working-directory: ${{ matrix.app }}/backend
@@ -37,11 +37,24 @@ jobs:
         run: vendor/bin/phpunit --testsuite Unit,Architecture
 
   frontend:
-    name: PIP frontend (vitest)
+    name: ${{ matrix.app }} frontend (vitest)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: PIP
+            dir: PIP/frontend
+            lock: PIP/frontend/package-lock.json
+          - app: TAX
+            dir: TAX
+            lock: TAX/package-lock.json
+          - app: PMD
+            dir: PMD
+            lock: PMD/package-lock.json
     defaults:
       run:
-        working-directory: PIP/frontend
+        working-directory: ${{ matrix.dir }}
     steps:
       - uses: actions/checkout@v4
 
@@ -49,7 +62,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: PIP/frontend/package-lock.json
+          cache-dependency-path: ${{ matrix.lock }}
 
       - name: Install dependencies
         run: npm ci

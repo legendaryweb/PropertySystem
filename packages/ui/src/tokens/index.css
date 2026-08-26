@@ -5,7 +5,7 @@
  *
  * Dark-first slate scale. Light theme inverts the same token names so existing
  * screens follow the shell without a per-page rewrite. Accent is set by
- * `[data-accent=blue|teal]` on the document element.
+ * `[data-accent=blue|teal|amber]` on the document element.
  */
 
 @theme {
@@ -63,6 +63,11 @@ html[data-accent="teal"] {
 html[data-accent="blue"] {
   --color-accent: #2563eb;
   --color-accent-hover: #3b82f6;
+}
+
+html[data-accent="amber"] {
+  --color-accent: #d97706;
+  --color-accent-hover: #f59e0b;
 }
 
 body {

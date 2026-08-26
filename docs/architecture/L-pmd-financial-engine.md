@@ -11,11 +11,9 @@ Companion to [C-domain-ownership.md](C-domain-ownership.md) §3/§7a (who owns w
 [H-security-model.md](H-security-model.md) §6/§6b (separation, privileged assumption changes) and
 [K-tax-engine.md](K-tax-engine.md) (the tax boundary, and the document this one is modelled on).
 
-Status: **proposed**. No PMD code exists — `PMD/` is a Vite shell of three files and the `pmd` database
-is empty. This document is the specification an engineer implements in Phase 5; nothing in it describes
-existing code.
+Status: **implemented** on the PMD Laravel app (`PMD/backend`) and amber SPA (`PMD/src`). This document remains the specification; where code disagrees with it, that is a bug.
 
-Last updated: 2026-08-16
+Last updated: 2026-08-24
 
 ---
 

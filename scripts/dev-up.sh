@@ -33,8 +33,18 @@ else
   echo "tax-api container is not running. Start it, then: docker exec tax-api php artisan tax:ensure-admin"
 fi
 
+echo "== PMD admin login =="
+if docker ps --format '{{.Names}}' | grep -qx pmd-api; then
+  docker start pmd-api >/dev/null
+  docker exec pmd-api php artisan pmd:ensure-admin
+else
+  echo "pmd-api container is not running. From PMD/backend: php artisan pmd:ensure-admin (admin@pmd.local / password)"
+fi
+
 echo
 echo "PIP UI  http://localhost:5174   admin@pip.local / password"
 echo "TAX UI  http://localhost:5175   admin@tax.local / password"
+echo "PMD UI  http://localhost:5176   admin@pmd.local / password"
 echo "PIP API http://localhost:8081"
 echo "TAX API http://localhost:8082"
+echo "PMD API http://localhost:8083"

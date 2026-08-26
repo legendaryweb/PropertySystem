@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Tax\LineCatalogue;
 use App\Domain\Tax\LineProvenance;
 use App\Domain\Tax\LineStatus;
+use App\Domain\Tax\PmdCategoryMapper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ingest\StorePmdIngestRequest;
 use App\Http\Resources\TaxLineItemResource;
@@ -21,7 +22,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 class IngestController extends Controller
 {
-    public function __construct(private readonly LineCatalogue $catalogue) {}
+    public function __construct(
+        private readonly LineCatalogue $catalogue,
+        private readonly PmdCategoryMapper $mapper = new PmdCategoryMapper,
+    ) {}
 
     public function store(StorePmdIngestRequest $request): JsonResponse
     {
@@ -29,9 +33,10 @@ class IngestController extends Controller
         $profile = TaxProfile::query()->with('entity')->findOrFail($payload['tax_profile_id']);
 
         try {
-            $code = $this->catalogue->get($payload['code']);
-        } catch (InvalidArgumentException) {
-            abort(422, "Unknown line code '{$payload['code']}'.");
+            $codeValue = $payload['code'] ?? $this->mapper->codeFor($payload['entity'], $payload['category'] ?? null);
+            $code = $this->catalogue->get($codeValue);
+        } catch (InvalidArgumentException $e) {
+            abort(422, $e->getMessage());
         }
 
         $existing = TaxLineItem::query()

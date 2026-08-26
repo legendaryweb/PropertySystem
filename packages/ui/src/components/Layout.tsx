@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 
-export type ShellAccent = 'blue' | 'teal'
+export type ShellAccent = 'blue' | 'teal' | 'amber'
 export type ShellTheme = 'dark' | 'light'
 
 export interface LayoutProps {

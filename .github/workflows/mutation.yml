@@ -7,9 +7,13 @@ on:
 
 jobs:
   mutation:
-    name: Infection over app/Domain
+    name: Infection over ${{ matrix.app }} app/Domain
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [PIP, PMD]
     steps:
       - uses: actions/checkout@v4
 
@@ -20,11 +24,11 @@ jobs:
           coverage: pcov
 
       - name: Install dependencies
-        working-directory: PIP/backend
+        working-directory: ${{ matrix.app }}/backend
         run: composer install --no-progress --prefer-dist --no-interaction
 
       - name: Prepare environment
-        working-directory: PIP/backend
+        working-directory: ${{ matrix.app }}/backend
         run: |
           cp ../.env.example .env
           php artisan key:generate --ansi
@@ -34,15 +38,15 @@ jobs:
       # is triaged and this becomes the required pre-tag gate.
       - name: Run mutation testing (app/Domain only)
         id: mutation
-        working-directory: PIP/backend
+        working-directory: ${{ matrix.app }}/backend
         continue-on-error: true
         run: composer test:mutation
 
       - name: Publish mutation summary
         if: always()
-        working-directory: PIP/backend
+        working-directory: ${{ matrix.app }}/backend
         run: |
-          echo '## Mutation testing (app/Domain)' >> "$GITHUB_STEP_SUMMARY"
+          echo "## Mutation testing (${{ matrix.app }} app/Domain)" >> "$GITHUB_STEP_SUMMARY"
           if [ -f build/infection/summary.log ]; then
             cat build/infection/summary.log >> "$GITHUB_STEP_SUMMARY"
           else
@@ -53,7 +57,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: infection-report
+          name: infection-report-${{ matrix.app }}
           path: |
-            PIP/backend/build/infection/
+            ${{ matrix.app }}/backend/build/infection/
           retention-days: 14

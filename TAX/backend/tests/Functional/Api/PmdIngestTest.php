@@ -95,6 +95,31 @@ final class PmdIngestTest extends FunctionalTestCase
             ->assertCreated();
     }
 
+    #[Test]
+    public function a_pmd_category_is_mapped_to_a_line_code_without_pmd_sending_one(): void
+    {
+        $user = User::factory()->create();
+        $profile = $this->profileFor($user);
+        $checksum = hash('sha256', 'levy-jan');
+
+        $this->withToken($user->createToken('pmd', ['tax:ingest'])->plainTextToken)
+            ->postJson('/api/v1/ingest', [
+                'system' => 'pmd',
+                'entity' => 'expense',
+                'id' => 'exp-1',
+                'checksum' => $checksum,
+                'tax_profile_id' => $profile->id,
+                'category' => 'levy',
+                'amount_cents' => 185_000,
+                'occurred_on' => '2026-01-07',
+                'property_label' => 'La Raigne',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.code', 'RENTAL_LEVY')
+            ->assertJsonPath('data.status', 'proposed')
+            ->assertJsonPath('data.amount_cents', 185_000);
+    }
+
     private function profileFor(User $owner): TaxProfile
     {
         $entity = TaxEntity::factory()->create(['created_by' => $owner->id]);

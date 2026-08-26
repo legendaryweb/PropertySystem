@@ -1,6 +1,6 @@
 # PropertySystem — project handoff / memory
 
-Last updated: 2026-08-17  
+Last updated: 2026-08-24  
 Repo: https://github.com/legendaryweb/PropertySystem  
 Canonical branch: **`origin/main`**  
 Master plan PDF: [Property-Intelligence-Ecosystem-Master-Project-Plan.pdf](./Property-Intelligence-Ecosystem-Master-Project-Plan.pdf)  
@@ -50,8 +50,8 @@ Long-term **personal + business** property intelligence, management, and tax eco
 ```
 PropertySystem/
   PIP/                 # Full Laravel + React app (primary)
-  TAX/                 # Laravel backend (Phase 6.0 bootstrap) + thin Vite shell
-  PMD/                 # Thin Vite shell only
+  PMD/                 # Laravel + React SPA (owned stock, financial engine)
+  TAX/                 # Laravel backend + React SPA (tax management)
   DS/                  # Thin Vite shell only
   packages/ui/         # Shared UI kit (@property-system/ui)
   .cursor/             # Cloud Agent install/start

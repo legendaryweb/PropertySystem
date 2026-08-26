@@ -26,7 +26,7 @@ Status legend: **DONE** / **IN PROGRESS** / **NOT STARTED** / **BLOCKED** — **
 | System | State | Location |
 |--------|-------|----------|
 | **PIP** | Working application, incomplete feature set | `PIP/` |
-| **PMD** | Vite shell only, no backend, no schema | `PMD/` |
+| **PMD** | Laravel API + amber SPA (owned stock, bonds, cash flow, portfolio) | `PMD/` |
 | **TAX** | Vite shell only, no backend, no schema. **Scope expanded 2026-08-16** to a versioned SARS rules engine with section 7C and exposure monitoring — see [`K-tax-engine.md`](architecture/K-tax-engine.md) | `TAX/` |
 | **DS** | Vite shell only, no backend, no schema | `DS/` |
 | **Hermes** | Running, zero integration with PIP | `/home/hermes/.hermes` on Contabo |
@@ -610,7 +610,7 @@ so integration is localhost-only.
 
 ---
 
-### Phase 5 — PMD (Track B) — **NOT STARTED**
+### Phase 5 — PMD (Track B) — **COMPLETE** (engine, API, SPA and four-layer tests)
 
 **Scope expanded 2026-08-16.** The original Phase 5 was a thirteen-table schema and six build steps: record
 owned stock, its tenants, its money and its documents. That remains the foundation (5.1–5.3), but it is no
@@ -639,7 +639,7 @@ the sequencing. Separate Laravel app against the `pmd` database.
   middleware for machines (3.2), `ErrorEnvelope` codes, pagination, feature tests against PostgreSQL
 - Bootstrap the **M-standard test structure** (`tests/Unit|Integration|Functional|Architecture|Fixtures|Support`,
   four phpunit testsuites, `_testing` DB guard) — see M §4.3 (template), §4, §9; adopt it before the first engine test
-- Money as `decimal` columns, serialised as decimal strings with explicit `ZAR` (D §5.3)
+- Money as **bigint cents** in PostgreSQL, serialised as decimal strings with explicit `ZAR` (D §5.3; architecture test forbids float/decimal columns)
 - *Acceptance:* `/up` green, login works, one trivial resource round-trips through the standard envelopes,
   `docs/api/openapi-pmd.yaml` published
 
@@ -1106,4 +1106,4 @@ begin until 5.8 exists, or DS will be written against rows it would be tempted t
 | ~~21~~ | ~~Phase 6.1 — Tax entities, profiles and access grants (G31, K §2/§3)~~ — done 2026-08-17, **merged `28e8cc1`** | B |
 | ~~22~~ | ~~Phase 6.2 — SARS tax rules repository (G24, G25, K §4)~~ — done 2026-08-18, **merged `3ff8cce`**: `sars_tax_rules` with split self-FK (RF-030) and ACTIVE-scoped overlap (RF-001), domain `TaxRuleRepository` + Eloquent reader, catalogue JSON 2024/25–2026/27, `age_band_table`/`per_member_table` (RF-019), four-layer tests | B |
 | ~~23~~ | ~~Phase 6.3–6.7, 6.10, TAX-side 6.8, 6.12 dashboard + value labelling, and the listing SPA~~ — implemented 2026-08-19 (pending merge): deterministic engines (`LoanForecastEngine`, `Section7cEngine`, `DonationsAllowanceTracker`, `ThresholdEngine`, `InterestExposureEngine`, `ScenarioEngine`, `RuleChangeImpactEngine`), `WarningComposer`, proposal/approval workflow (`RuleProposal`, `tax:rules:propose`, admin decision), Tax Health endpoint + value labelling, K §20 seeders, `openapi-tax.yaml` extensions, money-columns architecture test, and the full React listing SPA with Vitest | B |
-| 20 | Phase 5.0 — PMD backend bootstrap. **This is the next PMD action**; nothing else in PMD starts before it, and no PMD code is written against the old thirteen-table Phase 5 scope | B |
+| ~~20~~ | ~~Phase 5.0–5.13 — PMD financial engine, API, SPA and four-layer tests~~ — implemented 2026-08-24 (`PMD/backend` Laravel app, bigint-cents schema, L engines, Sanctum SPA on 5176, Vitest + PHPUnit + Playwright `pmd-critical`) | B |
