@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: TAX API
-  version: 1.0.0
+  version: 1.1.0
   description: |
-    Machine-readable contract for the TAX (tax intelligence engine) system.
+    Machine-readable contract for TAX, the **tax management** system.
 
     Companion to `docs/architecture/K-tax-engine.md` and
     `docs/architecture/D-integration-contracts.md`. This document is the
@@ -14,11 +14,16 @@ info:
     - Base path: `/api/v1`
     - Auth: Sanctum cookie/session (human SPA) or bearer token (machine)
     - Money is a **decimal string** with an explicit `ZAR` currency, never a float
+    - Integer cents are used for line items and the running estimate
     - Every list endpoint paginates behind the opt-in `?paginate=1` flag
       (`per_page` default 50, max 200)
     - Every error carries a stable, machine-readable `code`
     - SARS rates and thresholds are data, never literals (K §19.1); this spec
       documents the rule repository, not individual rate values
+    - PMD pushes money facts to `POST /ingest` with ability `tax:ingest`.
+      TAX stores `{system, entity, id, checksum}` and never silently restates
+      a changed amount (K §12).
+    - TAX prepares a year-end pack. A human files with SARS. There is no eFiling.
   contact:
     name: Property Intelligence Ecosystem
 servers:
@@ -34,6 +39,15 @@ tags:
   - name: TaxProfiles
   - name: ProfileGrants
   - name: TaxEntityRelationships
+  - name: TaxLoans
+  - name: TaxHealth
+  - name: TaxDocuments
+  - name: TaxLineItems
+  - name: Ingest
+  - name: YearEnd
+  - name: AdminUsers
+  - name: Calculations
+  - name: RuleProposals
 security:
   - cookieAuth: []
 paths:
@@ -556,6 +570,654 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /tax-profiles/{id}/tax-health:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [TaxHealth]
+      summary: Profile tax-health summary
+      description: |
+        Every figure carries a value label (K §18); PROJECTED / WARNING /
+        REQUIRES REVIEW figures include their wording so a bare number is never
+        rendered. Requires `tax:read` and a grant on the profile.
+      parameters:
+        - name: as_of
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Resolution date (defaults to now).
+      responses:
+        '200':
+          description: The tax-health summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxHealthSummary'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tax-loans:
+    get:
+      tags: [TaxLoans]
+      summary: List tax loans
+      description: |
+        Loans visible to the caller — scoped through profile grants on the
+        lender or borrower entity (K §3.1). Requires `tax:read`.
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: A list of tax loans
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/TaxLoanList'
+                  - $ref: '#/components/schemas/PaginatedTaxLoanList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [TaxLoans]
+      summary: Record a tax loan
+      description: |
+        Requires `tax:write` and reference access to both entities (K §3.3 —
+        fails closed rather than silently omitting a party).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxLoanRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxLoan'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tax-loans/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [TaxLoans]
+      summary: Show a tax loan
+      responses:
+        '200':
+          description: The tax loan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxLoan'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [TaxLoans]
+      summary: Update a tax loan
+      description: Requires `tax:write`; only the creator may update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaxLoanUpdateRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaxLoan'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [TaxLoans]
+      summary: Delete a tax loan
+      description: Requires `tax:write`; only the creator may delete.
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Deleted
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tax-loans/{id}/forecast:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [TaxLoans]
+      summary: Project a loan balance forward
+      description: |
+        Emits constant-balance segments (K §11.3). Accrued-but-unpaid interest
+        does not compound unless the loan capitalises it. Labelled PROJECTED.
+      parameters:
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Projection end (defaults to maturity or start+1y).
+      responses:
+        '200':
+          description: The forecast
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LoanForecast'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /calculations/scenario:
+    post:
+      tags: [Calculations]
+      summary: Compare loan-rate scenarios A–D
+      description: |
+        Pure computation over SARS rules (K §10) — no tenant data read or
+        written. Requires `tax:read`. Returns the four scenarios, each with the
+        thirteen-figure output, plus the stated assumptions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScenarioRequest'
+      responses:
+        '200':
+          description: The scenario comparison
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ScenarioResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /rules/proposals:
+    get:
+      tags: [RuleProposals]
+      summary: List rule proposals (admin)
+      description: Admin-only. Optionally filtered by `status`.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING_REVIEW, APPROVED, REJECTED]
+      responses:
+        '200':
+          description: A list of rule proposals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleProposalList'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [RuleProposals]
+      summary: Propose a SARS rule change
+      description: |
+        Gated by `tax:rules:propose` (machines). Always created PENDING_REVIEW;
+        no client can nominate a status. A non-SARS `source_url` is rejected at
+        validation (K §13.2).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleProposalRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RuleProposal'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /rules/proposals/{proposal}/decision:
+    parameters:
+      - name: proposal
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [RuleProposals]
+      summary: Approve or reject a rule proposal (admin)
+      description: |
+        Admin-only; the sole path to an ACTIVE rule (K §13.4). Approving writes
+        a new ACTIVE row into `sars_tax_rules` and supersedes the prior version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      responses:
+        '200':
+          description: The decided proposal
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RuleProposal'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tax-loans/{id}/movements:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [TaxLoans]
+      summary: Append an advance or repayment (append-only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, amount_cents, occurred_on]
+              properties:
+                type:
+                  type: string
+                  enum: [advance, repayment]
+                amount_cents:
+                  type: integer
+                  minimum: 1
+                occurred_on:
+                  type: string
+                  format: date
+                note:
+                  type: string
+                  nullable: true
+      responses:
+        '201':
+          description: Movement recorded
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tax-line-codes:
+    get:
+      tags: [TaxLineItems]
+      summary: Versioned SARS-shaped line catalogue
+      responses:
+        '200':
+          description: Catalogue codes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                        direction:
+                          type: string
+                          enum: [inflow, outflow]
+                        deductible:
+                          type: boolean
+                        category:
+                          type: string
+                        itr12_section:
+                          type: string
+                          description: ITR12 form section (irp5, investment, rental, other_income, medical, donations, review)
+                        label:
+                          type: string
+                        profile_types:
+                          type: array
+                          items:
+                            type: string
+  /tax-documents:
+    get:
+      tags: [TaxDocuments]
+      summary: List slips (grant-scoped)
+      parameters:
+        - name: tax_profile_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Document list
+    post:
+      tags: [TaxDocuments]
+      summary: Upload a slip (original preserved, checksum stored; Tesseract + catalogue propose; human confirms)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [tax_profile_id, file]
+              properties:
+                tax_profile_id:
+                  type: string
+                  format: uuid
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Document stored
+  /tax-documents/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [TaxDocuments]
+      summary: Show a slip
+      responses:
+        '200':
+          description: Document
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [TaxDocuments]
+      summary: Correct extraction (kind, date, supplier, line items) before confirm
+      responses:
+        '200':
+          description: Updated document
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [TaxDocuments]
+      summary: Delete a slip
+      responses:
+        '200':
+          description: Deleted
+  /tax-documents/{id}/original:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [TaxDocuments]
+      summary: Download the preserved original
+      responses:
+        '200':
+          description: File stream
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tax-documents/{id}/extract:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [TaxDocuments]
+      summary: Re-run Tesseract + catalogue extraction (does not confirm money facts)
+      responses:
+        '200':
+          description: Document with proposed items and gaps
+  /tax-documents/{id}/confirm:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [TaxDocuments]
+      summary: Confirm a reviewed slip; claimable item totals become confirmed money facts
+      responses:
+        '200':
+          description: Confirmed document
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tax-line-items:
+    get:
+      tags: [TaxLineItems]
+      summary: List money facts (grant-scoped)
+      parameters:
+        - name: tax_profile_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [proposed, confirmed, rejected]
+      responses:
+        '200':
+          description: Line list
+    post:
+      tags: [TaxLineItems]
+      summary: Add a proposed line (human-entered)
+      responses:
+        '201':
+          description: Proposed line
+  /tax-line-items/{id}/confirm:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [TaxLineItems]
+      summary: Confirm a proposed line so it enters the estimate
+      responses:
+        '200':
+          description: Confirmed
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tax-line-items/{id}/reject:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [TaxLineItems]
+      summary: Reject a proposed line
+      responses:
+        '200':
+          description: Rejected
+  /ingest:
+    post:
+      tags: [Ingest]
+      summary: PMD push of a money fact
+      description: |
+        Requires ability `tax:ingest` on a bearer token. Idempotent on
+        `{system, entity, id, checksum}`. A checksum mismatch returns 409
+        and flags the existing line for review without restating the amount.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [system, entity, id, checksum, tax_profile_id, code, amount_cents, occurred_on]
+              properties:
+                system:
+                  type: string
+                  enum: [pmd]
+                entity:
+                  type: string
+                id:
+                  type: string
+                checksum:
+                  type: string
+                  minLength: 64
+                  maxLength: 64
+                tax_profile_id:
+                  type: string
+                  format: uuid
+                code:
+                  type: string
+                amount_cents:
+                  type: integer
+                occurred_on:
+                  type: string
+                  format: date
+                property_label:
+                  type: string
+      responses:
+        '201':
+          description: Proposed line created
+        '200':
+          description: Existing envelope returned (idempotent)
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /tax-profiles/{id}/estimate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [YearEnd]
+      summary: Running year-end estimate for a profile
+      responses:
+        '200':
+          description: Labelled estimate in integer cents
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tax-profiles/{id}/year-end-pack:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [YearEnd]
+      summary: SARS-shaped pack for a human to file (no eFiling)
+      responses:
+        '200':
+          description: Who, year, confirmed lines, slips, loans, estimate
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/users:
+    get:
+      tags: [AdminUsers]
+      summary: List logins (platform admin). Does not grant sight of tax data.
+      responses:
+        '200':
+          description: Users
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [AdminUsers]
+      summary: Provision a login
+      responses:
+        '201':
+          description: Created
+        '403':
+          $ref: '#/components/responses/Forbidden'
 components:
   securitySchemes:
     cookieAuth:
@@ -582,6 +1244,15 @@ components:
         maximum: 200
         default: 50
   responses:
+    InvalidJson:
+      description: Request declared JSON but the body could not be parsed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            message: The request body is not valid JSON.
+            code: invalid_json
     ValidationError:
       description: Validation failed
       content:
@@ -650,9 +1321,35 @@ components:
           type: string
           maxLength: 64
           nullable: true
+        identity_number:
+          type: string
+          description: South African 13-digit identity number (ITR12)
+          nullable: true
         tax_residency:
           type: string
           maxLength: 64
+          nullable: true
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+        has_disability:
+          type: boolean
+        medical_scheme_member_months:
+          type: integer
+          minimum: 0
+          maximum: 12
+        medical_scheme_dependants:
+          type: integer
+          minimum: 0
+          maximum: 20
+        marital_status:
+          type: string
+          enum: [never_married, married, widow, divorced_separated]
+          nullable: true
+        marriage_type:
+          type: string
+          enum: [in_community_of_property, out_of_community, out_of_community_with_accrual]
           nullable: true
     TaxEntityUpdateRequest:
       type: object
@@ -667,9 +1364,34 @@ components:
           type: string
           maxLength: 64
           nullable: true
+        identity_number:
+          type: string
+          nullable: true
         tax_residency:
           type: string
           maxLength: 64
+          nullable: true
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+        has_disability:
+          type: boolean
+        medical_scheme_member_months:
+          type: integer
+          minimum: 0
+          maximum: 12
+        medical_scheme_dependants:
+          type: integer
+          minimum: 0
+          maximum: 20
+        marital_status:
+          type: string
+          enum: [never_married, married, widow, divorced_separated]
+          nullable: true
+        marriage_type:
+          type: string
+          enum: [in_community_of_property, out_of_community, out_of_community_with_accrual]
           nullable: true
     TaxEntity:
       type: object
@@ -685,8 +1407,32 @@ components:
         tax_reference_number:
           type: string
           nullable: true
+        identity_number:
+          type: string
+          nullable: true
         tax_residency:
           type: string
+          nullable: true
+        date_of_birth:
+          type: string
+          format: date
+          nullable: true
+        has_disability:
+          type: boolean
+        medical_scheme_member_months:
+          type: integer
+          minimum: 0
+          maximum: 12
+        medical_scheme_dependants:
+          type: integer
+          minimum: 0
+        marital_status:
+          type: string
+          enum: [never_married, married, widow, divorced_separated]
+          nullable: true
+        marriage_type:
+          type: string
+          enum: [in_community_of_property, out_of_community, out_of_community_with_accrual]
           nullable: true
         created_at:
           type: string
@@ -957,6 +1703,7 @@ components:
           type: string
           enum:
             - bad_request
+            - invalid_json
             - unauthenticated
             - forbidden
             - not_found
@@ -988,3 +1735,499 @@ components:
         currency:
           type: string
           enum: [ZAR]
+    ValueLabel:
+      type: string
+      enum: [CALCULATED, PROJECTED, WARNING, REQUIRES REVIEW]
+    TaxLoanMovement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          nullable: true
+          enum: [advance, repayment, interest_paid, interest_capitalised]
+        amount_cents:
+          type: integer
+        occurred_on:
+          type: string
+          format: date
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TaxLoan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        lender_entity_id:
+          type: string
+          format: uuid
+        borrower_entity_id:
+          type: string
+          format: uuid
+        principal:
+          type: string
+          description: Decimal string, ZAR.
+        rate_bps:
+          type: integer
+        accrual_frequency:
+          type: string
+          enum: [monthly, annual]
+        payment_frequency:
+          type: string
+          enum: [monthly, annual, none]
+        interest_paid_cents:
+          type: integer
+        interest_unpaid_cents:
+          type: integer
+        capitalises_interest:
+          type: boolean
+        start_date:
+          type: string
+          format: date
+          nullable: true
+        maturity:
+          type: string
+          format: date
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        lender:
+          $ref: '#/components/schemas/TaxEntity'
+        borrower:
+          $ref: '#/components/schemas/TaxEntity'
+        movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxLoanMovement'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TaxLoanList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxLoan'
+    PaginatedTaxLoanList:
+      type: object
+      required: [data, links, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxLoan'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+    TaxLoanRequest:
+      type: object
+      required:
+        - lender_entity_id
+        - borrower_entity_id
+        - principal
+        - rate_bps
+        - accrual_frequency
+        - payment_frequency
+        - capitalises_interest
+        - start_date
+      properties:
+        lender_entity_id:
+          type: string
+          format: uuid
+        borrower_entity_id:
+          type: string
+          format: uuid
+        principal:
+          type: string
+        rate_bps:
+          type: integer
+          minimum: 0
+        accrual_frequency:
+          type: string
+          enum: [monthly, annual]
+        payment_frequency:
+          type: string
+          enum: [monthly, annual, none]
+        interest_paid_cents:
+          type: integer
+          minimum: 0
+        interest_unpaid_cents:
+          type: integer
+          minimum: 0
+        capitalises_interest:
+          type: boolean
+        start_date:
+          type: string
+          format: date
+        maturity:
+          type: string
+          format: date
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+    TaxLoanUpdateRequest:
+      type: object
+      properties:
+        principal:
+          type: string
+        rate_bps:
+          type: integer
+          minimum: 0
+        accrual_frequency:
+          type: string
+          enum: [monthly, annual]
+        payment_frequency:
+          type: string
+          enum: [monthly, annual, none]
+        interest_paid_cents:
+          type: integer
+          minimum: 0
+        interest_unpaid_cents:
+          type: integer
+          minimum: 0
+        capitalises_interest:
+          type: boolean
+        maturity:
+          type: string
+          format: date
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+    LoanForecastSegment:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        balance_cents:
+          type: integer
+        interest_cents:
+          type: integer
+    LoanForecast:
+      type: object
+      properties:
+        segments:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoanForecastSegment'
+        final_balance_cents:
+          type: integer
+        total_interest_cents:
+          type: integer
+        total_capitalised_cents:
+          type: integer
+        value_label:
+          $ref: '#/components/schemas/ValueLabel'
+    TaxHealthFigure:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          $ref: '#/components/schemas/ValueLabel'
+        cents:
+          type: integer
+          nullable: true
+        text:
+          type: string
+          nullable: true
+        wording:
+          type: string
+          nullable: true
+    TaxHealthWarning:
+      type: object
+      properties:
+        message:
+          type: string
+        label:
+          $ref: '#/components/schemas/ValueLabel'
+    TaxHealthSummary:
+      type: object
+      properties:
+        profile_type:
+          type: string
+          enum: [personal, business, trust]
+        tax_year:
+          type: string
+        as_of:
+          type: string
+          format: date
+        figures:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxHealthFigure'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxHealthWarning'
+    ScenarioRequest:
+      type: object
+      required:
+        - principal
+        - contractual_rate_bps
+        - user_defined_rate_bps
+        - from
+        - to
+        - as_of
+        - tax_year
+        - age_band
+        - borrower_type
+      properties:
+        principal:
+          type: string
+        contractual_rate_bps:
+          type: integer
+          minimum: 0
+        user_defined_rate_bps:
+          type: integer
+          minimum: 0
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        as_of:
+          type: string
+          format: date
+        tax_year:
+          type: string
+          maxLength: 16
+        age_band:
+          type: string
+          enum: [under_65, 65_and_over]
+        employment_income:
+          type: string
+          nullable: true
+        other_taxable_income:
+          type: string
+          nullable: true
+        donations_already_using_exemption:
+          type: string
+          nullable: true
+        connected_person:
+          type: boolean
+          nullable: true
+        borrower_type:
+          type: string
+          enum: [company, trust]
+    ScenarioResult:
+      type: object
+      properties:
+        scenario:
+          type: string
+          enum: [A, B, C, D]
+        rate_bps:
+          type: integer
+        annual_contractual_interest_cents:
+          type: integer
+        company_interest_expense_cents:
+          type: integer
+        potential_company_tax_effect_cents:
+          type: integer
+        personal_interest_income_cents:
+          type: integer
+        personal_interest_exemption_used_cents:
+          type: integer
+        additional_taxable_personal_income_cents:
+          type: integer
+        estimated_personal_income_tax_effect_cents:
+          type: integer
+        section_7c_deemed_donation_cents:
+          type: integer
+        donations_exemption_used_cents:
+          type: integer
+        potential_donations_tax_cents:
+          type: integer
+        net_company_cash_impact_cents:
+          type: integer
+        net_personal_cash_impact_cents:
+          type: integer
+        net_estimated_tax_impact_cents:
+          type: integer
+        label:
+          $ref: '#/components/schemas/ValueLabel'
+    ScenarioResponse:
+      type: object
+      properties:
+        assumptions:
+          type: string
+        scenarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioResult'
+    RuleProposal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rule_id:
+          type: string
+        tax_type:
+          type: string
+        rule_name:
+          type: string
+        effective_from:
+          type: string
+          format: date
+          nullable: true
+        effective_to:
+          type: string
+          format: date
+          nullable: true
+        tax_year:
+          type: string
+          nullable: true
+        value:
+          type: string
+          nullable: true
+        unit:
+          type: string
+        calculation_method:
+          type: string
+          nullable: true
+        source_url:
+          type: string
+        source_document:
+          type: string
+          nullable: true
+        source_date:
+          type: string
+          format: date
+          nullable: true
+        confidence:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        supersedes_rule_id:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          type: string
+          enum: [PENDING_REVIEW, APPROVED, REJECTED]
+        proposed_by:
+          type: integer
+          nullable: true
+        approved_by:
+          type: integer
+          nullable: true
+        rejected_by:
+          type: integer
+          nullable: true
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    RuleProposalList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleProposal'
+    RuleProposalRequest:
+      type: object
+      required:
+        - rule_id
+        - tax_type
+        - rule_name
+        - effective_from
+        - unit
+        - source_url
+      properties:
+        rule_id:
+          type: string
+          maxLength: 255
+        tax_type:
+          type: string
+          maxLength: 255
+        rule_name:
+          type: string
+          maxLength: 255
+        effective_from:
+          type: string
+          format: date
+        effective_to:
+          type: string
+          format: date
+          nullable: true
+        tax_year:
+          type: string
+          maxLength: 16
+          nullable: true
+        value:
+          type: string
+          maxLength: 255
+          nullable: true
+        unit:
+          type: string
+          enum: [ZAR, percent, ratio, count, bracket_table, age_band_table, per_member_table]
+        calculation_method:
+          type: string
+          maxLength: 255
+          nullable: true
+        source_url:
+          type: string
+          format: uri
+          maxLength: 2048
+        source_document:
+          type: string
+          maxLength: 255
+          nullable: true
+        source_date:
+          type: string
+          format: date
+          nullable: true
+        confidence:
+          type: string
+          maxLength: 64
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        supersedes_rule_id:
+          type: string
+          format: uuid
+          nullable: true
+    DecisionRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approve, reject]
+

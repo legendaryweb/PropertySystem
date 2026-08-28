@@ -36,12 +36,17 @@ class TaxEntityRelationshipController extends Controller
         $user = $request->user();
 
         $source = TaxEntity::query()->visibleTo($user)->findOrFail($taxEntity);
-        $target = TaxEntity::query()->findOrFail($request->validated('target_entity_id'));
+        // Invisible targets 404, not 403 (K §3.1 / D §6). A view-level grant
+        // makes the target visible but still fails closed below when integrate
+        // is missing (K §3.3 assertion 3).
+        $target = TaxEntity::query()
+            ->visibleTo($user)
+            ->findOrFail($request->validated('target_entity_id'));
 
         // Cross-entity linking fails closed (K §3.3 assertion 3): the caller
-        // must be able to reference *both* sides. A missing grant on either is
-        // a 403, never a silently-omitted relationship that would produce a
-        // plausible-looking wrong number.
+        // must be able to reference *both* sides. A missing integrate-or-higher
+        // grant on either is a 403, never a silently-omitted relationship that
+        // would produce a plausible-looking wrong number.
         if (! $this->canReference($source, $user) || ! $this->canReference($target, $user)) {
             throw new ScopeViolationException('A grant on both entities is required to link them.');
         }

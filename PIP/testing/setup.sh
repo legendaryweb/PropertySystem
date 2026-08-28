@@ -5,6 +5,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# Bootstrap a local .env if absent so the app can boot and self-provision APP_KEY.
+if [ ! -f backend/.env ]; then
+  cp .env.example backend/.env
+  echo "==> Created backend/.env from .env.example"
+fi
+
 echo "==> Starting infrastructure..."
 docker-compose up -d postgres redis nginx app
 

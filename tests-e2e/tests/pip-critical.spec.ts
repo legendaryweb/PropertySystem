@@ -14,7 +14,7 @@ const PASSWORD = process.env.PIP_E2E_PASSWORD ?? 'password'
 
 async function xsrfToken(context: BrowserContext): Promise<string> {
   const cookies = await context.cookies()
-  const xsrf = cookies.find((c) => c.name === 'XSRF-TOKEN')
+  const xsrf = cookies.find((c) => c.name === 'pip-xsrf-token' || c.name === 'XSRF-TOKEN')
   return xsrf ? decodeURIComponent(xsrf.value) : ''
 }
 

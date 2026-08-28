@@ -25,7 +25,7 @@ PIP is the only system in the monorepo with a backend. PMD, TAX and DS are Vite 
 | Layer | Technology | Notes |
 |-------|-----------|-------|
 | Framework | Laravel 12 (`v12.66.0` in `composer.lock`) | |
-| PHP | `^8.2` declared in `composer.json` | Master plan says 8.4; the constraint in the repo is 8.2 |
+| PHP | `^8.3` declared in `composer.json` | Master plan says 8.4; the constraint in the repo is 8.3 |
 | Database | PostgreSQL 16 | |
 | PostGIS | **Docker image only** | No spatial column, no spatial index, no PHP spatial package, no spatial query anywhere in `app/`. `latitude`/`longitude` are plain `decimal(10,7)` |
 | Cache / queue | Redis | |

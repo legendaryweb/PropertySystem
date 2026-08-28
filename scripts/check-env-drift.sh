@@ -4,11 +4,12 @@
 #
 # Usage:
 #   scripts/check-env-drift.sh
-#   scripts/check-env-drift.sh /path/to/PIP/backend/.env
+#   scripts/check-env-drift.sh /path/to/backend/.env
+#   scripts/check-env-drift.sh /path/to/backend/.env /path/to/.env.example
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-EXAMPLE="$ROOT/PIP/.env.example"
+EXAMPLE="${2:-$ROOT/PIP/.env.example}"
 ENV_FILE="${1:-$ROOT/PIP/backend/.env}"
 
 if [[ ! -f "$EXAMPLE" ]]; then

@@ -1,0 +1,75 @@
+{
+  "source": "Rule-change regression fixture: 2026/27 exemption raised 150000 → 160000 while 2024/25 stays 100000.",
+  "rows": [
+    {
+      "rule_id": "DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION",
+      "tax_type": "donations",
+      "rule_name": "Annual donations tax exemption",
+      "effective_from": "2024-03-01",
+      "effective_to": "2025-02-28",
+      "tax_year": "2024/25",
+      "value": "100000.00",
+      "unit": "ZAR",
+      "calculation_method": "flat_amount",
+      "source_url": "https://www.sars.gov.za/types-of-tax/other-types-of-tax/donations-tax/",
+      "source_document": "Donations tax rates and exemption",
+      "source_date": "2024-02-21",
+      "retrieved_at": "2026-08-18T00:00:00+00:00",
+      "status": "ACTIVE",
+      "confidence": "high",
+      "notes": null,
+      "supersedes_rule_id": null
+    },
+    {
+      "rule_id": "DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION",
+      "tax_type": "donations",
+      "rule_name": "Annual donations tax exemption",
+      "effective_from": "2026-03-01",
+      "effective_to": "2027-02-28",
+      "tax_year": "2026/27",
+      "value": "160000.00",
+      "unit": "ZAR",
+      "calculation_method": "flat_amount",
+      "source_url": "https://www.sars.gov.za/types-of-tax/other-types-of-tax/donations-tax/",
+      "source_document": "Donations tax rates and exemption",
+      "source_date": "2026-06-01",
+      "retrieved_at": "2026-08-18T00:00:00+00:00",
+      "status": "ACTIVE",
+      "confidence": "high",
+      "notes": "Proposed increase to R160,000 (probe).",
+      "supersedes_rule_id": null
+    },
+    {
+      "rule_id": "DONATIONS_TAX_RATE",
+      "tax_type": "donations",
+      "rule_name": "Donations tax rate",
+      "effective_from": "2024-03-01",
+      "effective_to": null,
+      "tax_year": null,
+      "value": [
+        {
+          "from": 0,
+          "to": 30000000,
+          "rate": 20,
+          "base_amount": 0
+        },
+        {
+          "from": 30000000,
+          "to": null,
+          "rate": 25,
+          "base_amount": 6000000
+        }
+      ],
+      "unit": "bracket_table",
+      "calculation_method": "progressive_brackets",
+      "source_url": "https://www.sars.gov.za/types-of-tax/other-types-of-tax/donations-tax/",
+      "source_document": "Donations tax rates and exemption",
+      "source_date": "2024-02-21",
+      "retrieved_at": "2026-08-18T00:00:00+00:00",
+      "status": "ACTIVE",
+      "confidence": "high",
+      "notes": null,
+      "supersedes_rule_id": null
+    }
+  ]
+}

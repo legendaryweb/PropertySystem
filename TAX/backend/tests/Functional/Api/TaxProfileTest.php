@@ -126,7 +126,19 @@ class TaxProfileTest extends FunctionalTestCase
 
         Sanctum::actingAs($admin);
 
-        $this->deleteJson("/api/v1/tax-profiles/{$profile->id}")->assertForbidden();
+        $this->deleteJson("/api/v1/tax-profiles/{$profile->id}")
+            ->assertForbidden()
+            ->assertJsonPath('code', 'forbidden');
+
+        $this->assertDatabaseHas('tax_profiles', ['id' => $profile->id]);
+
+        Sanctum::actingAs($owner);
+
+        $this->deleteJson("/api/v1/tax-profiles/{$profile->id}")
+            ->assertOk()
+            ->assertJsonPath('message', 'Deleted');
+
+        $this->assertDatabaseMissing('tax_profiles', ['id' => $profile->id]);
     }
 
     private function profileGrantedTo(User $owner, User $grantee, string $level): TaxProfile

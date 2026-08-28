@@ -79,20 +79,53 @@ run_smoke() {
   if [[ "$PROFILE" != "full" || ! -x "$ROOT/PIP/testing/smoke-test.sh" ]]; then
     return 0
   fi
+  if [[ -n "$APP" && "$APP" != "pip" ]]; then
+    return 0
+  fi
   echo "== smoke test =="
   "$ROOT/PIP/testing/smoke-test.sh"
+}
+
+run_acceptance() {
+  if [[ "$PROFILE" != "full" || ! -d "$ROOT/tests-e2e" ]]; then
+    return 0
+  fi
+  local spec="pip-critical.spec.ts"
+  local url="${FRONTEND_URL:-http://localhost:5174}"
+  if [[ "${APP:-}" == "pmd" ]]; then
+    spec="pmd-critical.spec.ts"
+    url="${FRONTEND_URL:-http://localhost:5176}"
+  elif [[ -n "$APP" && "$APP" != "pip" ]]; then
+    return 0
+  fi
+  echo "== playwright ${spec} (${url}) =="
+  (cd "$ROOT/tests-e2e" && FRONTEND_URL="$url" npx playwright test "$spec")
+}
+run_pip_mcp() {
+  if [[ "$PROFILE" != "fast" ]]; then
+    return 0
+  fi
+  if [[ -n "$APP" && "$APP" != "pip" ]]; then
+    return 0
+  fi
+  echo "== PIP-MCP unit tests =="
+  (cd "$ROOT/PIP/mcp" && python3 -m unittest discover -s tests -v)
 }
 
 if [[ -n "$APP" ]]; then
   run_backend "$APP"
   run_frontend "$APP"
+  run_pip_mcp
   run_smoke
+  run_acceptance
 else
   for app in pip pmd tax ds; do
     run_backend "$app"
     run_frontend "$app"
   done
+  run_pip_mcp
   run_smoke
+  run_acceptance
 fi
 
 echo "done ($PROFILE)"

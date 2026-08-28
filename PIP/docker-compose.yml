@@ -135,6 +135,7 @@ services:
       - nginx
     environment:
       VITE_PROXY_TARGET: http://nginx:80
+      VITE_XSRF_COOKIE: pip-xsrf-token
 
 volumes:
   postgres_data:

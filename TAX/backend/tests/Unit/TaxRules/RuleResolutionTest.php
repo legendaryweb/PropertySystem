@@ -170,6 +170,21 @@ final class RuleResolutionTest extends UnitTestCase
     }
 
     #[Test]
+    public function count_value_returns_a_whole_number(): void
+    {
+        $this->assertSame(65, $this->resolution('65', 'count')->countValue());
+    }
+
+    #[Test]
+    public function count_value_refuses_a_fraction(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage("SARS rule 'TEST_RULE' count value '65.5' is not a whole number.");
+
+        $this->resolution('65.5', 'count')->countValue();
+    }
+
+    #[Test]
     public function rejects_a_unit_mismatch(): void
     {
         $this->expectException(RuntimeException::class);

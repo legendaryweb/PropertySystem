@@ -114,7 +114,7 @@ Each non-human consumer gets a dedicated service user and a token carrying expli
 | Consumer | Service user | Abilities |
 |----------|-------------|-----------|
 | Hermes | `hermes@service.local` | `pip:read`, `pip:ingest`, **`tax:rules:propose`** (issued by TAX, Phase 6.8) |
-| PMD | `pmd@service.local` | `pip:read`, `registry:resolve` |
+| PMD | `pmd@service.local` | `pip:read`, `registry:resolve`; on TAX: **`tax:ingest`** |
 | TAX | `tax@service.local` | `pmd:read` |
 | DS | `ds@service.local` | `pip:read`, `pmd:read`, `tax:read` |
 
@@ -127,7 +127,8 @@ A route requires its ability through the `abilities` middleware; a token without
 | Ability | Grants |
 |---------|--------|
 | `tax:read` | Read tax profiles, calculations and rule versions the token's grants permit |
-| `tax:write` | Create and update tax data (profiles, loans, donations) |
+| `tax:write` | Create and update tax data (profiles, loans, donations, slips, line items) |
+| `tax:ingest` | PMD push of a reference envelope + proposed line. Idempotent. Checksum mismatch flags review. **Issued to the PMD service token.** |
 | `tax:admin` | Administer grants and activate rule versions — **never issued to a service token** |
 | `tax:rules:propose` | Create a `PENDING_REVIEW` SARS rule proposal, and nothing else |
 
@@ -237,7 +238,7 @@ Standardised on Laravel's existing shape, extended with a machine-readable code.
 
 | Status | When |
 |--------|------|
-| 400 | Malformed request |
+| 400 | Malformed request. Invalid JSON (`Content-Type: application/json` with a body that does not parse) is **400 `invalid_json`**, never a 422 that names an unrelated required field. |
 | 401 | No or invalid credentials |
 | 403 | Authenticated but not permitted, including a token missing an ability |
 | 404 | Resource does not exist, or is not visible to this caller |

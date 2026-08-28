@@ -1,22 +1,26 @@
 # PMD
 
-Property management data frontend for the PropertySystem monorepo.
+Property management — system of record for owned stock, bank bonds, rent,
+expenses and the deterministic financial engine over them.
+
+Ports: UI **5176**, API **8083**. Amber shell (`#d97706`).
 
 ## Stack
 
-- **React 19** + **TypeScript** + **Vite 8**
-- **Tailwind CSS 4** (design tokens via `@property-system/ui`)
-- Shared UI components from `packages/ui`
+- **Laravel 12** (`PMD/backend`) against the `pmd` database
+- **React 19** + **TypeScript** + **Vite 8** (`PMD/src`)
+- **Tailwind CSS 4** via `@property-system/ui` (`accent="amber"`)
+- Sanctum session auth for humans; service tokens + abilities for machines
+
+Default login after seed: `admin@pmd.local` / `password`.
 
 ## Development
 
 ```bash
-npm install
-npm run dev     # Start dev server on port 5175
-npm run build   # Production build
-npm run lint    # Run oxlint
+cd PMD/backend && composer install
+cd PMD && npm install && npm run dev
+./scripts/test.sh fast pmd
+./scripts/test.sh standard pmd   # needs Docker postgres + pmd_testing
 ```
 
-## Status
-
-Empty shell — property management features coming soon.
+OpenAPI: `docs/api/openapi-pmd.yaml`. Spec: `docs/architecture/L-pmd-financial-engine.md`.

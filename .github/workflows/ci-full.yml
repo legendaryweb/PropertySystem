@@ -8,7 +8,7 @@ on:
     - cron: '0 3 * * *'  # nightly
 
 jobs:
-  full:
+  pip-full:
     name: PIP full stack — smoke + Playwright acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -53,13 +53,82 @@ jobs:
 
       - name: Run acceptance tests (login → search → calculation)
         working-directory: tests-e2e
-        run: npx playwright test
+        run: npx playwright test pip-critical.spec.ts
 
       - name: Upload Playwright artefacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-pip
+          path: |
+            tests-e2e/test-results/
+            tests-e2e/playwright-report/
+          retention-days: 14
+
+  pmd-full:
+    name: PMD full stack — Playwright acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      FRONTEND_URL: http://localhost:5176
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, pdo_pgsql, zip, intl
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install backend dependencies (host bind-mount)
+        working-directory: PMD/backend
+        run: |
+          composer install --no-progress --prefer-dist --no-interaction
+          cp ../.env.example .env
+          php artisan key:generate --ansi
+
+      - name: Build and start the PMD stack
+        working-directory: PMD
+        run: docker compose up -d --build --wait postgres redis app nginx
+
+      - name: Start the Vite frontend
+        working-directory: PMD
+        run: docker compose up -d frontend
+
+      - name: Migrate and seed
+        working-directory: PMD
+        run: docker compose exec -T app php artisan migrate --seed --force --no-interaction
+
+      - name: Wait for API and Vite
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8083/up >/dev/null && curl -sf http://localhost:5176 >/dev/null; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "PMD API or Vite did not become ready"
+          docker compose -f PMD/docker-compose.yml logs --tail=80
+          exit 1
+
+      - name: Install Playwright and Chromium
+        working-directory: tests-e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run acceptance tests (login → entity → purchase)
+        working-directory: tests-e2e
+        run: npx playwright test pmd-critical.spec.ts
+
+      - name: Upload Playwright artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-pmd
           path: |
             tests-e2e/test-results/
             tests-e2e/playwright-report/

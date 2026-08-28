@@ -6,6 +6,7 @@ use App\Domain\TaxRules\AmbiguousRuleResolutionException;
 use App\Domain\TaxRules\RuleCandidatePicker;
 use App\Domain\TaxRules\RuleResolution;
 use App\Domain\TaxRules\RuleStatus;
+use App\Domain\TaxRules\RuleUnit;
 use App\Domain\TaxRules\TaxRuleNotFoundException;
 use App\Domain\TaxRules\TaxRuleRepository;
 use DateTimeInterface;
@@ -99,6 +100,30 @@ final class FakeTaxRuleRepository implements TaxRuleRepository
         $resolution->matchingBracket($taxableIncomeCents);
 
         return $resolution;
+    }
+
+    public function getPersonalInterestExemption(string $taxYear, string $ageBand): RuleResolution
+    {
+        $resolution = $this->get('PERSONAL_INTEREST_EXEMPTION', $taxYear);
+        $bands = $resolution->ageBandTable();
+
+        if (! isset($bands[$ageBand])) {
+            throw new InvalidArgumentException(
+                "Unknown age band '{$ageBand}' (expected under_65|65_and_over)."
+            );
+        }
+
+        return new RuleResolution(
+            ruleId: $resolution->ruleId,
+            value: $bands[$ageBand],
+            unit: RuleUnit::Zar->value,
+            rowId: $resolution->rowId,
+            taxYear: $resolution->taxYear,
+            effectiveFrom: $resolution->effectiveFrom,
+            effectiveTo: $resolution->effectiveTo,
+            ruleName: $resolution->ruleName,
+            sourceUrl: $resolution->sourceUrl,
+        );
     }
 
     /**

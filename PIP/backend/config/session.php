@@ -133,6 +133,12 @@ return [
     ),
 
     /*
+    | CSRF cookie name (X-XSRF-TOKEN source). Must differ from TAX: both apps
+    | share SESSION_DOMAIN=localhost and browsers ignore ports when storing cookies.
+    */
+    'xsrf_cookie' => env('XSRF_COOKIE', 'pip-xsrf-token'),
+
+    /*
     |--------------------------------------------------------------------------
     | Session Cookie Path
     |--------------------------------------------------------------------------

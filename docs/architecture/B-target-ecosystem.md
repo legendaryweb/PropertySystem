@@ -31,7 +31,7 @@ The five systems, and the one shared component:
 | Code | Role | Status today |
 |------|------|--------------|
 | **PIP** | Property Intelligence Platform — external **market** intelligence: listings, asking-price history, comparables, deal scoring, market knowledge | Full Laravel + React app; the only backend |
-| **PMD** | Property Management — system of record for **owned** stock, and the deterministic **financial and portfolio engine** over it: purchases, bonds and amortisation, tenants, leases, income, expenses, cash flow, portfolio position, scenarios and acquisition capacity ([L](L-pmd-financial-engine.md)) | Vite shell only |
+| **PMD** | Property Management — system of record for **owned** stock, and the deterministic **financial and portfolio engine** over it: purchases, bonds and amortisation, tenants, leases, income, expenses, cash flow, portfolio position, scenarios and acquisition capacity ([L](L-pmd-financial-engine.md)) | Laravel API + amber React SPA (`PMD/`) |
 | **TAX** | Tax intelligence — personal, business and trust **tax** profiles; versioned SARS rules, section 7C and exposure monitoring, evidence-first ([K](K-tax-engine.md)) | Vite shell only |
 | **DS** | Decision/portfolio layer — read-only aggregation for a unified view | Vite shell only |
 | **Hermes** | Existing AI/orchestration gateway; a **client** of PIP, never a system of record | Running at `/home/hermes/.hermes` on Contabo; zero integration |

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
-         bootstrap="vendor/autoload.php"
+         bootstrap="tests/bootstrap.php"
          colors="true"
 >
     <testsuites>
@@ -32,10 +32,11 @@
         <!--
           Contabo parity (mirrors PIP): integration/functional tests run against
           PostgreSQL + PostGIS, not SQLite. A dedicated tax_testing database keeps
-          RefreshDatabase from wiping the interactive `tax` seed data. force=true
-          is required because Docker Compose injects DB_* into the process
-          environment and PHPUnit otherwise leaves those values alone.
+          RefreshDatabase from wiping the interactive `tax` seed data.
 
+          Docker Compose injects DB_* into $_SERVER. Laravel env() reads $_SERVER
+          first, so `<env force="true">` alone is not enough — tests/bootstrap.php
+          and matching `<server force="true">` entries overwrite all three places.
           The test connection uses the local cluster superuser (`pip`), exactly as
           PIP does, so no rotated `tax` password is ever committed here.
         -->
@@ -46,8 +47,17 @@
         <env name="DB_USERNAME" value="pip" force="true"/>
         <env name="DB_PASSWORD" value="pip" force="true"/>
         <env name="DB_URL" value="" force="true"/>
+        <server name="DB_CONNECTION" value="pgsql" force="true"/>
+        <server name="DB_HOST" value="postgres" force="true"/>
+        <server name="DB_PORT" value="5432" force="true"/>
+        <server name="DB_DATABASE" value="tax_testing" force="true"/>
+        <server name="DB_USERNAME" value="pip" force="true"/>
+        <server name="DB_PASSWORD" value="pip" force="true"/>
+        <server name="DB_URL" value="" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
+        <env name="OCR_PROVIDER" value="null" force="true"/>
+        <server name="OCR_PROVIDER" value="null" force="true"/>
     </php>
 </phpunit>

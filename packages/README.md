@@ -8,6 +8,11 @@ Shared React UI component library for PIP, TAX, PMD, and DS.
 
 See [ui/README.md](ui/README.md) for usage documentation.
 
+## property-system/ocr
+
+Shared local Tesseract OCR (no Laravel, no Hermes) for TAX slip intake and
+future PMD statement/invoice ingest. See [ocr/README.md](ocr/README.md).
+
 ### Key Features
 
 - React 19 + Tailwind 4 components

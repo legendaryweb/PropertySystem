@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
 class ServiceTokenCommand extends Command
 {
     protected $signature = 'service:token
-        {consumer : The consumer to issue a token for (hermes|ds)}';
+        {consumer : The consumer to issue a token for (hermes|ds|pmd)}';
 
     protected $description = 'Issue or rotate a scoped service token for a machine consumer.';
 
@@ -38,6 +38,10 @@ class ServiceTokenCommand extends Command
         'ds' => [
             'name' => 'DS',
             'abilities' => [Ability::TaxRead->value],
+        ],
+        'pmd' => [
+            'name' => 'PMD',
+            'abilities' => [Ability::TaxIngest->value],
         ],
     ];
 

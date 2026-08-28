@@ -1,0 +1,1210 @@
+openapi: 3.1.0
+info:
+  title: PMD API
+  version: 1.0.0
+  description: |
+    Machine-readable contract for PMD, the **property management** system of
+    record for owned stock, bank bonds, rent, expenses and the deterministic
+    financial engine over them.
+
+    Companion to `docs/architecture/L-pmd-financial-engine.md` and
+    `docs/architecture/D-integration-contracts.md`. This document is the
+    contract: where it disagrees with the implementation, that is a bug in one
+    of them.
+
+    Conventions
+    - Base path: `/api/v1`
+    - Auth: Sanctum cookie/session (human SPA) or bearer token (machine)
+    - Humans with a session are **not** ability-scoped; bearer tokens are
+    - Abilities: `pmd:read`, `pmd:write`, `pmd:admin`, `pmd:ingest`
+    - Money is integer cents in the database and a **decimal string** plus `ZAR` on the wire
+    - Every list endpoint paginates behind the opt-in `?paginate=1` flag
+    - Every error carries a stable, machine-readable `code`
+    - PMD never sends a TAX line `code`. Confirmed facts are pushed as
+      `{system, entity, id, checksum, category, amount_cents, occurred_on}`
+    - Assumptions and strategy thresholds are versioned data, never literals
+    - PMD never writes `asking_price`, `listing_price` or `market_valuation`
+  contact:
+    name: Property Intelligence Ecosystem
+servers:
+  - url: http://localhost:8083/api/v1
+    description: Local
+  - url: https://pmd.example.com/api/v1
+    description: Production (Contabo)
+tags:
+  - name: Health
+  - name: Auth
+  - name: OwnershipEntities
+  - name: Dashboard
+  - name: Properties
+  - name: Acquisition
+  - name: Bonds
+  - name: Expenses
+  - name: Leases
+  - name: Scenarios
+  - name: Settings
+  - name: ProposedRecords
+  - name: Changes
+  - name: Complexes
+  - name: Documents
+  - name: Parties
+  - name: Maintenance
+  - name: Timeline
+  - name: AdminUsers
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+paths:
+  /up:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      security: []
+      responses:
+        '200':
+          description: Application is up
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate a human user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Invalidate the current session
+      responses:
+        '200':
+          description: Logged out
+  /auth/user:
+    get:
+      tags: [Auth]
+      summary: Current user
+      responses:
+        '200':
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemUser'
+  /ownership-entities:
+    get:
+      tags: [OwnershipEntities]
+      summary: List entities visible to the caller
+      parameters:
+        - $ref: '#/components/parameters/Paginate'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Entities the caller has a grant for
+    post:
+      tags: [OwnershipEntities]
+      summary: Create an ownership entity and grant the caller owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, legal_name]
+              properties:
+                kind:
+                  type: string
+                  enum: [personal, company, trust, partnership]
+                legal_name:
+                  type: string
+                registration_number:
+                  type: string
+                tax_number:
+                  type: string
+                tax_entity_id:
+                  type: string
+                  format: uuid
+                tax_profile_id:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: Created
+  /ownership-entities/{ownership_entity}:
+    get:
+      tags: [OwnershipEntities]
+      summary: Show one entity (404 if ungranted)
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntity'
+      responses:
+        '200':
+          description: Entity
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [OwnershipEntities]
+      summary: Update an entity (admin grant or higher)
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntity'
+      responses:
+        '200':
+          description: Updated
+    delete:
+      tags: [OwnershipEntities]
+      summary: Delete an empty entity. Owner only. 422 if any properties exist.
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntity'
+      responses:
+        '200':
+          description: Deleted
+        '422':
+          description: Entity still holds owned stock
+  /ownership-entities/{ownership_entity}/transfer:
+    post:
+      tags: [OwnershipEntities]
+      summary: Transfer ownership. The previous owner is demoted to admin.
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntity'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                user_id:
+                  type: integer
+              oneOf:
+                - required: [email]
+                - required: [user_id]
+      responses:
+        '200':
+          description: Ownership transferred
+  /ownership-entities/{ownership_entity}/grants:
+    post:
+      tags: [OwnershipEntities]
+      summary: Issue or replace a grant
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntity'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grant_level]
+              properties:
+                user_id:
+                  type: integer
+                email:
+                  type: string
+                  format: email
+                grant_level:
+                  type: string
+                  enum: [view, integrate, admin, owner]
+      responses:
+        '200':
+          description: Saved
+  /ownership-entities/{ownership_entity}/grants/{user}:
+    delete:
+      tags: [OwnershipEntities]
+      summary: Revoke a grant
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntity'
+        - name: user
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Revoked
+  /ownership-entities/{ownership_entity}/dashboard:
+    get:
+      tags: [Dashboard]
+      summary: Five L §19 panels for one entity
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntity'
+        - name: month
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Portfolio, properties, financing, capacity, warnings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+  /ownership-entities/{ownership_entity}/portfolio:
+    get:
+      tags: [Dashboard]
+      summary: Portfolio totals; cross-entity only with integrate
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntity'
+        - name: entities
+          in: query
+          description: Comma-separated entity ids. Requires integrate on every id.
+          schema:
+            type: string
+        - name: month
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Named included entities and per-entity subtotals are never implicit
+        '403':
+          description: entity_scope_violation
+  /ownership-entities/{ownership_entity}/capacity:
+    get:
+      tags: [Dashboard]
+      summary: Acquisition-capacity projection (never bank approval)
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntity'
+        - name: month
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: PROJECTED capacity resolved from versioned assumptions
+        '422':
+          description: missing_assumption — the engine never invents cash figures
+  /properties:
+    get:
+      tags: [Properties]
+      summary: List owned properties for one entity
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+        - $ref: '#/components/parameters/Paginate'
+      responses:
+        '200':
+          description: Properties
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Properties]
+      summary: Capture a purchase; registry mints or resolves property_uid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ownership_entity_id, label, purchase_price_cents, purchased_on]
+              properties:
+                ownership_entity_id:
+                  type: string
+                  format: uuid
+                label:
+                  type: string
+                erf_number:
+                  type: string
+                purchase_price_cents:
+                  type: integer
+                deposit_cents:
+                  type: integer
+                bond_funded_cents:
+                  type: integer
+                purchased_on:
+                  type: string
+                  format: date
+      responses:
+        '201':
+          description: Created without asking_price
+  /properties/from-pip:
+    post:
+      tags: [Properties]
+      summary: Adopt a PIP listing by identity, capturing the human contract price
+      responses:
+        '201':
+          description: Created
+  /properties/{property}:
+    get:
+      tags: [Properties]
+      parameters:
+        - $ref: '#/components/parameters/Property'
+      responses:
+        '200':
+          description: Owned property with purchase_id, acquisition_costs and no asking_price
+  /properties/{property}/cash-flow:
+    get:
+      tags: [Properties]
+      summary: Computed cash flow for a month (persists the current period)
+      parameters:
+        - $ref: '#/components/parameters/Property'
+        - name: month
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Profitability and cash flow with value_label
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemCashFlow'
+  /properties/{property}/periods:
+    get:
+      tags: [Properties]
+      summary: Financial periods including superseded projections
+      parameters:
+        - $ref: '#/components/parameters/Property'
+      responses:
+        '200':
+          description: Periods
+  /properties/{property}/year:
+    get:
+      tags: [Properties]
+      summary: Annual roll-up of stored months. Missing months return 422 rather than inventing figures.
+      parameters:
+        - $ref: '#/components/parameters/Property'
+        - name: year
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Sum of twelve months, CALCULATED
+        '422':
+          description: A month is missing
+  /properties/{property}/valuations:
+    post:
+      tags: [Acquisition]
+      summary: Owned-view valuation (bank / municipal / sworn / owner_estimate)
+      parameters:
+        - $ref: '#/components/parameters/Property'
+      responses:
+        '201':
+          description: Created and outboxed
+  /purchases/{purchase}/costs:
+    post:
+      tags: [Acquisition]
+      summary: Append a transfer/legal/registration cost
+      parameters:
+        - name: purchase
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Created
+  /expenses:
+    get:
+      tags: [Expenses]
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Expenses
+    post:
+      tags: [Expenses]
+      summary: Record an expense. Confirmed rows go to the outbox and TAX ingest as category, never code.
+      responses:
+        '201':
+          description: Created
+  /expenses/{expense}/confirm:
+    post:
+      tags: [Expenses]
+      parameters:
+        - name: expense
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Confirmed
+  /bonds:
+    get:
+      tags: [Bonds]
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Bank bonds
+    post:
+      tags: [Bonds]
+      responses:
+        '201':
+          description: Created with the first rate-change row
+  /bonds/{bond}:
+    get:
+      tags: [Bonds]
+      parameters:
+        - $ref: '#/components/parameters/Bond'
+      responses:
+        '200':
+          description: Bond
+  /bonds/{bond}/schedule:
+    get:
+      tags: [Bonds]
+      summary: Computed amortisation schedule (actual/365, split at every rate change)
+      parameters:
+        - $ref: '#/components/parameters/Bond'
+        - name: through
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Periods with decimal money, engine_version, and remaining_months counted from the day after `through`
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, engine_version, remaining_months]
+                properties:
+                  engine_version:
+                    type: string
+                  remaining_months:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      type: object
+  /bonds/{bond}/rate-changes:
+    post:
+      tags: [Bonds]
+      parameters:
+        - $ref: '#/components/parameters/Bond'
+      responses:
+        '200':
+          description: Appended
+  /bonds/{bond}/movements:
+    post:
+      tags: [Bonds]
+      parameters:
+        - $ref: '#/components/parameters/Bond'
+      responses:
+        '201':
+          description: Recorded
+  /bonds/{bond}/statements:
+    post:
+      tags: [Bonds]
+      summary: Record a statement. Disagreement raises a reconciliation item; the split is never overwritten.
+      parameters:
+        - $ref: '#/components/parameters/Bond'
+      responses:
+        '201':
+          description: Reconciled flag
+  /leases:
+    get:
+      tags: [Leases]
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Leases
+    post:
+      tags: [Leases]
+      summary: Create tenant + lease. Deposit is a liability, not income.
+      responses:
+        '201':
+          description: Created
+  /leases/{lease}/escalations:
+    post:
+      tags: [Leases]
+      parameters:
+        - $ref: '#/components/parameters/Lease'
+      responses:
+        '201':
+          description: Recorded
+  /leases/{lease}/receipts:
+    post:
+      tags: [Leases]
+      summary: Confirmed received rental. Never substitutes for contractual rent.
+      parameters:
+        - $ref: '#/components/parameters/Lease'
+      responses:
+        '201':
+          description: Created
+  /leases/{lease}/invoices:
+    post:
+      tags: [Leases]
+      parameters:
+        - $ref: '#/components/parameters/Lease'
+      responses:
+        '201':
+          description: Created
+  /leases/{lease}/vacancies:
+    post:
+      tags: [Leases]
+      parameters:
+        - $ref: '#/components/parameters/Lease'
+      responses:
+        '201':
+          description: Created
+  /leases/{lease}/write-offs:
+    post:
+      tags: [Leases]
+      summary: Explicit bad-debt write-off. Unpaid occupied rent is arrears until this decision.
+      parameters:
+        - $ref: '#/components/parameters/Lease'
+      responses:
+        '201':
+          description: Written off
+  /leases/{lease}/deposit-interest:
+    post:
+      tags: [Leases]
+      summary: Accrue interest on a held deposit. The deposit remains a liability, not income.
+      parameters:
+        - $ref: '#/components/parameters/Lease'
+      responses:
+        '200':
+          description: Accrued
+  /other-incomes:
+    get:
+      tags: [Expenses]
+      summary: Parking, recoveries and signage
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Other property income
+    post:
+      tags: [Expenses]
+      summary: Record other property income. PMD never sends a TAX line code.
+      responses:
+        '201':
+          description: Created
+  /scenarios:
+    post:
+      tags: [Scenarios]
+      summary: Create a what-if. Computing it never mutates actuals.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ownership_entity_id, name, modifications]
+              properties:
+                ownership_entity_id:
+                  type: string
+                  format: uuid
+                property_id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                modifications:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [family, field, delta_cents]
+                    properties:
+                      family:
+                        type: string
+                        enum: [bond, rental, interest, expense, acquisition]
+                      field:
+                        type: string
+                        description: Cash-flow field, `required_capital`, or `rate_bps` (delta is basis points)
+                      delta_cents:
+                        type: integer
+      responses:
+        '201':
+          description: Created
+    get:
+      tags: [Scenarios]
+      summary: List stored scenarios for an entity
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Scenarios
+  /scenarios/{scenario}/compute:
+    get:
+      tags: [Scenarios]
+      parameters:
+        - name: scenario
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: month
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Base ACTUAL beside modified PROJECTED; required_capital is a one-off and is not mixed into NOI
+  /scenarios/{left}/compare/{right}:
+    get:
+      tags: [Scenarios]
+      summary: Side-by-side comparison. 422 unless both scenarios share property, entity and period.
+      parameters:
+        - name: left
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: right
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: month
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Shared ACTUAL base beside two PROJECTED modifications
+        '422':
+          description: Not comparable
+  /assumptions:
+    get:
+      tags: [Settings]
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Append-only rows plus catalogue keys
+    post:
+      tags: [Settings]
+      summary: Append an assumption (pmd:admin). Unknown keys 422.
+      responses:
+        '201':
+          description: Created
+  /assumptions/copy:
+    post:
+      tags: [Settings]
+      summary: Copy current assumption values as new rows onto another entity. Never a shared set.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_ownership_entity_id, ownership_entity_id, effective_from]
+              properties:
+                from_ownership_entity_id:
+                  type: string
+                  format: uuid
+                ownership_entity_id:
+                  type: string
+                  format: uuid
+                effective_from:
+                  type: string
+                  format: date
+      responses:
+        '201':
+          description: copied is the count of new rows
+  /strategy-rules:
+    get:
+      tags: [Settings]
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Append-only rows plus catalogue keys
+    post:
+      tags: [Settings]
+      summary: Append a strategy rule (pmd:admin). Unknown keys 422.
+      responses:
+        '201':
+          description: Created
+  /improvements:
+    post:
+      tags: [Settings]
+      responses:
+        '201':
+          description: Created
+  /proposed-records:
+    get:
+      tags: [ProposedRecords]
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Hermes/human proposals still pending
+    post:
+      tags: [ProposedRecords]
+      summary: Hermes ingest (pmd:ingest). Does not confirm.
+      responses:
+        '201':
+          description: Proposed
+  /proposed-records/{proposed_record}/confirm:
+    post:
+      tags: [ProposedRecords]
+      summary: Human confirm. Turns the payload into an actual expense, receipt or movement.
+      parameters:
+        - name: proposed_record
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Confirmed
+        '409':
+          description: Already decided
+  /proposed-records/{proposed_record}/reject:
+    post:
+      tags: [ProposedRecords]
+      summary: Human reject. Does not create an actual.
+      parameters:
+        - name: proposed_record
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Rejected
+        '409':
+          description: Already decided
+  /changes:
+    get:
+      tags: [Changes]
+      summary: Outbox for TAX polling (expenses, receipts, bond interest/capital, valuations)
+      parameters:
+        - name: since
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Cursor page
+  /complexes:
+    get:
+      tags: [Complexes]
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Owned-view complexes
+    post:
+      tags: [Complexes]
+      responses:
+        '201':
+          description: Created
+  /complexes/{complex}/body-corporates:
+    post:
+      tags: [Complexes]
+      parameters:
+        - name: complex
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Created
+  /complexes/{complex}/agms:
+    post:
+      tags: [Complexes]
+      parameters:
+        - name: complex
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Created
+  /documents:
+    get:
+      tags: [Documents]
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Documents
+    post:
+      tags: [Documents]
+      summary: Upload a file. checksum is sha256 of the bytes. Printable text may propose a record; it never posts.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [ownership_entity_id, file]
+              properties:
+                ownership_entity_id:
+                  type: string
+                  format: uuid
+                property_id:
+                  type: string
+                  format: uuid
+                kind:
+                  type: string
+                  enum:
+                    - bond_statement
+                    - bank_statement
+                    - lease
+                    - rental_statement
+                    - levy_statement
+                    - special_levy_resolution
+                    - municipal_bill
+                    - insurance_schedule
+                    - maintenance_invoice
+                    - purchase_agreement
+                    - transfer_account
+                    - rate_change_letter
+                    - valuation_report
+                    - other
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Created. proposed_record_id is set when printable text extracted an amount and date.
+  /documents/{document}/evidence:
+    post:
+      tags: [Documents]
+      parameters:
+        - name: document
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Linked
+  /documents/{document}:
+    delete:
+      tags: [Documents]
+      parameters:
+        - name: document
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Deleted
+  /parties:
+    get:
+      tags: [Parties]
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Persons and organisations
+  /persons:
+    post:
+      tags: [Parties]
+      responses:
+        '201':
+          description: Created
+  /organisations:
+    post:
+      tags: [Parties]
+      responses:
+        '201':
+          description: Created
+  /maintenance-events:
+    get:
+      tags: [Maintenance]
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Events
+    post:
+      tags: [Maintenance]
+      responses:
+        '201':
+          description: Created
+  /timeline:
+    get:
+      tags: [Timeline]
+      parameters:
+        - $ref: '#/components/parameters/OwnershipEntityId'
+      responses:
+        '200':
+          description: Append-only events
+  /admin/users:
+    get:
+      tags: [AdminUsers]
+      responses:
+        '200':
+          description: Logins
+    post:
+      tags: [AdminUsers]
+      responses:
+        '201':
+          description: Created
+  /admin/users/{user}:
+    patch:
+      tags: [AdminUsers]
+      parameters:
+        - name: user
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Updated
+  /admin/users/{user}/reset-password:
+    post:
+      tags: [AdminUsers]
+      parameters:
+        - name: user
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Reset
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: pmd-session
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    OwnershipEntity:
+      name: ownership_entity
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OwnershipEntityId:
+      name: ownership_entity_id
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Property:
+      name: property
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Bond:
+      name: bond
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Lease:
+      name: lease
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Paginate:
+      name: paginate
+      in: query
+      schema:
+        type: integer
+        enum: [0, 1]
+    PerPage:
+      name: per_page
+      in: query
+      schema:
+        type: integer
+        maximum: 200
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    User:
+      type: object
+      required: [id, name, email, is_admin, is_active]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        is_admin:
+          type: boolean
+        is_active:
+          type: boolean
+    ItemUser:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/User'
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          description: Decimal string, never a float
+          example: '12230.14'
+        currency:
+          type: string
+          enum: [ZAR]
+    ValueLabel:
+      type: string
+      enum: [ACTUAL, CALCULATED, PROJECTED, ASSUMED, WARNING, REQUIRES REVIEW]
+    CashFlow:
+      type: object
+      required:
+        - gross_rental
+        - received_rental
+        - vacancy_adjusted_rental
+        - operating_expenses
+        - net_operating_income
+        - financing_cost
+        - profit_after_interest
+        - total_bond_payment
+        - net_cash_flow
+        - currency
+        - value_label
+      properties:
+        gross_rental:
+          type: string
+        other_income:
+          type: string
+        received_rental:
+          type: string
+          description: Actual receipts for the period. Never substituted for contractual rental.
+        vacancy_adjusted_rental:
+          type: string
+        operating_expenses:
+          type: string
+        net_operating_income:
+          type: string
+        financing_cost:
+          type: string
+        profit_after_interest:
+          type: string
+        total_bond_payment:
+          type: string
+        net_cash_flow:
+          type: string
+        currency:
+          type: string
+          enum: [ZAR]
+        value_label:
+          $ref: '#/components/schemas/ValueLabel'
+    ItemCashFlow:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/CashFlow'
+    Dashboard:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [portfolio, properties, financing, capacity, warnings, as_of]
+          properties:
+            as_of:
+              type: string
+              format: date
+            portfolio:
+              type: object
+            properties:
+              type: array
+            financing:
+              type: object
+            capacity:
+              type: object
+              nullable: true
+            strategy:
+              type: array
+            warnings:
+              type: array
+    ErrorEnvelope:
+      type: object
+      required: [message, code]
+      properties:
+        message:
+          type: string
+        code:
+          type: string
+          enum:
+            - unauthenticated
+            - forbidden
+            - not_found
+            - validation_failed
+            - invalid_json
+            - entity_scope_violation
+            - missing_assumption
+            - conflict
+            - server_error
+        errors:
+          type: object
+  responses:
+    ValidationError:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Ungranted and missing ids both 404
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+          example:
+            message: Not found.
+            code: not_found

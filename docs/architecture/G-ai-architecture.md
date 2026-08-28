@@ -9,7 +9,7 @@ Companion to [C-domain-ownership.md](C-domain-ownership.md) §6.3 (what AI may n
 [B-target-ecosystem.md](B-target-ecosystem.md) §3.5 (Hermes as a client) and
 [F-document-architecture.md](F-document-architecture.md) (OCR).
 
-Last updated: 2026-08-16 (property-finance guardrail §6.8; tax guardrail §6.7, Hermes SARS research §7.1)
+Last updated: 2026-08-24 (TAX Tesseract via packages/ocr)
 
 ---
 
@@ -50,9 +50,11 @@ Two corollaries:
                 PromptBuilder            AiResponseCache (by input hash)
 ```
 
-OCR is **not** part of this pipeline. OCR is a separate `OcrProviderInterface`
-(`TesseractOcrProvider` | `NullOcrProvider`), called only from `PdfDocumentHandler::processOcr` and
-cached in `ocr_cache` keyed by checksum (F §5).
+OCR is **not** part of this pipeline. PIP calls `OcrProviderInterface` from
+`PdfDocumentHandler::processOcr` and caches in `ocr_cache` keyed by checksum
+(F §5). TAX calls the shared `PropertySystem\Ocr` contract from
+`SlipIntakeService`. Both default to local Tesseract and must work with the
+Null provider. OCR text is derived (F); catalogues and humans decide tax treatment.
 
 ---
 

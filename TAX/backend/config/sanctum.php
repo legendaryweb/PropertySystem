@@ -9,7 +9,7 @@ return [
 
     'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
         '%s%s',
-        'localhost,localhost:5174,localhost:8081,127.0.0.1,127.0.0.1:5174,127.0.0.1:8081,::1',
+        'localhost,localhost:5175,localhost:8082,127.0.0.1,127.0.0.1:5175,127.0.0.1:8082,::1',
         Sanctum::currentApplicationUrlWithPort(),
     ))),
 

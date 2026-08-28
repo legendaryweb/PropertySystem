@@ -3,6 +3,7 @@
 namespace Tests\Functional\Api;
 
 use App\Models\TaxEntity;
+use App\Models\TaxProfile;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
@@ -62,6 +63,34 @@ class TaxEntityTest extends FunctionalTestCase
             ->assertJsonPath('message', 'Deleted');
 
         $this->assertDatabaseMissing('tax_entities', ['id' => $entity->id]);
+    }
+
+    #[Test]
+    public function a_grant_holder_who_is_not_the_creator_cannot_update_or_delete_the_entity(): void
+    {
+        $creator = User::factory()->create();
+        $viewer = User::factory()->create();
+
+        $entity = TaxEntity::factory()->create(['name' => 'Creator Co', 'created_by' => $creator->id]);
+        $profile = TaxProfile::factory()->create(['tax_entity_id' => $entity->id]);
+        $profile->grants()->create(['user_id' => $creator->id, 'grant_level' => 'owner']);
+        $profile->grants()->create(['user_id' => $viewer->id, 'grant_level' => 'admin']);
+
+        Sanctum::actingAs($viewer);
+
+        $this->getJson("/api/v1/tax-entities/{$entity->id}")
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Creator Co');
+
+        $this->patchJson("/api/v1/tax-entities/{$entity->id}", ['name' => 'Hijacked'])
+            ->assertForbidden()
+            ->assertJsonPath('code', 'forbidden');
+
+        $this->deleteJson("/api/v1/tax-entities/{$entity->id}")
+            ->assertForbidden()
+            ->assertJsonPath('code', 'forbidden');
+
+        $this->assertDatabaseHas('tax_entities', ['id' => $entity->id, 'name' => 'Creator Co']);
     }
 
     #[Test]

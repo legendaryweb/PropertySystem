@@ -43,7 +43,7 @@ final class TaxRulesBoundaryTest extends ArchitectureTestCase
         $files = $this->filesWithSuffix($this->taxBackendRoot().'/app', 'php');
 
         $this->assertNoViolations(
-            $this->matchingFiles('/\b(ownership_entit|bond_rate_change|bond_amortisation)\b/i', $files),
+            $this->matchingFiles(\BoundaryPolicy::PMD_OWNED_TABLES, $files),
             'TAX backend must not write PMD-owned property/bond tables',
         );
     }
@@ -66,6 +66,19 @@ final class TaxRulesBoundaryTest extends ArchitectureTestCase
         $this->assertNoViolations(
             array_values(array_diff($this->matchingFiles('/["\']sars_tax_rules["\']/', $files), $allowed)),
             'Only EloquentTaxRuleRepository and the SarsTaxRule model may name the sars_tax_rules table',
+        );
+    }
+
+    #[Test]
+    public function tax_money_columns_are_decimal_never_float(): void
+    {
+        $files = $this->filesWithSuffix($this->taxBackendRoot().'/database/migrations', 'php');
+
+        // Money is a decimal string + ZAR (D §5.3); a float/double/real money
+        // column silently corrupts cents at serialisation boundaries.
+        $this->assertNoViolations(
+            $this->matchingFiles('/->(float|double|real|decimal\s*\(\s*\d+\s*,\s*0\s*\))\(/', $files),
+            'TAX migrations must not declare float/double/real (or scale-0 decimal) money columns',
         );
     }
 }

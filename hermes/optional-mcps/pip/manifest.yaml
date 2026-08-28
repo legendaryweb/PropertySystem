@@ -1,0 +1,65 @@
+# PropertySystem PIP-MCP catalog entry for Hermes optional-mcps.
+# Copy this directory to the Hermes install as optional-mcps/pip/ (Track A on Contabo).
+# Presence here is the registration; transport is stdio — not exposed publicly.
+
+manifest_version: 1
+
+name: pip
+description: >
+  Read PIP deals and properties, and file evidence-backed listings, over
+  localhost HTTP. Stdio only — no public port.
+
+source: https://github.com/legendaryweb/PropertySystem
+
+transport:
+  type: stdio
+  command: python3
+  args:
+    - "${PROPERTYSYSTEM_ROOT}/PIP/mcp/server.py"
+  env:
+    PIP_API_BASE: "http://127.0.0.1/api/v1"
+    PIP_TOKEN: "${PIP_TOKEN}"
+
+# Local path install: the server lives in this repo, not a third-party clone.
+# Track A points PROPERTYSYSTEM_ROOT at the sandbox checkout
+# (/home/hermes/propertysystem-sandbox) and never at /opt/propertysystem.
+install:
+  type: local
+  path: PIP/mcp
+  bootstrap:
+    - "python3 -m pip install --user -r requirements.txt"
+
+auth:
+  type: api_key
+  env:
+    - name: PIP_TOKEN
+      prompt: "PIP hermes service token (php artisan service:token hermes)"
+      required: true
+      secret: true
+    - name: PROPERTYSYSTEM_ROOT
+      prompt: "PropertySystem checkout root (sandbox, not /opt/propertysystem)"
+      default: "/home/hermes/propertysystem-sandbox"
+      required: true
+      secret: false
+    - name: PIP_API_BASE
+      prompt: "PIP API base (localhost only)"
+      default: "http://127.0.0.1/api/v1"
+      required: true
+      secret: false
+
+tools:
+  default_enabled:
+    - search_properties
+    - get_property
+    - get_deals
+    - ingest_listing
+    - ingest_document
+
+post_install: |
+  PIP-MCP talks to PIP over http://127.0.0.1/api/v1 with the hermes service
+  token. It listens on no TCP port (stdio). Confirm there is no mcp_servers.pip.url
+  in ~/.hermes/config.yaml — a URL would publish the server.
+
+  Anything the tools ingest is stored as Evidence (source_type=hermes) plus an
+  unverified KnowledgeFact. Hermes cannot write properties.listing_price or mint
+  a verified fact.

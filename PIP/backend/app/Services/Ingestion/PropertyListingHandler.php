@@ -3,11 +3,15 @@
 namespace App\Services\Ingestion;
 
 use App\Contracts\IngestionHandlerInterface;
+use App\Domain\Knowledge\ServiceIngestPolicy;
 use App\Domain\Knowledge\SourceType;
+use App\Domain\Knowledge\VerificationStatus;
 use App\Models\Property;
+use App\Models\User;
 use App\Services\Ai\AiDecisionPipeline;
 use App\Services\Geocoding\GeocodingService;
 use App\Services\Knowledge\EvidenceService;
+use App\Services\Knowledge\KnowledgeService;
 use App\Services\Knowledge\TimelineService;
 use App\Services\ListingPriceHistoryService;
 
@@ -19,6 +23,7 @@ class PropertyListingHandler implements IngestionHandlerInterface
         private AiDecisionPipeline $aiPipeline,
         private ListingPriceHistoryService $priceHistoryService,
         private GeocodingService $geocodingService,
+        private KnowledgeService $knowledgeService,
     ) {}
 
     public function supports(string $type): bool
@@ -32,21 +37,24 @@ class PropertyListingHandler implements IngestionHandlerInterface
      */
     public function handle(array $payload, int $userId): array
     {
+        $policy = new ServiceIngestPolicy(User::query()->whereKey($userId)->value('email'));
+
         $existing = $this->findExisting($payload);
         $property = $existing === null
-            ? $this->createProperty($payload, $userId)
-            : $this->updateProperty($existing, $payload);
+            ? $this->createProperty($payload, $userId, $policy)
+            : $this->updateProperty($existing, $payload, $policy);
 
         $evidence = $this->evidenceService->create($userId, [
-            'source' => $payload['source'] ?? 'Property listing',
-            'source_type' => SourceType::Listing,
+            'source' => $payload['source'] ?? ($policy->isHermes() ? 'Hermes' : 'Property listing'),
+            'source_type' => $policy->evidenceSourceType(SourceType::Listing),
             'url' => $payload['url'] ?? null,
             'entity_type' => 'property',
             'entity_id' => $property->id,
             'confidence' => 0.7,
+            'checksum' => hash('sha256', (string) json_encode($payload)),
         ]);
 
-        if (empty($property->listing_price) && ! empty($payload['description'])) {
+        if ($policy->mayWritePropertyFields() && empty($property->listing_price) && ! empty($payload['description'])) {
             $extracted = $this->aiPipeline->run('extract_listing_price', [
                 'raw_text' => $payload['description'],
             ], userId: $userId);
@@ -56,7 +64,7 @@ class PropertyListingHandler implements IngestionHandlerInterface
             }
         }
 
-        if ($property->listing_price !== null) {
+        if ($policy->mayWritePropertyFields() && $property->listing_price !== null) {
             // handlePriceChange, not record: a re-ingest at an unchanged price must
             // not append a second point, whatever day it arrives on.
             $this->priceHistoryService->handlePriceChange(
@@ -68,7 +76,7 @@ class PropertyListingHandler implements IngestionHandlerInterface
             );
         }
 
-        return [
+        $result = [
             'type' => 'property_listing',
             'property_id' => $property->id,
             'evidence_id' => $evidence->id,
@@ -76,6 +84,26 @@ class PropertyListingHandler implements IngestionHandlerInterface
             'entity_id' => $property->id,
             'deduplicated' => $existing !== null,
         ];
+
+        if ($policy->isHermes()) {
+            $hasPrice = array_key_exists('listing_price', $payload) && $payload['listing_price'] !== null;
+            $fact = $this->knowledgeService->createFact(
+                userId: $userId,
+                entityType: 'property',
+                entityId: $property->id,
+                factKey: $hasPrice ? 'listing_price' : 'listing',
+                factValue: $hasPrice
+                    ? ['amount' => $payload['listing_price']]
+                    : ['address' => $payload['address'] ?? null],
+                evidenceIds: [$evidence->id],
+                confidence: 0.5,
+                status: VerificationStatus::Unverified,
+            );
+            $result['fact_id'] = $fact->id;
+            $result['verification_status'] = VerificationStatus::Unverified->value;
+        }
+
+        return $result;
     }
 
     /**
@@ -103,9 +131,9 @@ class PropertyListingHandler implements IngestionHandlerInterface
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function createProperty(array $payload, int $userId): Property
+    private function createProperty(array $payload, int $userId, ServiceIngestPolicy $policy): Property
     {
-        $attributes = $this->attributesFrom($payload);
+        $attributes = $this->attributesFrom($payload, $policy);
         $coordinates = $this->geocodingService->coordinates(
             $payload['address'],
             $attributes['latitude'],
@@ -127,10 +155,10 @@ class PropertyListingHandler implements IngestionHandlerInterface
      *
      * @param  array<string, mixed>  $payload
      */
-    private function updateProperty(Property $property, array $payload): Property
+    private function updateProperty(Property $property, array $payload, ServiceIngestPolicy $policy): Property
     {
         $attributes = array_filter(
-            $this->attributesFrom($payload),
+            $this->attributesFrom($payload, $policy),
             static fn ($value) => $value !== null,
         );
 
@@ -158,7 +186,7 @@ class PropertyListingHandler implements IngestionHandlerInterface
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function attributesFrom(array $payload): array
+    private function attributesFrom(array $payload, ServiceIngestPolicy $policy): array
     {
         $keys = [
             'complex_id', 'suburb_id', 'estate_agent_id',
@@ -173,6 +201,10 @@ class PropertyListingHandler implements IngestionHandlerInterface
 
         foreach ($keys as $key) {
             $attributes[$key] = $payload[$key] ?? null;
+        }
+
+        if (! $policy->mayWritePropertyFields()) {
+            unset($attributes['listing_price']);
         }
 
         return $attributes;

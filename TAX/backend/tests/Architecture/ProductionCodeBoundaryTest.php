@@ -40,4 +40,15 @@ final class ProductionCodeBoundaryTest extends ArchitectureTestCase
             'app/Domain must not reference the database, HTTP, facades, env() or Eloquent',
         );
     }
+
+    #[Test]
+    public function domain_never_invokes_ocr_binaries(): void
+    {
+        $files = $this->filesWithSuffix($this->taxBackendRoot().'/app/Domain', 'php');
+
+        $this->assertNoViolations(
+            $this->matchingFiles('/(tesseract|pdftotext|pdftoppm|proc_open|PropertySystem\\\\Ocr)/', $files),
+            'app/Domain must not call OCR binaries or PropertySystem\\Ocr; SlipIntakeService owns that',
+        );
+    }
 }

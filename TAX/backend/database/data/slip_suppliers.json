@@ -1,0 +1,41 @@
+{
+  "version": "2026-08-24",
+  "suppliers": [
+    {
+      "key": "clicks",
+      "label": "Clicks",
+      "kind": "medical",
+      "aliases": ["clicks"]
+    },
+    {
+      "key": "dischem",
+      "label": "Dis-Chem",
+      "kind": "medical",
+      "aliases": ["dis-chem", "dischem", "dis chem"]
+    },
+    {
+      "key": "unitas",
+      "label": "Unitas Hospital",
+      "kind": "medical",
+      "aliases": ["unitas hospital", "unitas"]
+    },
+    {
+      "key": "bronberrick",
+      "label": "Bronberrick Pharmacy",
+      "kind": "medical",
+      "aliases": ["bronberrick pharmacy", "bronberick pharmacy", "bronberrick", "bronberick"]
+    },
+    {
+      "key": "chamberlains",
+      "label": "Chamberlains",
+      "kind": "property",
+      "aliases": ["chamberlains", "chamberlain"]
+    },
+    {
+      "key": "builders",
+      "label": "Builders",
+      "kind": "property",
+      "aliases": ["builders warehouse", "builders"]
+    }
+  ]
+}

@@ -26,9 +26,9 @@ class GrantIsolationTest extends FunctionalTestCase
         Sanctum::actingAs($other);
 
         // Direct access 404s (invisible), not 403 — K §3.1, D §6.
-        $this->getJson("/api/v1/tax-profiles/{$profile->id}")->assertNotFound();
-        $this->patchJson("/api/v1/tax-profiles/{$profile->id}", ['is_open' => false])->assertNotFound();
-        $this->deleteJson("/api/v1/tax-profiles/{$profile->id}")->assertNotFound();
+        $this->assertInvisible('GET', "/api/v1/tax-profiles/{$profile->id}");
+        $this->assertInvisible('PATCH', "/api/v1/tax-profiles/{$profile->id}", ['is_open' => false]);
+        $this->assertInvisible('DELETE', "/api/v1/tax-profiles/{$profile->id}");
 
         // And it never appears in the other user's list.
         $this->getJson('/api/v1/tax-profiles')->assertOk()->assertJsonCount(0, 'data');
@@ -129,6 +129,73 @@ class GrantIsolationTest extends FunctionalTestCase
         } while ($page <= $lastPage);
 
         $this->assertSame([$granted->id], $seen);
+    }
+
+    #[Test]
+    public function a_foreign_real_entity_uuid_is_invisible_not_forbidden(): void
+    {
+        $owner = User::factory()->create();
+        $stranger = User::factory()->create();
+        $entity = TaxEntity::factory()->create(['created_by' => $owner->id]);
+        $this->profileFor($owner);
+
+        Sanctum::actingAs($stranger);
+
+        $this->assertInvisible('GET', "/api/v1/tax-entities/{$entity->id}");
+        $this->assertInvisible('PATCH', "/api/v1/tax-entities/{$entity->id}", ['name' => 'Hijacked']);
+        $this->assertInvisible('DELETE', "/api/v1/tax-entities/{$entity->id}");
+
+        $this->getJson('/api/v1/tax-entities')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $this->assertDatabaseHas('tax_entities', ['id' => $entity->id, 'name' => $entity->name]);
+    }
+
+    #[Test]
+    public function a_foreign_real_profile_uuid_returns_the_same_envelope_as_a_missing_uuid(): void
+    {
+        $owner = User::factory()->create();
+        $stranger = User::factory()->create();
+        $profile = $this->profileFor($owner);
+        $missing = '00000000-0000-4000-8000-000000000000';
+
+        Sanctum::actingAs($stranger);
+
+        foreach ([$profile->id, $missing] as $id) {
+            $this->assertInvisible('GET', "/api/v1/tax-profiles/{$id}");
+            $this->assertInvisible('PATCH', "/api/v1/tax-profiles/{$id}", ['is_open' => false]);
+            $this->assertInvisible('DELETE', "/api/v1/tax-profiles/{$id}");
+            $this->assertInvisible('GET', "/api/v1/tax-profiles/{$id}/grants");
+            $this->assertInvisible('POST', "/api/v1/tax-profiles/{$id}/grants", [
+                'user_id' => $stranger->id,
+                'grant_level' => 'view',
+            ]);
+        }
+    }
+
+    #[Test]
+    public function linking_an_ungranted_foreign_entity_is_invisible_not_a_scope_violation(): void
+    {
+        $owner = User::factory()->create();
+        $stranger = User::factory()->create();
+
+        $foreign = TaxEntity::factory()->create(['type' => 'trust', 'created_by' => $owner->id]);
+        $this->profileFor($owner);
+
+        $own = TaxEntity::factory()->create(['created_by' => $stranger->id]);
+
+        Sanctum::actingAs($stranger);
+
+        $this->assertInvisible('GET', "/api/v1/tax-entities/{$foreign->id}/relationships");
+        $this->assertInvisible('POST', "/api/v1/tax-entities/{$own->id}/relationships", [
+            'target_entity_id' => $foreign->id,
+            'type' => 'shareholding',
+        ]);
+        $this->assertDatabaseMissing('tax_entity_relationships', [
+            'source_entity_id' => $own->id,
+            'target_entity_id' => $foreign->id,
+        ]);
     }
 
     private function profileFor(User $owner, ?User $grantee = null, string $level = 'view'): TaxProfile

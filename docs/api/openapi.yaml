@@ -2279,6 +2279,15 @@ components:
           example:
             message: Not found.
             code: not_found
+    InvalidJson:
+      description: Request declared JSON but the body could not be parsed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: The request body is not valid JSON.
+            code: invalid_json
     ValidationError:
       description: Validation failed
       content:
@@ -2316,6 +2325,7 @@ components:
           type: string
           enum:
             - bad_request
+            - invalid_json
             - unauthenticated
             - forbidden
             - not_found
@@ -2597,7 +2607,7 @@ components:
           type: string
         source_type:
           type: string
-          enum: [manual, document, listing, inspection, web, email, phone, ai, other]
+          enum: [manual, document, listing, inspection, web, email, phone, ai, hermes, other]
         document_id:
           type: [integer, 'null']
         url:
@@ -3255,7 +3265,7 @@ components:
           type: string
         source_type:
           type: string
-          enum: [manual, document, listing, inspection, web, email, phone, ai, other]
+          enum: [manual, document, listing, inspection, web, email, phone, ai, hermes, other]
         document_id:
           type: [integer, 'null']
         url:
@@ -3283,7 +3293,7 @@ components:
           type: string
         source_type:
           type: string
-          enum: [manual, document, listing, inspection, web, email, phone, ai, other]
+          enum: [manual, document, listing, inspection, web, email, phone, ai, hermes, other]
         document_id:
           type: [integer, 'null']
         url:
