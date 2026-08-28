@@ -97,6 +97,7 @@ export interface Bond {
 
 export interface Expense {
   id: string
+  ownership_entity_id: string
   property_id: string
   category: string
   amount: string

@@ -56,7 +56,8 @@ export function MoneyPage() {
   async function onSaveSection(e: FormEvent<HTMLFormElement>, sectionCodes: LineCode[]) {
     e.preventDefault()
     if (!activeId || !yearEnd) return
-    const form = new FormData(e.currentTarget)
+    const formElement = e.currentTarget
+    const form = new FormData(formElement)
     const propertyLabel = String(form.get('property_label') || '') || undefined
     const supplier = String(form.get('supplier') || '') || undefined
     const jobs = sectionCodes.flatMap((code) => {
@@ -75,7 +76,7 @@ export function MoneyPage() {
     })
     if (!jobs.length) return
     await Promise.all(jobs)
-    e.currentTarget.reset()
+    formElement.reset()
   }
 
   if (error) return <ErrorPanel message="Failed to load money facts." />
