@@ -5,6 +5,8 @@ namespace Tests\Support;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
+require_once __DIR__.'/../../../../packages/boundary-policy/BoundaryPolicy.php';
+
 /**
  * Base class for the architecture suite (M §10).
  *
@@ -94,5 +96,89 @@ abstract class ArchitectureTestCase extends TestCase
         }
 
         return $matches;
+    }
+
+    /**
+     * Token-scan PHP for hard-coded numeric literals, including decimal
+     * *strings* such as `'150000.00'` that a string-stripping scanner would
+     * miss (RF-002). Delegates to the shared {@see \BoundaryPolicy} scanner so
+     * PIP and TAX cannot drift (RF-015).
+     *
+     * @return list<string>
+     */
+    protected function sarsLiteralsIn(string $source): array
+    {
+        return \BoundaryPolicy::numericLiteralsIn($source);
+    }
+
+    /**
+     * @param  list<string>  $files
+     * @return list<string>
+     */
+    protected function filesWithSarsLiterals(array $files): array
+    {
+        $hits = [];
+
+        foreach ($files as $file) {
+            $literals = $this->sarsLiteralsIn($this->contents($file));
+            if ($literals !== []) {
+                $hits[] = $this->relative($file).' ('.implode(', ', $literals).')';
+            }
+        }
+
+        return $hits;
+    }
+
+    /**
+     * Token-scan PHP for hard-coded *money-shaped* literals: integer literals
+     * with >= 4 digits (rand-denominated amounts) and decimal *string* money
+     * literals. Excludes bare float literals so PIP's legitimate decimal
+     * algorithm constants (e.g. an IRR tolerance) are not false positives.
+     *
+     * @return list<string>
+     */
+    protected function moneyLiteralsIn(string $source): array
+    {
+        return \BoundaryPolicy::moneyLiteralsIn($source);
+    }
+
+    /**
+     * @param  list<string>  $files
+     * @return list<string>
+     */
+    protected function filesWithMoneyLiterals(array $files): array
+    {
+        $hits = [];
+
+        foreach ($files as $file) {
+            $literals = $this->moneyLiteralsIn($this->contents($file));
+            if ($literals !== []) {
+                $hits[] = $this->relative($file).' ('.implode(', ', $literals).')';
+            }
+        }
+
+        return $hits;
+    }
+
+    /**
+     * Ensure a cross-system scan is genuinely active (RF-016): a backend that
+     * exists must yield a non-empty scan set — otherwise the negative
+     * assertion is vacuous and would pass even if the whole directory were
+     * deleted. A backend that has not been built yet is skipped explicitly so
+     * a missing directory is never mistaken for a clean scan.
+     *
+     * @param  list<string>  $files
+     */
+    protected function requireActiveScan(array $files, string $dir, string $system, string $phase): void
+    {
+        if ($files !== []) {
+            return;
+        }
+
+        if (is_dir($dir)) {
+            $this->fail("{$system} backend exists at {$this->relative($dir)} but yields an empty scan set — the boundary scan is vacuous (RF-016).");
+        }
+
+        $this->markTestSkipped("{$system} backend not yet created ({$phase}); the boundary scan activates when it exists.");
     }
 }

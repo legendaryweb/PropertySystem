@@ -39,4 +39,41 @@ final class FinancialBoundaryTest extends ArchitectureTestCase
             'migrations must use ->decimal(), never ->float()/->double()',
         );
     }
+
+    #[Test]
+    public function pip_backend_never_hardcodes_a_financial_value(): void
+    {
+        // RF-007: financial rates, thresholds and fees are data, not code
+        // (M §10; the same policy TAX enforces for SARS values under K §19.1).
+        // PIP's deterministic financial engine is app/Domain/Financial, so that
+        // is where a hard-coded money amount is a defect.
+        $files = $this->filesWithSuffix($this->pipBackendRoot().'/app/Domain/Financial', 'php');
+
+        // Known violation, tracked as RF-003: the transfer-duty table is still
+        // hard-coded in SaFinancialCalculator (thresholds, base amounts and
+        // fees). Remove this exclusion when RF-003 moves the table to
+        // versioned, source-backed data.
+        $files = array_values(array_filter(
+            $files,
+            fn (string $f): bool => ! str_ends_with($f, '/Domain/Financial/SaFinancialCalculator.php'),
+        ));
+
+        $this->assertNoViolations(
+            $this->filesWithMoneyLiterals($files),
+            'app/Domain/Financial must not hardcode rand-denominated money amounts (RF-007)',
+        );
+    }
+
+    #[Test]
+    public function the_financial_literal_scan_catches_hardcoded_money(): void
+    {
+        // RF-007 probe: the scanner must flag a realistic hard-coded money
+        // amount, including a decimal *string* that a comment/string-stripping
+        // scanner would miss (the RF-002 lesson applied to PIP).
+        $probe = $this->pipBackendRoot().'/tests/Fixtures/Architecture/hardcoded-financial-value.probe.php';
+        $literals = $this->moneyLiteralsIn($this->contents($probe));
+
+        $this->assertContains('1210000', $literals, 'rand-denominated integer literal must be flagged');
+        $this->assertContains("'8500.00'", $literals, 'decimal-string money literal must be flagged');
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Functional\Api;
 
+use App\Models\Property;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
@@ -36,6 +37,10 @@ class ServiceTokenTest extends FunctionalTestCase
             ->assertForbidden()
             ->assertJsonPath('code', 'forbidden')
             ->assertJsonPath('message', 'Missing required ability.');
+
+        // The ability gate rejected the request before the handler ran, so no
+        // evidence was written for it.
+        $this->assertDatabaseCount('evidence', 0);
     }
 
     #[Test]
@@ -53,7 +58,15 @@ class ServiceTokenTest extends FunctionalTestCase
                 'external_source' => 'portal',
                 'external_id' => 'svc-42',
             ])
-            ->assertCreated();
+            ->assertCreated()
+            ->assertJsonPath('data.type', 'property_listing')
+            ->assertJsonPath('data.entity_type', 'property');
+
+        $this->assertDatabaseHas('properties', [
+            'external_source' => 'portal',
+            'external_id' => 'svc-42',
+            'address' => '2 Service Lane',
+        ]);
     }
 
     #[Test]
@@ -61,9 +74,15 @@ class ServiceTokenTest extends FunctionalTestCase
     {
         $user = User::factory()->create();
 
+        Property::query()->create([
+            'user_id' => $user->id,
+            'address' => '1 Read Lane',
+        ]);
+
         $this->withToken($this->bearer($user, ['pip:read']))
             ->getJson('/api/v1/properties')
-            ->assertOk();
+            ->assertOk()
+            ->assertJsonFragment(['address' => '1 Read Lane']);
     }
 
     #[Test]
@@ -73,7 +92,9 @@ class ServiceTokenTest extends FunctionalTestCase
 
         $this->withToken($this->bearer($user, []))
             ->getJson('/api/v1/properties')
-            ->assertForbidden();
+            ->assertForbidden()
+            ->assertJsonPath('code', 'forbidden')
+            ->assertJsonPath('message', 'Missing required ability.');
     }
 
     #[Test]
@@ -83,7 +104,11 @@ class ServiceTokenTest extends FunctionalTestCase
 
         $this->withToken($this->bearer($user, ['pip:read']))
             ->postJson('/api/v1/properties', ['address' => '1 Direct Write'])
-            ->assertForbidden();
+            ->assertForbidden()
+            ->assertJsonPath('code', 'forbidden')
+            ->assertJsonPath('message', 'Missing required ability.');
+
+        $this->assertDatabaseMissing('properties', ['address' => '1 Direct Write']);
     }
 
     #[Test]
@@ -91,10 +116,17 @@ class ServiceTokenTest extends FunctionalTestCase
     {
         $user = User::factory()->create();
 
-        $this->withToken($this->bearer($user, ['registry:resolve']))
+        $response = $this->withToken($this->bearer($user, ['registry:resolve']))
             ->postJson('/registry/resolve', ['address' => '1 Resolve Road'])
             ->assertOk()
-            ->assertJsonPath('data.resolved_by', 'new');
+            ->assertJsonPath('data.resolved_by', 'new')
+            ->assertJsonPath('data.matched', false);
+
+        // The resolve must have minted and persisted a real uid, not just
+        // echoed a value.
+        $uid = $response->json('data.property_uid');
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $uid);
+        $this->assertDatabaseHas('registry.properties', ['uid' => $uid]);
     }
 
     #[Test]
@@ -104,7 +136,11 @@ class ServiceTokenTest extends FunctionalTestCase
 
         $this->withToken($this->bearer($user, ['pip:read']))
             ->postJson('/registry/resolve', ['address' => '1 Resolve Road'])
-            ->assertForbidden();
+            ->assertForbidden()
+            ->assertJsonPath('code', 'forbidden')
+            ->assertJsonPath('message', 'Missing required ability.');
+
+        $this->assertDatabaseCount('registry.properties', 0);
     }
 
     #[Test]
@@ -120,6 +156,12 @@ class ServiceTokenTest extends FunctionalTestCase
             'external_source' => 'portal',
             'external_id' => 'human-1',
         ])->assertCreated();
+
+        $this->assertDatabaseHas('properties', [
+            'external_source' => 'portal',
+            'external_id' => 'human-1',
+            'address' => '3 Human Lane',
+        ]);
     }
 
     #[Test]

@@ -43,7 +43,7 @@ final class TaxRulesBoundaryTest extends ArchitectureTestCase
         $files = $this->filesWithSuffix($this->taxBackendRoot().'/app', 'php');
 
         $this->assertNoViolations(
-            $this->matchingFiles('/\b(ownership_entit|bond_rate_change|bond_amortisation)\b/i', $files),
+            $this->matchingFiles(\BoundaryPolicy::PMD_OWNED_TABLES, $files),
             'TAX backend must not write PMD-owned property/bond tables',
         );
     }

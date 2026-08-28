@@ -8,9 +8,11 @@ use Tests\Support\ArchitectureTestCase;
 /**
  * M §10 rules 4–7: ownership boundaries across PIP / PMD / TAX / DS (C §6.3).
  *
- * PMD, TAX and DS currently exist only as frontend shells with no `backend/app`
- * directory, so the cross-system scans are vacuous today and activate the
- * moment those backends are created in Phases 5.0 / 6.0 / 7.0.
+ * TAX has a full backend (Phases 6.0–6.2), so its scans are active and assert
+ * a non-empty scan set. PMD and DS are still frontend shells (Phases 5.0 and
+ * 7.0), so their scans are skipped explicitly until their backends exist —
+ * never silently vacuous (RF-016). The cross-system policy rules are shared
+ * with TAX's own suite via the canonical BoundaryPolicy class (RF-015).
  */
 final class SystemOwnershipBoundaryTest extends ArchitectureTestCase
 {
@@ -40,14 +42,21 @@ final class SystemOwnershipBoundaryTest extends ArchitectureTestCase
     {
         // K §19.1: every rate and threshold resolves through the rule
         // repository. The documented values must never appear as literals in
-        // TAX production code.
-        $files = $this->filesWithSuffix($this->projectRoot().'/TAX/backend/app', 'php');
+        // TAX production code. Same scanner and scope as TAX's own gate, so
+        // the two cannot drift (RF-015).
+        $dir = $this->projectRoot().'/TAX/backend/app';
+        $appFiles = $this->filesWithSuffix($dir, 'php');
+
+        $this->requireActiveScan($appFiles, $dir, 'TAX', 'Phase 6.0');
+
+        $files = $appFiles;
+        $seeder = $this->projectRoot().'/TAX/backend/database/seeders/SarsTaxRuleSeeder.php';
+        if (is_file($seeder)) {
+            $files[] = $seeder;
+        }
 
         $this->assertNoViolations(
-            $this->matchingFiles(
-                '/\b(105000|127500|142500|150000|23800)\b|\b(7\.75|0\.0775)\b/',
-                $files,
-            ),
+            $this->filesWithSarsLiterals($files),
             'TAX backend must not hardcode SARS rates or thresholds',
         );
     }
@@ -57,10 +66,13 @@ final class SystemOwnershipBoundaryTest extends ArchitectureTestCase
     {
         // L §15.2: PMD decides no tax question. Its code must not contain tax
         // concepts.
-        $files = $this->filesWithSuffix($this->projectRoot().'/PMD/backend/app', 'php');
+        $dir = $this->projectRoot().'/PMD/backend/app';
+        $files = $this->filesWithSuffix($dir, 'php');
+
+        $this->requireActiveScan($files, $dir, 'PMD', 'Phase 5.0');
 
         $this->assertNoViolations(
-            $this->matchingFiles('/\b(deduct|section.?7c|sars|donation)\b/i', $files),
+            $this->matchingFiles(\BoundaryPolicy::PMD_TAX_DECISIONS, $files),
             'PMD backend must not reference deductibility, section 7C, SARS or donations',
         );
     }
@@ -70,10 +82,13 @@ final class SystemOwnershipBoundaryTest extends ArchitectureTestCase
     {
         // C §3.2: bonds, rate changes and ownership entities are PMD's source of
         // truth. TAX consumes figures, it never writes the tables.
-        $files = $this->filesWithSuffix($this->projectRoot().'/TAX/backend/app', 'php');
+        $dir = $this->projectRoot().'/TAX/backend/app';
+        $files = $this->filesWithSuffix($dir, 'php');
+
+        $this->requireActiveScan($files, $dir, 'TAX', 'Phase 6.0');
 
         $this->assertNoViolations(
-            $this->matchingFiles('/\b(ownership_entit|bond_rate_change|bond_amortisation)\b/i', $files),
+            $this->matchingFiles(\BoundaryPolicy::PMD_OWNED_TABLES, $files),
             'TAX backend must not write PMD-owned property/bond tables',
         );
     }
@@ -83,10 +98,13 @@ final class SystemOwnershipBoundaryTest extends ArchitectureTestCase
     {
         // C §3.2: DS combines figures, it does not create them. Its migrations
         // must not define financial columns.
-        $files = $this->filesWithSuffix($this->projectRoot().'/DS/backend', 'php');
+        $dir = $this->projectRoot().'/DS/backend';
+        $files = $this->filesWithSuffix($dir, 'php');
+
+        $this->requireActiveScan($files, $dir, 'DS', 'Phase 7.0');
 
         $this->assertNoViolations(
-            $this->matchingFiles('/->(decimal|float|double)\(\s*[\'"](amount|price|balance|interest|rental|cash_flow|value)/', $files),
+            $this->matchingFiles(\BoundaryPolicy::DS_FINANCIAL_COLUMNS, $files),
             'DS backend must not persist financial columns',
         );
     }
