@@ -93,4 +93,24 @@ class ApiContractTest extends FunctionalTestCase
             ->assertJsonPath('code', 'unauthenticated')
             ->assertJsonStructure(['message', 'code']);
     }
+
+    #[Test]
+    public function malformed_json_returns_invalid_json_envelope_not_a_field_error(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->call(
+            'POST',
+            '/api/v1/suburbs',
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_ACCEPT' => 'application/json',
+            ],
+            content: '{"name":"Doringkloof","municipality_id":,}',
+        )
+            ->assertStatus(400)
+            ->assertJsonPath('code', 'invalid_json')
+            ->assertJsonPath('message', 'The request body is not valid JSON.')
+            ->assertJsonMissingPath('errors');
+    }
 }

@@ -10,12 +10,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [PIP, TAX]
+        app: [PIP, TAX, PMD]
         include:
           - app: PIP
             db: pip_testing
           - app: TAX
             db: tax_testing
+          - app: PMD
+            db: pmd_testing
     defaults:
       run:
         working-directory: ${{ matrix.app }}/backend

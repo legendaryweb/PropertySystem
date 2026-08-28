@@ -22,5 +22,9 @@ class DatabaseSeeder extends Seeder
                 'is_active' => true,
             ],
         );
+
+        // K §20 initial configuration: profiles, ownership and the two loans.
+        $this->call(TaxProfileSeeder::class);
+        $this->call(TaxLoanSeeder::class);
     }
 }

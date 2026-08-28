@@ -99,4 +99,59 @@ final class TaxVectors
             'double the exemption' => [$exempt * 2, $exempt * 2],
         ];
     }
+
+    /**
+     * Year-end estimate vectors for 2026/27, using the production catalogue
+     * (PIT first band 18%, primary rebate R17,820, MSFTC R376/month,
+     * disability AMTC 33.30%). Expected cents are pinned; tests never
+     * recompute the formula (M §7.2).
+     */
+    public const YEAR_END_BASIC = [
+        'tax_year' => '2026/27',
+        'as_of' => '2027-02-28',
+        'date_of_birth' => '1986-06-15',
+        'employment_cents' => 10_000_000,
+        'tax_before_credits_cents' => 1_800_000,
+        'rebate_cents' => 1_782_000,
+        'tax_payable_cents' => 18_000,
+    ];
+
+    public const YEAR_END_MSFTC = [
+        'tax_year' => '2026/27',
+        'as_of' => '2027-02-28',
+        'date_of_birth' => '1986-06-15',
+        'employment_cents' => 10_000_000,
+        'member_months' => 12,
+        'dependants' => 0,
+        'msftc_cents' => 451_200,
+        'tax_payable_cents' => 0,
+    ];
+
+    public const YEAR_END_DISABILITY_AMTC = [
+        'tax_year' => '2026/27',
+        'as_of' => '2027-02-28',
+        'date_of_birth' => '1986-06-15',
+        'employment_cents' => 20_000_000,
+        'qualifying_medical_cents' => 1_000_000,
+        'tax_before_credits_cents' => 3_600_000,
+        'rebate_cents' => 1_782_000,
+        'amtc_cents' => 333_000,
+        'tax_payable_cents' => 1_485_000,
+    ];
+
+    public const YEAR_END_STANDARD_AMTC = [
+        'tax_year' => '2026/27',
+        'as_of' => '2027-02-28',
+        'date_of_birth' => '1986-06-15',
+        'employment_cents' => 20_000_000,
+        'qualifying_medical_cents' => 2_000_000,
+        'amtc_cents' => 125_000,
+        'tax_payable_cents' => 1_693_000,
+    ];
+
+    public const YEAR_END_COMPANY = [
+        'as_of' => '2027-02-28',
+        'income_cents' => 10_000_000,
+        'tax_payable_cents' => 2_700_000,
+    ];
 }

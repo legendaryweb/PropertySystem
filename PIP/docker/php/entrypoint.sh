@@ -34,4 +34,17 @@ if [ -n "${DB_HOST:-}" ]; then
   fi
 fi
 
+# --- APP_KEY self-heal ------------------------------------------------------
+# docker-compose injects .env via env_file, so an APP_KEY that was empty at
+# first container start is baked into the runtime environment and then shadows
+# a later-corrected .env (phpdotenv treats "" as "set"). Unset it so Laravel
+# reads .env, and generate a valid key on first boot so the app never starts
+# into MissingAppKeyException (500 on /sanctum/csrf-cookie -> login broken).
+unset APP_KEY
+if ! grep -qE '^APP_KEY=base64:[A-Za-z0-9+/]{43}=\r?$' /var/www/html/.env; then
+  echo "==> APP_KEY missing or invalid; generating a fresh one."
+  php artisan key:generate --force
+fi
+php artisan config:clear >/dev/null 2>&1 || true
+
 exec "$@"

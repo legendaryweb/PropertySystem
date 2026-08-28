@@ -36,6 +36,10 @@ PIP uses **Sanctum stateful (cookie-session) auth**, not bearer tokens, for the 
   CSRF token regenerated.
 - CSRF is enforced on stateful (cookie-authenticated) requests; a `419` response is surfaced by the
   frontend client, which resets its CSRF state and re-fetches the cookie.
+- PIP and TAX issue **distinct XSRF cookie names** (`pip-xsrf-token`, `tax-xsrf-token`). Session cookies
+  are already unique via `APP_NAME`. They still share `SESSION_DOMAIN=localhost` so each SPA can reach
+  its API on another port; browsers ignore ports when storing cookies, so a shared `XSRF-TOKEN` would
+  let logging into one portal invalidate the other.
 
 Everything else sits behind `Route::middleware('auth:sanctum')`. A missing/invalid session yields the
 standard `401 unauthenticated` envelope.

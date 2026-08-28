@@ -101,6 +101,17 @@ class ServiceTokenTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function the_service_token_command_issues_a_pmd_ingest_token(): void
+    {
+        $this->artisan('service:token', ['consumer' => 'pmd'])->assertSuccessful();
+
+        $user = User::query()->where('email', 'pmd@service.local')->firstOrFail();
+
+        $this->assertFalse($user->is_admin);
+        $this->assertSame(['tax:ingest'], $user->tokens->first()->abilities);
+    }
+
+    #[Test]
     public function the_service_token_command_rotates_the_previous_token(): void
     {
         $this->artisan('service:token', ['consumer' => 'hermes'])->assertSuccessful();

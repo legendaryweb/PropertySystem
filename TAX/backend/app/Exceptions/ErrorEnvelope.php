@@ -41,6 +41,10 @@ class ErrorEnvelope
             return 'entity_scope_violation';
         }
 
+        if ($e instanceof InvalidJsonException) {
+            return 'invalid_json';
+        }
+
         return match ($status) {
             400 => 'bad_request',
             401 => 'unauthenticated',

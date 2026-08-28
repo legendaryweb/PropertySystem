@@ -36,6 +36,9 @@ describe('client CSRF handling', () => {
 
     expect(mocks.get).toHaveBeenCalledTimes(1)
     expect(mocks.get).toHaveBeenCalledWith('/sanctum/csrf-cookie', { withCredentials: true })
+    expect(mocks.instance.create).toHaveBeenCalledWith(
+      expect.objectContaining({ xsrfCookieName: 'pip-xsrf-token' }),
+    )
   })
 
   it('re-fetches after resetCsrf is called', async () => {

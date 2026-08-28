@@ -79,4 +79,7 @@ echo "==> Health check"
 curl -sS -o /dev/null -w "up:%{http_code}\n" http://127.0.0.1/up
 curl -sS -o /dev/null -w "spa:%{http_code}\n" http://127.0.0.1/
 
+echo "==> TAX backend (if bootstrapped)"
+bash "$ROOT/scripts/deploy-tax.sh"
+
 echo "Deploy complete."

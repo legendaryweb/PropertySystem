@@ -19,6 +19,7 @@ export function Layout() {
       appName="Property Intel"
       appSubtitle="Intelligence Platform"
       appIcon="PI"
+      accent="blue"
       navItems={navItems}
       user={user ?? undefined}
       onLogout={logout}

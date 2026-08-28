@@ -1,6 +1,6 @@
 # PropertySystem — project handoff / memory
 
-Last updated: 2026-08-17  
+Last updated: 2026-08-24  
 Repo: https://github.com/legendaryweb/PropertySystem  
 Canonical branch: **`origin/main`**  
 Master plan PDF: [Property-Intelligence-Ecosystem-Master-Project-Plan.pdf](./Property-Intelligence-Ecosystem-Master-Project-Plan.pdf)  
@@ -50,8 +50,8 @@ Long-term **personal + business** property intelligence, management, and tax eco
 ```
 PropertySystem/
   PIP/                 # Full Laravel + React app (primary)
-  TAX/                 # Laravel backend (Phase 6.0 bootstrap) + thin Vite shell
-  PMD/                 # Thin Vite shell only
+  PMD/                 # Laravel + React SPA (owned stock, financial engine)
+  TAX/                 # Laravel backend + React SPA (tax management)
   DS/                  # Thin Vite shell only
   packages/ui/         # Shared UI kit (@property-system/ui)
   .cursor/             # Cloud Agent install/start
@@ -92,7 +92,8 @@ See [BRANCH_REVIEW.md](./BRANCH_REVIEW.md) for full mapping. Headline:
 | **Testing architecture** | yes | 2026-08-16/17 — deliverable **M** written ([`docs/architecture/M-testing-architecture.md`](../architecture/M-testing-architecture.md)) + [`docs/TESTING.md`](../TESTING.md) runbook, and **Phase 3.5 implemented + merged** (`6a4a975`): PIP suite reorganised into Unit / Integration / Functional / Architecture + Fixtures / Support (116 tests pass), four phpunit testsuites, composer `test:*`/`lint`/`analyse` scripts, `scripts/test.sh` orchestrator, Larastan level 5 + baseline, `pint.json`, four GitHub Actions workflows (`ci-fast`, `ci-standard`, `ci-full`, `mutation`), financial vector kit (`MoneyAssertions`, K/L vectors, `FakeTaxRuleRepository`, SARS JSON, exact-value `SaFinancialCalculator` tests), architecture boundary tests, `coverage-gate.php` + pcov dev target, Playwright `tests-e2e/`, `infection.json` scoped to `app/Domain`, and `scripts/ensure-testing-dbs.sh` + the PMD/TAX bootstrap template (M §4.3). A follow-up guard (refuse DB tests on a non-`*_testing` DB, M §9) landed on `track-b/phase6-tax-backend-bootstrap` (`1623103`) |
 | **Phase 6.0** | yes | TAX backend bootstrap — Laravel 12 app in `TAX/backend` against the `tax` DB: Sanctum session auth + `tax:read`/`tax:write`/`tax:rules:propose` abilities, `ErrorEnvelope` + `paginateOrAll`, one trivial `TaxEntity` resource (migration/model/controller/resource/routes), M-standard test structure + K vectors/SARS fixtures, `docs/api/openapi-tax.yaml`, CI matrix extended to TAX — **merged 2026-08-17** (`9e3cb2b`) |
 | **Phase 6.1** | yes | Tax entities, profiles and access grants (G31, K §2/§3) — **merged 2026-08-17** (`28e8cc1`) |
-| **Phase 6.2** | **on branch** | SARS tax rules repository rewrite (G24, G25, K §4): `sars_tax_rules` with split self-FK (RF-030) and ACTIVE-scoped overlap (RF-001), domain `TaxRuleRepository` interface + Eloquent reader, catalogue JSON 2024/25–2026/27, `age_band_table`/`per_member_table`, four-layer tests |
+| **Phase 6.2** | yes | SARS tax rules repository rewrite (G24, G25, K §4): `sars_tax_rules` with split self-FK (RF-030) and ACTIVE-scoped overlap (RF-001), domain `TaxRuleRepository` interface + Eloquent reader, catalogue JSON 2024/25–2026/27, `age_band_table`/`per_member_table`, four-layer tests — **merged 2026-08-18** (`3ff8cce`) |
+| **Phase 6.3–6.7, 6.10, 6.8(TAX-side), 6.12(dashboard) + listing SPA** | working tree (pending merge) | Deterministic engines (`LoanForecastEngine`, `Section7cEngine`, `DonationsAllowanceTracker`, `ThresholdEngine`, `InterestExposureEngine`, `ScenarioEngine`, `RuleChangeImpactEngine`) + `WarningComposer`; proposal/approval workflow (`RuleProposal`, `tax:rules:propose`, admin decision, no-silent-activation); Tax Health endpoint + value labelling (`CALCULATED`/`PROJECTED`/`WARNING`/`REQUIRES REVIEW`); K §20 seeders (`TaxProfileSeeder`, `TaxLoanSeeder`); `openapi-tax.yaml` extensions; money-columns architecture test; full React listing SPA (api client, list/detail pages, scenario calculator, dashboard, donations view, rules queue) with Vitest — **implemented 2026-08-19** |
 
 **Local checkout note:** workspace `main` may still be at the initial commit. Always `git fetch` + sync to `origin/main` before coding.
 
@@ -148,8 +149,10 @@ Full phase-by-phase detail — gap register, ownership matrix, acceptance criter
 11. ~~**Phase 3.4:** outbox `GET /changes?since=`~~ — done 2026-08-16, **merged 2026-08-17** (`6a4a975`): `outbox_events` + `RecordsOutboxEvents` on `Property`/`Deal` + `GET /api/v1/changes` cursor poll, `pip:read`-gated. PIP's outbox is permanent (D-Q2 resolved).  
 12. ~~**Phase 3.5 testing architecture (deliverable M) + implementation**~~ — done 2026-08-16, **merged 2026-08-17** (`6a4a975`): four-layer suite + CI + financial kit + mutation + `ensure-testing-dbs.sh` + PMD/TAX template (M §4.3).
 13. ~~**Phase 6.0 (TAX backend bootstrap)**~~ — **merged 2026-08-17** (`9e3cb2b`): Laravel app in `TAX/backend`, PIP-mirrored auth/envelopes/pagination, trivial `TaxEntity` resource, M test structure + K vectors, `openapi-tax.yaml`, CI matrix.
-14. **Phase 6.1 (tax entities, profiles and access grants, G31) — in progress** on `track-b/phase6_1-tax-entities-profiles-grants`: `tax_years` / `tax_profiles` / `profile_grants` / `tax_entity_relationships`, `GrantLevel` enum, fail-closed `ScopeViolationException`, scoped visibility, four K §3.3 isolation assertions.
-15. Then Phase 5.0 (PMD backend bootstrap) — TAX 6.0–6.10 are parallel-safe with PMD, so the order is a capacity decision, not a dependency. Phase 7 (DS) should not start before PMD 5.8, or DS will be written against rows it would be tempted to add up itself.
+14. ~~**Phase 6.1 (tax entities, profiles and access grants, G31)**~~ — **merged 2026-08-17** (`28e8cc1`): `tax_years` / `tax_profiles` / `profile_grants` / `tax_entity_relationships`, `GrantLevel` enum, fail-closed `ScopeViolationException`, scoped visibility, four K §3.3 isolation assertions.
+15. ~~**Phase 6.2 (SARS tax rules repository, G24/G25)**~~ — **merged 2026-08-18** (`3ff8cce`).
+16. **Phase 6.3–6.7, 6.10, TAX-side 6.8, 6.12 dashboard + value labelling, and the listing SPA — implemented (pending merge)** on the working tree: the deterministic engines, `WarningComposer`, the proposal/approval workflow, Tax Health + value labelling, K §20 seeders, `openapi-tax.yaml` extensions, money-columns architecture test, and the full React listing SPA with Vitest. **Remaining TAX work:** merge + standard test run, then defer 6.8 scanner execution / 6.9 cron (Phase 4 Hermes) and 6.11 PMD integration / 6.12 document OCR (Phase 5).
+17. Then Phase 5.0 (PMD backend bootstrap) — TAX 6.0–6.10 are parallel-safe with PMD, so the order is a capacity decision, not a dependency. Phase 7 (DS) should not start before PMD 5.8, or DS will be written against rows it would be tempted to add up itself.
 
 ---
 

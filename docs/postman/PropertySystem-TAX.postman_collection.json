@@ -1,0 +1,606 @@
+{
+  "info": {
+    "_postman_id": "c9a8d4e2-ab3f-4c6d-9d2e-tax-intel-0001",
+    "name": "PropertySystem — TAX (Tax Management)",
+    "description": "# TAX (Tax Management) API\n\nYear-round tax management: slips, confirmed money facts, related-party loans, PMD ingest, running estimate, year-end pack. A human files with SARS; TAX does not eFile.\n\nDefault login: `admin@tax.local` / `password`. CSRF cookie: `tax-xsrf-token`.\n\nPMD machine ingest uses `php artisan service:token pmd` (`tax:ingest`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "host", "value": "http://localhost:8082", "type": "string" },
+    { "key": "frontend_url", "value": "http://localhost:5175", "type": "string" },
+    { "key": "email", "value": "admin@tax.local", "type": "string" },
+    { "key": "password", "value": "password", "type": "string" },
+    { "key": "xsrf_token", "value": "", "type": "string" },
+    { "key": "xsrf_cookie", "value": "tax-xsrf-token", "type": "string" },
+    { "key": "bearer_token", "value": "", "type": "string" },
+    { "key": "tax_entity_id", "value": "", "type": "string" },
+    { "key": "tax_year_id", "value": "", "type": "string" },
+    { "key": "tax_profile_id", "value": "", "type": "string" },
+    { "key": "tax_loan_id", "value": "", "type": "string" },
+    { "key": "tax_document_id", "value": "", "type": "string" },
+    { "key": "tax_line_item_id", "value": "", "type": "string" },
+    { "key": "relationship_id", "value": "", "type": "string" },
+    { "key": "proposal_id", "value": "", "type": "string" },
+    { "key": "grant_user_id", "value": "1", "type": "string" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Sanctum auth bootstrap: session (cookie) by default, bearer opt-in.",
+          "const bearer = pm.collectionVariables.get('bearer_token');",
+          "if (bearer) {",
+          "    pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + bearer });",
+          "    pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });",
+          "    return;",
+          "}",
+          "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });",
+          "pm.request.headers.upsert({ key: 'X-Requested-With', value: 'XMLHttpRequest' });",
+          "const frontend = pm.collectionVariables.get('frontend_url');",
+          "if (frontend) {",
+          "    pm.request.headers.upsert({ key: 'Referer', value: frontend });",
+          "    pm.request.headers.upsert({ key: 'Origin', value: frontend });",
+          "}",
+          "const method = (pm.request.method || '').toUpperCase();",
+          "if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {",
+          "    let xsrf = pm.collectionVariables.get('xsrf_token');",
+          "    if (!xsrf) {",
+          "        const cookieName = pm.collectionVariables.get('xsrf_cookie') || 'tax-xsrf-token';",
+          "        const cookie = pm.cookies.get(cookieName) || pm.cookies.get('XSRF-TOKEN');",
+          "        if (cookie) {",
+          "            const raw = (typeof cookie === 'string') ? cookie : ((cookie && cookie.value) ? cookie.value : String(cookie));",
+          "            try { xsrf = decodeURIComponent(raw); } catch (e) { xsrf = raw; }",
+          "            if (xsrf) { pm.collectionVariables.set('xsrf_token', xsrf); }",
+          "        }",
+          "    }",
+          "    if (xsrf) {",
+          "        pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: xsrf });",
+          "    }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/up", "host": ["{{host}}"], "path": ["up"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get CSRF Cookie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Store the XSRF token (URL-decoded) for subsequent write requests.",
+                  "const cookieName = pm.collectionVariables.get('xsrf_cookie') || 'tax-xsrf-token';",
+                  "const xsrfCookie = pm.cookies.get(cookieName) || pm.cookies.get('XSRF-TOKEN');",
+                  "if (xsrfCookie) {",
+                  "    const raw = (typeof xsrfCookie === 'string') ? xsrfCookie : ((xsrfCookie && xsrfCookie.value) ? xsrfCookie.value : String(xsrfCookie));",
+                  "    let decoded; try { decoded = decodeURIComponent(raw); } catch (e) { decoded = raw; }",
+                  "    pm.collectionVariables.set('xsrf_token', decoded);",
+                  "} else {",
+                  "    const headers = pm.response.headers.all ? pm.response.headers.all() : [];",
+                  "    const escaped = cookieName.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');",
+                  "    const pattern = new RegExp('(?:' + escaped + '|XSRF-TOKEN)=([^;]+)');",
+                  "    for (const h of headers) {",
+                  "        if (h.key && h.key.toLowerCase() === 'set-cookie') {",
+                  "            const m = pattern.exec(h.value || '');",
+                  "            if (m) { let d; try { d = decodeURIComponent(m[1]); } catch (e) { d = m[1]; } pm.collectionVariables.set('xsrf_token', d); break; }",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/sanctum/csrf-cookie", "host": ["{{host}}"], "path": ["sanctum", "csrf-cookie"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/auth/login", "host": ["{{host}}"], "path": ["api", "v1", "auth", "login"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Current User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/auth/user", "host": ["{{host}}"], "path": ["api", "v1", "auth", "user"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/auth/logout", "host": ["{{host}}"], "path": ["api", "v1", "auth", "logout"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Tax Entities",
+      "item": [
+        {
+          "name": "List Tax Entities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-entities", "host": ["{{host}}"], "path": ["api", "v1", "tax-entities"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Tax Entity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-entities/{{tax_entity_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-entities", "{{tax_entity_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Tax Entity",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"personal\",\n  \"name\": \"Darren Buckley\",\n  \"tax_reference_number\": \"0000000000\",\n  \"tax_residency\": \"ZA\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/tax-entities", "host": ["{{host}}"], "path": ["api", "v1", "tax-entities"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Tax Entity",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Darren Buckley (updated)\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/tax-entities/{{tax_entity_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-entities", "{{tax_entity_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Tax Entity",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-entities/{{tax_entity_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-entities", "{{tax_entity_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "List Relationships",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-entities/{{tax_entity_id}}/relationships", "host": ["{{host}}"], "path": ["api", "v1", "tax-entities", "{{tax_entity_id}}", "relationships"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Relationship",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target_entity_id\": \"{{tax_entity_id}}\",\n  \"type\": \"shareholding\",\n  \"share_count\": 1,\n  \"share_class\": \"ordinary\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/tax-entities/{{tax_entity_id}}/relationships", "host": ["{{host}}"], "path": ["api", "v1", "tax-entities", "{{tax_entity_id}}", "relationships"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Relationship",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-entities/{{tax_entity_id}}/relationships/{{relationship_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-entities", "{{tax_entity_id}}", "relationships", "{{relationship_id}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Tax Years",
+      "item": [
+        {
+          "name": "List Tax Years",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-years", "host": ["{{host}}"], "path": ["api", "v1", "tax-years"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Tax Year",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-years/{{tax_year_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-years", "{{tax_year_id}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Tax Profiles",
+      "item": [
+        {
+          "name": "List Tax Profiles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-profiles", "host": ["{{host}}"], "path": ["api", "v1", "tax-profiles"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Tax Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-profiles/{{tax_profile_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-profiles", "{{tax_profile_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Tax Profile",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tax_entity_id\": \"{{tax_entity_id}}\",\n  \"tax_year_id\": \"{{tax_year_id}}\",\n  \"is_open\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/tax-profiles", "host": ["{{host}}"], "path": ["api", "v1", "tax-profiles"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Tax Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_open\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/tax-profiles/{{tax_profile_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-profiles", "{{tax_profile_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Tax Profile",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-profiles/{{tax_profile_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-profiles", "{{tax_profile_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "List Profile Grants",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-profiles/{{tax_profile_id}}/grants", "host": ["{{host}}"], "path": ["api", "v1", "tax-profiles", "{{tax_profile_id}}", "grants"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Issue / Update Grant",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{grant_user_id}}\",\n  \"grant_level\": \"view\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/tax-profiles/{{tax_profile_id}}/grants", "host": ["{{host}}"], "path": ["api", "v1", "tax-profiles", "{{tax_profile_id}}", "grants"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Revoke Grant",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-profiles/{{tax_profile_id}}/grants/{{grant_user_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-profiles", "{{tax_profile_id}}", "grants", "{{grant_user_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Tax Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-profiles/{{tax_profile_id}}/tax-health", "host": ["{{host}}"], "path": ["api", "v1", "tax-profiles", "{{tax_profile_id}}", "tax-health"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Tax Loans",
+      "item": [
+        {
+          "name": "List Tax Loans",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-loans", "host": ["{{host}}"], "path": ["api", "v1", "tax-loans"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Tax Loan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-loans/{{tax_loan_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-loans", "{{tax_loan_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Loan Forecast",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/api/v1/tax-loans/{{tax_loan_id}}/forecast",
+              "host": ["{{host}}"],
+              "path": ["api", "v1", "tax-loans", "{{tax_loan_id}}", "forecast"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Tax Loan",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lender_entity_id\": \"{{tax_entity_id}}\",\n  \"borrower_entity_id\": \"{{tax_entity_id}}\",\n  \"principal\": \"180000.00\",\n  \"rate_bps\": 400,\n  \"accrual_frequency\": \"monthly\",\n  \"payment_frequency\": \"none\",\n  \"interest_paid_cents\": 0,\n  \"interest_unpaid_cents\": 0,\n  \"capitalises_interest\": false,\n  \"start_date\": \"2026-08-01\",\n  \"maturity\": null,\n  \"notes\": \"Shareholder loan to Buckley Dynasty Investments.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/tax-loans", "host": ["{{host}}"], "path": ["api", "v1", "tax-loans"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Tax Loan",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rate_bps\": 500,\n  \"notes\": \"Updated rate.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/tax-loans/{{tax_loan_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-loans", "{{tax_loan_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Tax Loan",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{host}}/api/v1/tax-loans/{{tax_loan_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-loans", "{{tax_loan_id}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Append Loan Movement",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"repayment\",\n  \"amount_cents\": 50000,\n  \"occurred_on\": \"2026-09-01\",\n  \"note\": \"Partial repayment\"\n}"
+            },
+            "url": { "raw": "{{host}}/api/v1/tax-loans/{{tax_loan_id}}/movements", "host": ["{{host}}"], "path": ["api", "v1", "tax-loans", "{{tax_loan_id}}", "movements"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5b. Slips, Money, Estimate, Ingest",
+      "item": [
+        {
+          "name": "Line Catalogue",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{host}}/api/v1/tax-line-codes", "host": ["{{host}}"], "path": ["api", "v1", "tax-line-codes"] }
+          }
+        },
+        {
+          "name": "List Documents",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{host}}/api/v1/tax-documents?tax_profile_id={{tax_profile_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-documents"], "query": [{ "key": "tax_profile_id", "value": "{{tax_profile_id}}" }] }
+          }
+        },
+        {
+          "name": "Upload Slip",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "tax_profile_id", "value": "{{tax_profile_id}}", "type": "text" },
+                { "key": "file", "type": "file", "src": [] }
+              ]
+            },
+            "url": { "raw": "{{host}}/api/v1/tax-documents", "host": ["{{host}}"], "path": ["api", "v1", "tax-documents"] }
+          }
+        },
+        {
+          "name": "Extract Slip",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{host}}/api/v1/tax-documents/{{tax_document_id}}/extract", "host": ["{{host}}"], "path": ["api", "v1", "tax-documents", "{{tax_document_id}}", "extract"] }
+          }
+        },
+        {
+          "name": "List Line Items",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{host}}/api/v1/tax-line-items?tax_profile_id={{tax_profile_id}}", "host": ["{{host}}"], "path": ["api", "v1", "tax-line-items"], "query": [{ "key": "tax_profile_id", "value": "{{tax_profile_id}}" }] }
+          }
+        },
+        {
+          "name": "Confirm Line Item",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{host}}/api/v1/tax-line-items/{{tax_line_item_id}}/confirm", "host": ["{{host}}"], "path": ["api", "v1", "tax-line-items", "{{tax_line_item_id}}", "confirm"] }
+          }
+        },
+        {
+          "name": "Running Estimate",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{host}}/api/v1/tax-profiles/{{tax_profile_id}}/estimate", "host": ["{{host}}"], "path": ["api", "v1", "tax-profiles", "{{tax_profile_id}}", "estimate"] }
+          }
+        },
+        {
+          "name": "Year-end Pack",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{host}}/api/v1/tax-profiles/{{tax_profile_id}}/year-end-pack", "host": ["{{host}}"], "path": ["api", "v1", "tax-profiles", "{{tax_profile_id}}", "year-end-pack"] }
+          }
+        },
+        {
+          "name": "PMD Ingest",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"system\": \"pmd\",\n  \"entity\": \"property-1\",\n  \"id\": \"txn-88\",\n  \"checksum\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"tax_profile_id\": \"{{tax_profile_id}}\",\n  \"code\": \"RENTAL\",\n  \"amount_cents\": 850000,\n  \"occurred_on\": \"2026-06-30\",\n  \"property_label\": \"La Raigne\"\n}"
+            },
+            "url": { "raw": "{{host}}/api/v1/ingest", "host": ["{{host}}"], "path": ["api", "v1", "ingest"] }
+          }
+        },
+        {
+          "name": "List Admin Users",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{host}}/api/v1/admin/users", "host": ["{{host}}"], "path": ["api", "v1", "admin", "users"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Calculations",
+      "item": [
+        {
+          "name": "Scenario Comparison (A/B/C/D)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"principal\": \"500000.00\",\n  \"contractual_rate_bps\": 0,\n  \"user_defined_rate_bps\": 300,\n  \"from\": \"2026-03-01\",\n  \"to\": \"2027-02-28\",\n  \"as_of\": \"2026-08-22\",\n  \"tax_year\": \"2026/27\",\n  \"age_band\": \"under_65\",\n  \"employment_income\": \"1200000.00\",\n  \"other_taxable_income\": \"0.00\",\n  \"donations_already_using_exemption\": \"0.00\",\n  \"connected_person\": true,\n  \"borrower_type\": \"company\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/calculations/scenario", "host": ["{{host}}"], "path": ["api", "v1", "calculations", "scenario"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Rule Proposals",
+      "item": [
+        {
+          "name": "Propose Rule Change (machine)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rule_id\": \"DONATIONS_TAX_ANNUAL_NATURAL_PERSON_EXEMPTION\",\n  \"tax_type\": \"donations\",\n  \"rule_name\": \"Donations tax annual natural person exemption\",\n  \"effective_from\": \"2027-03-01\",\n  \"tax_year\": \"2027/28\",\n  \"value\": \"155000.00\",\n  \"unit\": \"ZAR\",\n  \"calculation_method\": null,\n  \"source_url\": \"https://www.sars.gov.za/legal/rates/income-tax/\",\n  \"source_document\": \"Budget 2027\",\n  \"source_date\": \"2027-02-26\",\n  \"confidence\": \"high\",\n  \"notes\": \"Proposed post-Budget update.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/rules/proposals", "host": ["{{host}}"], "path": ["api", "v1", "rules", "proposals"] }
+          },
+          "response": []
+        },
+        {
+          "name": "List Proposals (admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{host}}/api/v1/rules/proposals?status=PENDING_REVIEW",
+              "host": ["{{host}}"],
+              "path": ["api", "v1", "rules", "proposals"],
+              "query": [{ "key": "status", "value": "PENDING_REVIEW" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Decide Proposal (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approve\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{host}}/api/v1/rules/proposals/{{proposal_id}}/decision", "host": ["{{host}}"], "path": ["api", "v1", "rules", "proposals", "{{proposal_id}}", "decision"] }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

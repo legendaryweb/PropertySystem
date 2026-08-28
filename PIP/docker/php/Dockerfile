@@ -2,7 +2,7 @@
 FROM php:8.3-fpm AS base
 
 RUN apt-get update && apt-get install -y \
-    git curl zip unzip libpq-dev libzip-dev tesseract-ocr \
+    git curl zip unzip libpq-dev libzip-dev tesseract-ocr poppler-utils \
     && docker-php-ext-install pdo pdo_pgsql zip bcmath \
     && pecl install redis \
     && docker-php-ext-enable redis \

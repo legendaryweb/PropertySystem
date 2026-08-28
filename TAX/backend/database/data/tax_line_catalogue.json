@@ -1,0 +1,194 @@
+{
+  "version": "2026-08-24",
+  "codes": [
+    {
+      "code": "EMPLOYMENT",
+      "direction": "inflow",
+      "deductible": false,
+      "category": "income",
+      "itr12_section": "irp5",
+      "label": "Income received (IRP5 / IT3(a))",
+      "profile_types": ["personal"]
+    },
+    {
+      "code": "INTEREST",
+      "direction": "inflow",
+      "deductible": false,
+      "category": "income",
+      "itr12_section": "investment",
+      "label": "Local interest",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "DIVIDEND",
+      "direction": "inflow",
+      "deductible": false,
+      "category": "income",
+      "itr12_section": "investment",
+      "label": "Dividends (including REIT)",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL",
+      "direction": "inflow",
+      "deductible": false,
+      "category": "income",
+      "itr12_section": "rental",
+      "label": "Rental income",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_INTEREST",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Interest / finance charges",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_LEVY",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Levies paid",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_RATES",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Electricity / rates and taxes",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_REPAIR",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Repairs / maintenance",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_SOLAR",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Other — solar / energy installation",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_SPECIAL_LEVY",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Special levy (not ordinary levy)",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_INSURANCE",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Property insurance",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_MANAGEMENT",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Property management fees",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_LEGAL",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Property legal expenses",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_OTHER",
+      "direction": "outflow",
+      "deductible": true,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Other rental expenditure",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "RENTAL_CAPITAL",
+      "direction": "outflow",
+      "deductible": false,
+      "category": "property",
+      "itr12_section": "rental",
+      "label": "Bond capital repayment (not deductible)",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "OTHER_INCOME",
+      "direction": "inflow",
+      "deductible": false,
+      "category": "income",
+      "itr12_section": "other_income",
+      "label": "Other taxable receipts and accruals",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "MEDICAL_SCHEME_CONTRIBUTION",
+      "direction": "outflow",
+      "deductible": false,
+      "category": "medical",
+      "itr12_section": "medical",
+      "label": "Medical scheme contributions",
+      "profile_types": ["personal"]
+    },
+    {
+      "code": "MEDICAL_QUALIFYING_EXPENSE",
+      "direction": "outflow",
+      "deductible": false,
+      "category": "medical",
+      "itr12_section": "medical",
+      "label": "Qualifying medical expenses",
+      "profile_types": ["personal"]
+    },
+    {
+      "code": "DONATION",
+      "direction": "outflow",
+      "deductible": false,
+      "category": "donation",
+      "itr12_section": "donations",
+      "label": "Donations to approved organisations (s18A)",
+      "profile_types": ["personal", "business", "trust"]
+    },
+    {
+      "code": "SECTION_7C_DEEMED_DONATION",
+      "direction": "outflow",
+      "deductible": false,
+      "category": "donation",
+      "itr12_section": "donations",
+      "label": "Section 7C deemed donation",
+      "profile_types": ["personal"]
+    },
+    {
+      "code": "SLIP_UNCLASSIFIED",
+      "direction": "inflow",
+      "deductible": false,
+      "category": "review",
+      "itr12_section": "review",
+      "label": "Unclassified slip",
+      "profile_types": ["personal", "business", "trust"]
+    }
+  ]
+}

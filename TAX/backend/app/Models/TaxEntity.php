@@ -19,9 +19,29 @@ class TaxEntity extends Model
         'type',
         'name',
         'tax_reference_number',
+        'identity_number',
         'tax_residency',
+        'date_of_birth',
+        'has_disability',
+        'medical_scheme_member_months',
+        'medical_scheme_dependants',
+        'marital_status',
+        'marriage_type',
         'created_by',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'date_of_birth' => 'date',
+            'has_disability' => 'boolean',
+            'medical_scheme_member_months' => 'integer',
+            'medical_scheme_dependants' => 'integer',
+        ];
+    }
 
     public function creator(): BelongsTo
     {

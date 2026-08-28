@@ -15,5 +15,6 @@ enum Ability: string
 {
     case TaxRead = 'tax:read';
     case TaxWrite = 'tax:write';
+    case TaxIngest = 'tax:ingest';
     case TaxRulesPropose = 'tax:rules:propose';
 }
