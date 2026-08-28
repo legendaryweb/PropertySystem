@@ -2607,7 +2607,7 @@ components:
           type: string
         source_type:
           type: string
-          enum: [manual, document, listing, inspection, web, email, phone, ai, other]
+          enum: [manual, document, listing, inspection, web, email, phone, ai, hermes, other]
         document_id:
           type: [integer, 'null']
         url:
@@ -3265,7 +3265,7 @@ components:
           type: string
         source_type:
           type: string
-          enum: [manual, document, listing, inspection, web, email, phone, ai, other]
+          enum: [manual, document, listing, inspection, web, email, phone, ai, hermes, other]
         document_id:
           type: [integer, 'null']
         url:
@@ -3293,7 +3293,7 @@ components:
           type: string
         source_type:
           type: string
-          enum: [manual, document, listing, inspection, web, email, phone, ai, other]
+          enum: [manual, document, listing, inspection, web, email, phone, ai, hermes, other]
         document_id:
           type: [integer, 'null']
         url:

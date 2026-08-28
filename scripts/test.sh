@@ -101,10 +101,21 @@ run_acceptance() {
   echo "== playwright ${spec} (${url}) =="
   (cd "$ROOT/tests-e2e" && FRONTEND_URL="$url" npx playwright test "$spec")
 }
+run_pip_mcp() {
+  if [[ "$PROFILE" != "fast" ]]; then
+    return 0
+  fi
+  if [[ -n "$APP" && "$APP" != "pip" ]]; then
+    return 0
+  fi
+  echo "== PIP-MCP unit tests =="
+  (cd "$ROOT/PIP/mcp" && python3 -m unittest discover -s tests -v)
+}
 
 if [[ -n "$APP" ]]; then
   run_backend "$APP"
   run_frontend "$APP"
+  run_pip_mcp
   run_smoke
   run_acceptance
 else
@@ -112,6 +123,7 @@ else
     run_backend "$app"
     run_frontend "$app"
   done
+  run_pip_mcp
   run_smoke
   run_acceptance
 fi

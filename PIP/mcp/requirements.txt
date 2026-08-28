@@ -1,0 +1,2 @@
+# Stdlib only. The MCP server is a thin HTTP wrapper around PIP /api/v1.
+# Kept empty so Hermes catalog bootstrap (`pip install -r requirements.txt`) is a no-op.

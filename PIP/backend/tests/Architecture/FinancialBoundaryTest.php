@@ -20,7 +20,7 @@ final class FinancialBoundaryTest extends ArchitectureTestCase
 
         $this->assertNoViolations(
             $this->matchingFiles(
-                '/(Infrastructure\\\\Ai|Services\\\\Ai|OpenAI|OpenAi|Anthropic|Hermes|ChatGPT|\\bLLM\\b)/',
+                '/(Infrastructure\\\\Ai|Services\\\\Ai|Infrastructure\\\\Hermes|OpenAI|OpenAi|Anthropic|ChatGPT|\\bLLM\\b)/',
                 $files,
             ),
             'app/Domain must not reference any AI/LLM class',

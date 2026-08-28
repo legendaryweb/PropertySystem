@@ -12,5 +12,6 @@ enum SourceType: string
     case Email = 'email';
     case Phone = 'phone';
     case Ai = 'ai';
+    case Hermes = 'hermes';
     case Other = 'other';
 }

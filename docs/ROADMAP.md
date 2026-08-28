@@ -583,17 +583,18 @@ and the PIP suite reorganised behind the four-layer structure with CI running.
 
 ---
 
-### Phase 4 — Hermes integration (Track B, with Track A for server wiring) — **NOT STARTED**
+### Phase 4 — Hermes integration (Track B, with Track A for server wiring) — **IN PROGRESS**
 
 Hermes is [Nous Research hermes-agent](https://github.com/NousResearch/hermes-agent) at `/home/hermes/.hermes`:
 MCP support (`mcp_serve.py`, `optional-mcps/`), cron scheduler, skills, chat gateways. It listens on no TCP port,
 so integration is localhost-only.
 
-**4.1 Hermes → PIP (primary direction)**
+**4.1 Hermes → PIP (primary direction) — DONE 2026-08-18 — Grok 2026-08-18**
 - Create `hermes` service user + scoped token (Phase 3.2)
-- Ship a `PIP-MCP` server exposing narrow tools: `search_properties`, `get_property`, `get_deals`, `ingest_listing`, `ingest_document`
-- Each tool is a thin HTTP call to `http://127.0.0.1/api/v1`, never direct database access
-- Track A registers it in Hermes `optional-mcps` and confirms it is not exposed publicly
+- ✅ `PIP/mcp/` stdio MCP server exposing `search_properties`, `get_property`, `get_deals`, `ingest_listing`, `ingest_document`. Each tool is a thin HTTP call to `http://127.0.0.1/api/v1` (`pip_mcp/client.py`); no database driver, no TCP bind.
+- ✅ Catalog entry at `hermes/optional-mcps/pip/manifest.yaml` plus `hermes/config.pip-mcp.yaml` (stdio only — no `url:`). Track A copies the catalog onto Contabo Hermes (`/home/hermes/.hermes`) and points `PROPERTYSYSTEM_ROOT` at the sandbox checkout.
+- ✅ Guardrail (4.3): Hermes ingest stamps `Evidence.source_type = hermes` and an **unverified** `KnowledgeFact`; `properties.listing_price` is not written. `ServiceIngestPolicy` + `HermesIngestTest`.
+- Tests: `python3 -m unittest discover -s PIP/mcp/tests -v` (search_properties and get_deals at minimum); PHP unit `ServiceIngestPolicyTest`; architecture `PipMcpBoundaryTest`.
 
 **4.2 PIP → Hermes (secondary)**
 - `app/Infrastructure/Hermes/HermesClient.php`, gated by `HERMES_ENABLED` / `HERMES_BASE_URL` / `HERMES_TOKEN`
@@ -1107,3 +1108,4 @@ begin until 5.8 exists, or DS will be written against rows it would be tempted t
 | ~~22~~ | ~~Phase 6.2 — SARS tax rules repository (G24, G25, K §4)~~ — done 2026-08-18, **merged `3ff8cce`**: `sars_tax_rules` with split self-FK (RF-030) and ACTIVE-scoped overlap (RF-001), domain `TaxRuleRepository` + Eloquent reader, catalogue JSON 2024/25–2026/27, `age_band_table`/`per_member_table` (RF-019), four-layer tests | B |
 | ~~23~~ | ~~Phase 6.3–6.7, 6.10, TAX-side 6.8, 6.12 dashboard + value labelling, and the listing SPA~~ — implemented 2026-08-19 (pending merge): deterministic engines (`LoanForecastEngine`, `Section7cEngine`, `DonationsAllowanceTracker`, `ThresholdEngine`, `InterestExposureEngine`, `ScenarioEngine`, `RuleChangeImpactEngine`), `WarningComposer`, proposal/approval workflow (`RuleProposal`, `tax:rules:propose`, admin decision), Tax Health endpoint + value labelling, K §20 seeders, `openapi-tax.yaml` extensions, money-columns architecture test, and the full React listing SPA with Vitest | B |
 | ~~20~~ | ~~Phase 5.0–5.13 — PMD financial engine, API, SPA and four-layer tests~~ — implemented 2026-08-24 (`PMD/backend` Laravel app, bigint-cents schema, L engines, Sanctum SPA on 5176, Vitest + PHPUnit + Playwright `pmd-critical`) | B |
+| ~~26~~ | ~~Phase 4.1 — PIP-MCP server (Hermes → PIP)~~ — done 2026-08-18 (Grok): `PIP/mcp/` stdio tools, `hermes/optional-mcps/pip`, ingest guardrail | B |

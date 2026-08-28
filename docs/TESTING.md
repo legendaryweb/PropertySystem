@@ -9,6 +9,7 @@ read it first for the principles; this document is the practical reference.
 | Goal | Command |
 |------|---------|
 | Fast loop (unit + architecture, no Docker) | `./scripts/test.sh fast` |
+| PIP-MCP tools only | `python3 -m unittest discover -s PIP/mcp/tests -v` |
 | Before a commit / PR | `./scripts/test.sh standard` |
 | Release validation (adds acceptance) | `./scripts/test.sh full` |
 | One app only | `./scripts/test.sh fast pip` |
