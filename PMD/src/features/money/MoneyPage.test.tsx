@@ -66,6 +66,7 @@ describe('MoneyPage', () => {
         relates_to_on: '2026-01-01',
         status: 'confirmed',
         checksum: 'sha256:abc',
+        note: null,
         currency: 'ZAR',
       },
     ])

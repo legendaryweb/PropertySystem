@@ -245,7 +245,7 @@ export async function updateTaxDocument(
       quantity?: number
       line_total_cents?: number | null
       catalogue_key?: string | null
-      treatment?: TaxDocument['items'][number]['treatment']
+      treatment?: NonNullable<TaxDocument['items']>[number]['treatment']
       taxable?: boolean | null
       tax_line_code?: string | null
     }>
