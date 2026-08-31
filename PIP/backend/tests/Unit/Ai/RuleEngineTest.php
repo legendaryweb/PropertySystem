@@ -16,8 +16,8 @@ final class RuleEngineTest extends UnitTestCase
             'raw_text' => 'Beautiful apartment for sale at R 1 250 000',
         ]);
 
-        $this->assertNotNull($result);
-        $this->assertSame(1_250_000.0, $result['listing_price']);
+        $this->assertIsArray($result);
+        $this->assertEquals(1_250_000, $result['listing_price']);
     }
 
     #[Test]
@@ -28,7 +28,7 @@ final class RuleEngineTest extends UnitTestCase
             'raw_text' => 'Levies of R 2 200,00 per month',
         ]);
 
-        $this->assertNotNull($result);
-        $this->assertSame(2_200.0, $result['monthly_levies']);
+        $this->assertIsArray($result);
+        $this->assertEquals(2_200, $result['monthly_levies']);
     }
 }

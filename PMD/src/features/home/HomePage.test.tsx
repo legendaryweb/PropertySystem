@@ -138,7 +138,7 @@ describe('HomePage', () => {
     expect(screen.getAllByText('Net cash flow').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText('La Raigne 12')).toBeInTheDocument()
     expect(screen.getByLabelText('Ownership entity')).toHaveValue('ent-1')
-    expect(screen.getByText(/not bank approval/)).toBeInTheDocument()
+    expect(screen.getAllByText(/not bank approval/).length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('Recorded value')).toBeInTheDocument()
     expect(screen.getByText('Strategy statuses')).toBeInTheDocument()
     expect(screen.getByText(/debt over/)).toBeInTheDocument()

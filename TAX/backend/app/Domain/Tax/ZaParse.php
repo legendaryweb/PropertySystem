@@ -25,7 +25,7 @@ final class ZaParse
         if ($scaled === null) {
             return null;
         }
-        if ($scaled > 10_000 || $scaled < -10_000) {
+        if ($scaled > 100 * 100 || $scaled < -100 * 100) {
             return null;
         }
 
@@ -41,7 +41,7 @@ final class ZaParse
         if ($scaled === null || $scaled <= 0) {
             return null;
         }
-        if ($scaled <= 5_000) {
+        if ($scaled <= 50 * 100) {
             return intdiv($scaled * 12 + 50, 100);
         }
 
