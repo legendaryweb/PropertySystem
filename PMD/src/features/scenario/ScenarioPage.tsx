@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input } from '@property-system/ui'
 import { compareScenarios, computeScenario, createScenario, getProperties, getScenarios } from '../../api/endpoints'
-import { ErrorPanel, MoneyStat, Panel, ValueLabelBadge } from '../../components/ui'
+import { ErrorPanel, MoneyStat, Panel, QueryStatus, ValueLabelBadge } from '../../components/ui'
 import { calendarMonth, formatZar, type CashFlow } from '../../types'
 import { useActiveEntity } from '../entities/useActiveEntity'
+import { EntityChrome } from '../entities/EntityChrome'
 import { useState, type FormEvent } from 'react'
 
 const FAMILIES = [
@@ -44,7 +45,7 @@ interface DraftMod {
 }
 
 export function ScenarioPage() {
-  const { activeId: entityId } = useActiveEntity()
+  const { activeId: entityId, isLoading, error, refetch } = useActiveEntity()
   const { data: properties } = useQuery({
     queryKey: ['properties', entityId],
     queryFn: () => getProperties(entityId),
@@ -110,11 +111,18 @@ export function ScenarioPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="What-if"
-        subtitle="A scenario never writes to actual records. The engine presents the trade-off; it does not pick a winner."
-      />
+    <EntityChrome
+      title="What-if"
+      subtitle="A scenario never writes to actual records. The engine presents the trade-off; it does not pick a winner."
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load ownership entities"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       <Panel title="Modifications">
         <form onSubmit={onRun} className="grid gap-3">
           <label className="text-sm text-slate-300">
@@ -318,6 +326,7 @@ export function ScenarioPage() {
           </Panel>
         </div>
       )}
-    </div>
+      </QueryStatus>
+    </EntityChrome>
   )
 }

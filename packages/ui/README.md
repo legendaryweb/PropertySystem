@@ -137,19 +137,47 @@ Semantic text components for consistent typography.
 <Label>Small caption</Label>
 ```
 
-### Layout & PageHeader
+### Layout, Page & PageHeader
 
-Application shell and page header components.
+Application shell and page chrome. List and dashboard routes should render `Page` (header + body) so the main pane is never a void.
 
 ```tsx
 <Layout {...layoutProps}>
   {/* Routes render here via <Outlet /> */}
 </Layout>
 
-<PageHeader
+<Page
   title="Deals"
   subtitle="Track investment opportunities"
   actions={<Button>New Deal</Button>}
+>
+  {items.length === 0 ? (
+    <EmptyState
+      title="No deals yet"
+      description="Ingest a listing to open the first deal."
+      action={<Link to="/ingest"><Button>Ingest a listing</Button></Link>}
+    />
+  ) : (
+    <DealList items={items} />
+  )}
+</Page>
+```
+
+### EmptyState & PageError
+
+HTTP 200 with `[]` is emptiness, not a failure. Use `EmptyState` (title, one sentence, optional create CTA). Real 4xx/5xx/network failures use `PageError` with Retry — never a floating toast as the only UI.
+
+```tsx
+<EmptyState
+  title="No ownership entities yet"
+  description="Personal and business portfolios are separate profiles."
+  action={<Link to="/entities"><Button>Add an entity</Button></Link>}
+/>
+
+<PageError
+  title="Could not load ownership entities"
+  message="Check your connection and try again."
+  onRetry={() => refetch()}
 />
 ```
 

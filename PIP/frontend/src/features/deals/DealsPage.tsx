@@ -1,43 +1,50 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { Button, EmptyState, Page, PageError, PageLoader } from '@property-system/ui'
 import { getDeals } from '../../api/endpoints'
 import { Badge } from '../../components/ui/Badge'
 import { formatScore } from '../../types'
 
 export function DealsPage() {
-  const { data: deals, isLoading, error } = useQuery({
+  const { data: deals, isLoading, error, refetch } = useQuery({
     queryKey: ['deals'],
     queryFn: () => getDeals(),
   })
 
   if (isLoading) {
-    return <PageLoader />
+    return (
+      <Page title="Deal Pipeline" subtitle="Investment opportunities ranked by composite score">
+        <PageLoader />
+      </Page>
+    )
   }
 
   if (error) {
     return (
-      <div className="rounded-xl border border-red-500/30 bg-red-950/30 p-6 text-red-300">
-        Failed to load deals.
-      </div>
+      <Page title="Deal Pipeline" subtitle="Investment opportunities ranked by composite score">
+        <PageError
+          title="Could not load deals"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-white">Deal Pipeline</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Investment opportunities ranked by composite score
-        </p>
-      </header>
-
+    <Page title="Deal Pipeline" subtitle="Investment opportunities ranked by composite score">
       {!deals?.length ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-12 text-center">
-          <p className="text-slate-400">No deals in your pipeline yet.</p>
-          <Link to="/ingest" className="mt-2 inline-block text-sm text-blue-400 hover:text-blue-300">
-            Ingest a property listing →
-          </Link>
-        </div>
+        <EmptyState
+          title="No deals yet"
+          description="No deals in your pipeline yet."
+          action={
+            <Link to="/ingest">
+              <Button>Ingest a listing</Button>
+            </Link>
+          }
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {deals.map((deal) => (
@@ -81,7 +88,7 @@ export function DealsPage() {
           ))}
         </div>
       )}
-    </div>
+    </Page>
   )
 }
 
@@ -102,14 +109,6 @@ function ScoreBlock({
         {formatScore(value)}
       </p>
       <p className="text-xs text-slate-500">{label}</p>
-    </div>
-  )
-}
-
-function PageLoader() {
-  return (
-    <div className="flex h-64 items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-blue-500" />
     </div>
   )
 }

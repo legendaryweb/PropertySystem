@@ -1,20 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input } from '@property-system/ui'
 import { createExpense, createOtherIncome, confirmExpense, getDocuments, getExpenses, getOtherIncomes, getProperties } from '../../api/endpoints'
 import { useActiveEntity } from '../entities/useActiveEntity'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { EntityChrome } from '../entities/EntityChrome'
+import { EmptyState, Panel, QueryStatus } from '../../components/ui'
 import { formatZar } from '../../types'
 import { useState, type FormEvent } from 'react'
 
 export function MoneyPage() {
   const queryClient = useQueryClient()
-  const { activeId: entityId, entities, setSelectedId } = useActiveEntity()
+  const { activeId: entityId } = useActiveEntity()
   const { data: properties } = useQuery({
     queryKey: ['properties', entityId],
     queryFn: () => getProperties(entityId),
     enabled: entityId !== '',
   })
-  const { data: expenses, isLoading, error } = useQuery({
+  const { data: expenses, isLoading, error, refetch } = useQuery({
     queryKey: ['expenses', entityId],
     queryFn: () => getExpenses(entityId),
     enabled: entityId !== '',
@@ -63,29 +64,19 @@ export function MoneyPage() {
     e.currentTarget.reset()
   }
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load expenses." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Money"
-        subtitle="Levies and special levies are separate categories. TAX decides deductibility."
-        actions={
-          <select
-            aria-label="Ownership entity"
-            value={entityId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white"
-          >
-            {entities.map((entity) => (
-              <option key={entity.id} value={entity.id}>
-                {entity.legal_name}
-              </option>
-            ))}
-          </select>
-        }
-      />
+    <EntityChrome
+      title="Money"
+      subtitle="Levies and special levies are separate categories. TAX decides deductibility."
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load expenses"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       <Panel title="Record an expense">
         <form onSubmit={onCreate} className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm text-slate-300">
@@ -232,32 +223,40 @@ export function MoneyPage() {
         </ul>
       </Panel>
       <Panel title="Expenses">
-        <ul className="divide-y divide-slate-800">
-          {(expenses ?? []).map((expense) => (
-            <li key={expense.id} className="flex items-center justify-between py-3">
-              <div>
-                <p className="text-white">
-                  {expense.category} · {formatZar(expense.amount)}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {expense.occurred_on} · relates {expense.relates_to_on} · {expense.status}
-                </p>
-              </div>
-              {expense.status === 'proposed' && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => confirm.mutate(expense.id)}
-                  disabled={confirm.isPending}
-                >
-                  Confirm
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
+        {(expenses ?? []).length === 0 ? (
+          <EmptyState
+            title="No expenses yet"
+            description="Record a levy or operating cost against an owned unit. TAX decides deductibility."
+          />
+        ) : (
+          <ul className="divide-y divide-slate-800">
+            {(expenses ?? []).map((expense) => (
+              <li key={expense.id} className="flex items-center justify-between py-3">
+                <div>
+                  <p className="text-white">
+                    {expense.category} · {formatZar(expense.amount)}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {expense.occurred_on} · relates {expense.relates_to_on} · {expense.status}
+                  </p>
+                </div>
+                {expense.status === 'proposed' && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => confirm.mutate(expense.id)}
+                    disabled={confirm.isPending}
+                  >
+                    Confirm
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
-    </div>
+      </QueryStatus>
+    </EntityChrome>
   )
 }

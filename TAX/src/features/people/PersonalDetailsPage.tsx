@@ -1,14 +1,14 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Button, PageHeader } from '@property-system/ui'
+import { Button, Page } from '@property-system/ui'
 import { getTaxEntities } from '../../api/endpoints'
-import { EmptyState, ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { EmptyState, QueryStatus, Panel } from '../../components/ui'
 import { EntityDetailPage } from '../entities/EntityDetailPage'
 import { SELECT_CLASS } from './particulars'
 
 export function PersonalDetailsPage() {
   const [params, setParams] = useSearchParams()
-  const { data: entities, isLoading, error } = useQuery({
+  const { data: entities, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-entities'],
     queryFn: getTaxEntities,
   })
@@ -20,30 +20,39 @@ export function PersonalDetailsPage() {
   const activeId =
     personals.find((entity) => entity.id === requestedId)?.id ?? personals[0]?.id ?? null
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load personal details." />
-
-  if (!personals.length) {
+  if (isLoading || error || !personals.length) {
     return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Personal details"
-          subtitle="ITR12 particulars — identity, date of birth, marital status and medical scheme."
-        />
-        <Panel>
-          <EmptyState>No personal taxpayer yet. Add one to fill ITR12 particulars.</EmptyState>
-          <div className="mt-4">
-            <Link to="/people?setup=1">
-              <Button>Add a person</Button>
-            </Link>
-          </div>
-        </Panel>
-      </div>
+      <Page
+        title="Personal details"
+        subtitle="ITR12 particulars — identity, date of birth, marital status and medical scheme."
+      >
+        <QueryStatus
+          isLoading={isLoading}
+          error={error}
+          errorTitle="Could not load personal details"
+          onRetry={() => {
+            void refetch()
+          }}
+        >
+          <EmptyState
+            title="No personal taxpayer yet"
+            description="Add a person to fill ITR12 particulars — identity, date of birth, marital status and medical scheme."
+            action={
+              <Link to="/people?setup=1">
+                <Button>Add a person</Button>
+              </Link>
+            }
+          />
+        </QueryStatus>
+      </Page>
     )
   }
 
   return (
-    <div className="space-y-6">
+    <Page
+      title="Personal details"
+      subtitle="ITR12 particulars — identity, date of birth, marital status and medical scheme."
+    >
       {personals.length > 1 && (
         <label className="block text-sm font-medium text-slate-300">
           Person
@@ -66,6 +75,6 @@ export function PersonalDetailsPage() {
         </label>
       )}
       <EntityDetailPage key={activeId} entityId={activeId ?? undefined} />
-    </div>
+    </Page>
   )
 }

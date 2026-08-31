@@ -1,17 +1,18 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Button, PageHeader } from '@property-system/ui'
+import { Button, PageError } from '@property-system/ui'
 import { getDashboard, getPortfolio } from '../../api/endpoints'
-import { ErrorPanel, MoneyStat, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
+import { MoneyStat, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
 import { formatBps, formatZar, calendarMonth } from '../../types'
+import { EntityChrome } from '../entities/EntityChrome'
 import { useActiveEntity } from '../entities/useActiveEntity'
 import { useState } from 'react'
 
 export function HomePage() {
-  const { entities, activeId, active, setSelectedId, isLoading, error } = useActiveEntity()
+  const { entities, activeId, active } = useActiveEntity()
   const [month, setMonth] = useState(calendarMonth)
   const [aggregateIds, setAggregateIds] = useState<string[]>([])
-  const { data: dashboard, isLoading: dashLoading } = useQuery({
+  const { data: dashboard, isLoading: dashLoading, error: dashError, refetch: refetchDash } = useQuery({
     queryKey: ['dashboard', activeId, month],
     queryFn: () => getDashboard(activeId, month),
     enabled: activeId !== '',
@@ -25,69 +26,41 @@ export function HomePage() {
     enabled: activeId !== '' && aggregateIds.length > 0,
   })
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load ownership entities." />
-
-  if (!entities.length) {
-    return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Home"
-          subtitle="Personal and business portfolios are separate. Create an ownership entity to start."
-          actions={
-            <Link to="/entities">
-              <Button>Add an ownership entity</Button>
-            </Link>
-          }
-        />
-        <Panel>
-          <p className="text-slate-400">No ownership entities yet. Personal and business money never mix.</p>
-        </Panel>
-      </div>
-    )
-  }
-
   const portfolio = dashboard?.portfolio
   const financing = dashboard?.financing
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Home"
-        subtitle="Five panels: portfolio, property, financing, forecast, warnings. Projections never look like facts."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Ownership entity"
-              value={activeId}
-              onChange={(e) => setSelectedId(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white focus:border-accent focus:outline-none"
-            >
-              {entities.map((entity) => (
-                <option key={entity.id} value={entity.id}>
-                  {entity.legal_name}
-                </option>
-              ))}
-            </select>
-            <label className="text-sm text-slate-300">
-              Month
-              <input
-                aria-label="Dashboard month"
-                type="month"
-                className="ml-2 rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white"
-                value={month.slice(0, 7)}
-                onChange={(e) => setMonth(`${e.target.value}-01`)}
-              />
-            </label>
-            <Link to="/properties">
-              <Button>Add property</Button>
-            </Link>
-          </div>
-        }
-      />
-
-      {dashLoading || !dashboard || !portfolio || !financing ? (
+    <EntityChrome
+      title="Home"
+      subtitle="Five panels: portfolio, property, financing, forecast, warnings. Projections never look like facts."
+      actions={
+        <>
+          <label className="text-sm text-slate-300">
+            Month
+            <input
+              aria-label="Dashboard month"
+              type="month"
+              className="ml-2 rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white"
+              value={month.slice(0, 7)}
+              onChange={(e) => setMonth(`${e.target.value}-01`)}
+            />
+          </label>
+          <Link to="/properties">
+            <Button>Add property</Button>
+          </Link>
+        </>
+      }
+    >
+      {dashLoading ? (
         <PageLoader />
+      ) : dashError || !dashboard || !portfolio || !financing ? (
+        <PageError
+          title="Could not load the dashboard"
+          message="Ownership entities loaded, but this month’s figures could not be fetched."
+          onRetry={() => {
+            void refetchDash()
+          }}
+        />
       ) : (
         <>
           <Panel title={`Portfolio · ${active?.legal_name ?? ''}`}>
@@ -107,10 +80,7 @@ export function HomePage() {
               <MoneyStat label="Expenses" value={formatZar(portfolio.total_expenses)} />
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <MoneyStat
-                label="LTV"
-                value={formatBps(portfolio.ltv_bps)}
-              />
+              <MoneyStat label="LTV" value={formatBps(portfolio.ltv_bps)} />
               <MoneyStat label="Gross yield" value={formatBps(portfolio.gross_yield_bps)} />
               <MoneyStat label="Net yield" value={formatBps(portfolio.net_yield_bps)} />
               <MoneyStat label="Debt-service ratio" value={formatBps(portfolio.debt_service_bps)} />
@@ -291,6 +261,6 @@ export function HomePage() {
           </Panel>
         </>
       )}
-    </div>
+    </EntityChrome>
   )
 }

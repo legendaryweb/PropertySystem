@@ -74,6 +74,24 @@ class ServiceTokenTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function a_cookie_login_does_not_need_pmd_read_to_list_entities(): void
+    {
+        $user = User::factory()->admin()->create([
+            'email' => 'admin@pmd.local',
+            'password' => 'password',
+        ]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertOk()->assertJsonMissingPath('token');
+
+        $this->getJson('/api/v1/ownership-entities')
+            ->assertOk()
+            ->assertJsonPath('data', []);
+    }
+
+    #[Test]
     public function hermes_ingest_cannot_confirm_a_proposed_record(): void
     {
         $world = $this->ownerWithEntity();

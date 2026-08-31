@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, FieldHint, Input, PageHeader } from '@property-system/ui'
+import { Button, FieldHint, Input, Page, PageError, PageHeader } from '@property-system/ui'
 import {
   confirmTaxLineItem,
   createTaxLineItem,
@@ -34,7 +34,7 @@ export function MoneyPage() {
   const profileType: EntityType = active?.entity?.type ?? 'personal'
   const yearEnd = active?.tax_year?.end_date ?? active?.end_date ?? ''
 
-  const { data: lines, isLoading, error } = useQuery({
+  const { data: lines, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-line-items', activeId],
     queryFn: () => getTaxLineItems(activeId),
     enabled: activeId !== '',
@@ -79,7 +79,22 @@ export function MoneyPage() {
     formElement.reset()
   }
 
-  if (error) return <ErrorPanel message="Failed to load money facts." />
+  if (error) {
+    return (
+      <Page
+        title="Money"
+        subtitle="SARS ITR12 expected fields for this year. Fill the amounts you have; proposed lines wait until you confirm."
+      >
+        <PageError
+          title="Could not load money facts"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -126,7 +141,7 @@ export function MoneyPage() {
       {isLoading ? (
         <PageLoader />
       ) : !confirmed.length ? (
-        <EmptyState>No confirmed money facts yet.</EmptyState>
+        <EmptyState title="No confirmed money facts yet" description="Fill the ITR12 amounts you have; proposed lines wait until you confirm." />
       ) : (
         <Panel title="Confirmed">
           <LineTable lines={confirmed} codes={codes} />

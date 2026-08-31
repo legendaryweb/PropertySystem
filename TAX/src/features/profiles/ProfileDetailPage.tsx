@@ -1,9 +1,9 @@
 import { type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input, Page, PageError, PageHeader, PageLoader } from '@property-system/ui'
 import { createProfileGrant, getProfileGrants, getTaxHealth, getTaxProfile } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
+import { Panel, ValueLabelBadge } from '../../components/ui'
 import { formatCents, type TaxHealthFigure } from '../../types'
 
 function FigureRow({ figure }: { figure: TaxHealthFigure }) {
@@ -22,7 +22,7 @@ function FigureRow({ figure }: { figure: TaxHealthFigure }) {
 export function ProfileDetailPage() {
   const { id } = useParams<{ id: string }>()
 
-  const { data: profile, isLoading, error } = useQuery({
+  const { data: profile, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-profile', id],
     queryFn: () => getTaxProfile(id!),
     enabled: id != null,
@@ -40,8 +40,26 @@ export function ProfileDetailPage() {
     enabled: id != null,
   })
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load tax profile." />
+  if (isLoading) {
+    return (
+      <Page title="Tax profile">
+        <PageLoader />
+      </Page>
+    )
+  }
+  if (error) {
+    return (
+      <Page title="Tax profile">
+        <PageError
+          title="Could not load tax profile"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
   if (!profile) return null
 
   return (

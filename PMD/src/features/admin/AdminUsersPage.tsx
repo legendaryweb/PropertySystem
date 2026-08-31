@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input, Page, PageError, PageLoader } from '@property-system/ui'
 import { createAdminUser, getAdminUsers } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { Panel } from '../../components/ui'
 
 export function AdminUsersPage() {
   const queryClient = useQueryClient()
-  const { data: users, isLoading, error } = useQuery({
+  const { data: users, isLoading, error, refetch } = useQuery({
     queryKey: ['admin-users'],
     queryFn: getAdminUsers,
   })
@@ -33,15 +33,32 @@ export function AdminUsersPage() {
     }
   }
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load users. Administrator access is required." />
+  if (isLoading) {
+    return (
+      <Page title="Users" subtitle="Provision logins only. Admin is not implicitly granted every ownership entity.">
+        <PageLoader />
+      </Page>
+    )
+  }
+  if (error) {
+    return (
+      <Page title="Users" subtitle="Provision logins only. Admin is not implicitly granted every ownership entity.">
+        <PageError
+          title="Could not load users"
+          message="Administrator access is required."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Users"
-        subtitle="Provision logins only. Admin is not implicitly granted every ownership entity."
-      />
+    <Page
+      title="Users"
+      subtitle="Provision logins only. Admin is not implicitly granted every ownership entity."
+    >
       <Panel title="Create login">
         {formError && <p className="mb-3 text-sm text-red-300">{formError}</p>}
         <form onSubmit={onCreate} className="grid gap-3 sm:grid-cols-2">
@@ -69,6 +86,6 @@ export function AdminUsersPage() {
           ))}
         </ul>
       </Panel>
-    </div>
+    </Page>
   )
 }

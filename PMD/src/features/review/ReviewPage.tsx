@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, PageHeader } from '@property-system/ui'
+import { Button } from '@property-system/ui'
 import { confirmProposedRecord, rejectProposedRecord, getProposedRecords } from '../../api/endpoints'
 import { useActiveEntity } from '../entities/useActiveEntity'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { EntityChrome } from '../entities/EntityChrome'
+import { EmptyState, Panel, QueryStatus } from '../../components/ui'
 
 export function ReviewPage() {
   const queryClient = useQueryClient()
-  const { entities, activeId: entityId, setSelectedId } = useActiveEntity()
-  const { data: rows, isLoading, error } = useQuery({
+  const { activeId: entityId } = useActiveEntity()
+  const { data: rows, isLoading, error, refetch } = useQuery({
     queryKey: ['proposed-records', entityId],
     queryFn: () => getProposedRecords(entityId),
     enabled: entityId !== '',
@@ -21,32 +22,25 @@ export function ReviewPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['proposed-records', entityId] }),
   })
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load proposed records." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Review queue"
-        subtitle="Hermes or OCR may propose. A human confirms. Proposed records never become actuals on their own."
-        actions={
-          <select
-            aria-label="Ownership entity"
-            value={entityId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white"
-          >
-            {entities.map((entity) => (
-              <option key={entity.id} value={entity.id}>
-                {entity.legal_name}
-              </option>
-            ))}
-          </select>
-        }
-      />
+    <EntityChrome
+      title="Review queue"
+      subtitle="Hermes or OCR may propose. A human confirms. Proposed records never become actuals on their own."
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load proposed records"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       <Panel>
         {(rows ?? []).length === 0 ? (
-          <p className="text-slate-400">Nothing waiting for confirmation.</p>
+          <EmptyState
+            title="Nothing waiting for confirmation"
+            description="Proposed records from Hermes or OCR will appear here. They never become actuals on their own."
+          />
         ) : (
           <ul className="space-y-3">
             {(rows ?? []).map((row) => (
@@ -80,6 +74,7 @@ export function ReviewPage() {
           </ul>
         )}
       </Panel>
-    </div>
+      </QueryStatus>
+    </EntityChrome>
   )
 }

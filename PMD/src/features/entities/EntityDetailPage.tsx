@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, EmptyState, Input, Page, PageError, PageLoader } from '@property-system/ui'
 import {
   deleteOwnershipEntity,
   getOwnershipEntities,
@@ -10,7 +10,7 @@ import {
   transferOwnership,
   updateOwnershipEntity,
 } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { Panel } from '../../components/ui'
 import type { FormEvent } from 'react'
 
 function errorMessage(error: unknown): string {
@@ -25,7 +25,7 @@ export function EntityDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { data: entities, isLoading, error } = useQuery({
+  const { data: entities, isLoading, error, refetch } = useQuery({
     queryKey: ['ownership-entities'],
     queryFn: getOwnershipEntities,
   })
@@ -74,12 +74,44 @@ export function EntityDetailPage() {
     e.currentTarget.reset()
   }
 
-  if (isLoading) return <PageLoader />
-  if (error || !entity) return <ErrorPanel message="This ownership entity is not visible to you." />
+  if (isLoading) {
+    return (
+      <Page title="Ownership entity" subtitle="Access is by grant.">
+        <PageLoader />
+      </Page>
+    )
+  }
+  if (error) {
+    return (
+      <Page title="Ownership entity" subtitle="Access is by grant.">
+        <PageError
+          title="Could not load this entity"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
+  if (!entity) {
+    return (
+      <Page title="Ownership entity" subtitle="Access is by grant.">
+        <EmptyState
+          title="This entity is not visible to you"
+          description="You need a grant on the ownership entity before it appears here."
+          action={
+            <Button type="button" variant="secondary" onClick={() => navigate('/entities')}>
+              Back to entities
+            </Button>
+          }
+        />
+      </Page>
+    )
+  }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={entity.legal_name} subtitle={`${entity.kind} · your grant is ${entity.grant_level}`} />
+    <Page title={entity.legal_name} subtitle={`${entity.kind} · your grant is ${entity.grant_level}`}>
       <Panel title="Financial year">
         <p className="mb-3 text-sm text-slate-400">
           Annual roll-ups follow this entity&apos;s year, not the calendar year or a tax year.
@@ -228,6 +260,6 @@ export function EntityDetailPage() {
           </ul>
         )}
       </Panel>
-    </div>
+    </Page>
   )
 }

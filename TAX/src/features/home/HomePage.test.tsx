@@ -58,4 +58,14 @@ describe('HomePage', () => {
     expect(screen.queryByText('Annual donations exemption')).not.toBeInTheDocument()
     expect(screen.queryByText('Donations exemption available')).not.toBeInTheDocument()
   })
+
+  it('shows an empty state, not a failure, when there are no tax profiles', async () => {
+    vi.mocked(getTaxProfiles).mockResolvedValue([])
+    renderWithProviders(<HomePage />)
+
+    expect(await screen.findByText('No tax profiles yet')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add a person or company' })).toHaveAttribute('href', '/people')
+    expect(screen.queryByText('Failed to load tax profiles.')).not.toBeInTheDocument()
+  })
 })

@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Button, PageHeader } from '@property-system/ui'
+import { Button, Page } from '@property-system/ui'
 import { decideRuleProposal, getRuleProposals } from '../../api/endpoints'
-import { EmptyState, ErrorPanel, PageLoader } from '../../components/ui'
+import { EmptyState, QueryStatus } from '../../components/ui'
 import type { RuleProposalStatus } from '../../types'
 
 const STATUS_STYLES: Record<RuleProposalStatus, string> = {
@@ -15,7 +15,7 @@ export function RulesPage() {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState('')
 
-  const { data: proposals, isLoading, error } = useQuery({
+  const { data: proposals, isLoading, error, refetch } = useQuery({
     queryKey: ['rule-proposals', status],
     queryFn: () => getRuleProposals(status || undefined),
   })
@@ -26,35 +26,34 @@ export function RulesPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['rule-proposals'] }),
   })
 
-  if (isLoading) return <PageLoader />
-  if (error) {
-    return (
-      <ErrorPanel message="Failed to load rule proposals. This view requires an administrator." />
-    )
-  }
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Rule Proposals"
-        subtitle="Machine-submitted SARS rule changes awaiting human approval"
-        actions={
-          <select
-            aria-label="Filter by status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
-          >
-            <option value="">All statuses</option>
-            <option value="PENDING_REVIEW">Pending review</option>
-            <option value="APPROVED">Approved</option>
-            <option value="REJECTED">Rejected</option>
-          </select>
-        }
-      />
-
+    <Page
+      title="Rule Proposals"
+      subtitle="Machine-submitted SARS rule changes awaiting human approval"
+      actions={
+        <select
+          aria-label="Filter by status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
+        >
+          <option value="">All statuses</option>
+          <option value="PENDING_REVIEW">Pending review</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+      }
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load rule proposals"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       {!proposals?.length ? (
-        <EmptyState>No rule proposals found.</EmptyState>
+        <EmptyState title="No rule proposals" description="No rule proposals found." />
       ) : (
         <div className="space-y-3">
           {proposals.map((proposal) => (
@@ -115,6 +114,7 @@ export function RulesPage() {
           ))}
         </div>
       )}
-    </div>
+      </QueryStatus>
+    </Page>
   )
 }

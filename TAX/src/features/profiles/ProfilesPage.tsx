@@ -1,24 +1,30 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { PageHeader } from '@property-system/ui'
+import { Page } from '@property-system/ui'
 import { getTaxProfiles } from '../../api/endpoints'
-import { EmptyState, ErrorPanel, PageLoader } from '../../components/ui'
+import { EmptyState, QueryStatus } from '../../components/ui'
 
 export function ProfilesPage() {
-  const { data: profiles, isLoading, error } = useQuery({
+  const { data: profiles, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-profiles'],
     queryFn: getTaxProfiles,
   })
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load tax profiles." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader title="Profiles" subtitle="Per-entity, per-tax-year tax profiles" />
-
+    <Page title="Profiles" subtitle="Per-entity, per-tax-year tax profiles">
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load tax profiles"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       {!profiles?.length ? (
-        <EmptyState>No tax profiles are visible to you.</EmptyState>
+        <EmptyState
+          title="No tax profiles yet"
+          description="No tax profiles are visible to you. Open a year for a person or company first."
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {profiles.map((profile) => (
@@ -48,6 +54,7 @@ export function ProfilesPage() {
           ))}
         </div>
       )}
-    </div>
+      </QueryStatus>
+    </Page>
   )
 }

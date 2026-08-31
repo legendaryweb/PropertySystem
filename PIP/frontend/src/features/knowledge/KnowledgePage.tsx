@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { EmptyState, PageError, PageHeader, PageLoader } from '@property-system/ui'
 import { ENTITY_FETCHERS } from '../../api/endpoints'
 import { Badge } from '../../components/ui/Badge'
 import type { EntityRecord, EntityType } from '../../types'
@@ -24,12 +25,10 @@ export function KnowledgePage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-white">Knowledge Browser</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Explore entities and their associated intelligence
-        </p>
-      </header>
+      <PageHeader
+        title="Knowledge Browser"
+        subtitle="Explore entities and their associated intelligence"
+      />
 
       <div className="flex flex-wrap gap-2">
         {BROWSABLE_ENTITIES.map((type) => (
@@ -54,7 +53,7 @@ export function KnowledgePage() {
 }
 
 function EntityList({ type }: { type: EntityType }) {
-  const { data, isLoading, error } = useQuery<EntityRecord[]>({
+  const { data, isLoading, error, refetch } = useQuery<EntityRecord[]>({
     queryKey: ['entities', type],
     queryFn: async () => {
       const fetcher = ENTITY_FETCHERS[type]
@@ -63,18 +62,18 @@ function EntityList({ type }: { type: EntityType }) {
   })
 
   if (isLoading) {
-    return (
-      <div className="flex h-48 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-blue-500" />
-      </div>
-    )
+    return <PageLoader />
   }
 
   if (error) {
     return (
-      <div className="rounded-xl border border-red-500/30 bg-red-950/30 p-6 text-red-300">
-        Failed to load {entityLabel(type).toLowerCase()} entities.
-      </div>
+      <PageError
+        title={`Could not load ${entityLabel(type).toLowerCase()} entities`}
+        message="Check your connection and try again."
+        onRetry={() => {
+          void refetch()
+        }}
+      />
     )
   }
 
@@ -82,9 +81,10 @@ function EntityList({ type }: { type: EntityType }) {
 
   if (entities.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-12 text-center text-slate-400">
-        No {entityLabel(type).toLowerCase()} entities found.
-      </div>
+      <EmptyState
+        title={`No ${entityLabel(type).toLowerCase()} entities yet`}
+        description={`No ${entityLabel(type).toLowerCase()} entities found.`}
+      />
     )
   }
 

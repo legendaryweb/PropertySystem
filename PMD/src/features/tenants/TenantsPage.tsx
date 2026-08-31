@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input } from '@property-system/ui'
 import {
   createLease,
   createLeaseEscalation,
@@ -11,20 +11,21 @@ import {
   getLeases,
   getProperties,
 } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { EmptyState, Panel, QueryStatus } from '../../components/ui'
 import { formatZar } from '../../types'
+import { EntityChrome } from '../entities/EntityChrome'
 import { useActiveEntity } from '../entities/useActiveEntity'
 import { useState, type FormEvent } from 'react'
 
 export function TenantsPage() {
   const queryClient = useQueryClient()
-  const { activeId: entityId, entities, setSelectedId } = useActiveEntity()
+  const { activeId: entityId } = useActiveEntity()
   const { data: properties } = useQuery({
     queryKey: ['properties', entityId],
     queryFn: () => getProperties(entityId),
     enabled: entityId !== '',
   })
-  const { data: leases, isLoading, error } = useQuery({
+  const { data: leases, isLoading, error, refetch } = useQuery({
     queryKey: ['leases', entityId],
     queryFn: () => getLeases(entityId),
     enabled: entityId !== '',
@@ -82,29 +83,19 @@ export function TenantsPage() {
     e.currentTarget.reset()
   }
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load leases." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Tenants"
-        subtitle="Contractual rental and received rental are different facts. Deposits are a liability, not income."
-        actions={
-          <select
-            aria-label="Ownership entity"
-            value={entityId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white"
-          >
-            {entities.map((entity) => (
-              <option key={entity.id} value={entity.id}>
-                {entity.legal_name}
-              </option>
-            ))}
-          </select>
-        }
-      />
+    <EntityChrome
+      title="Tenants"
+      subtitle="Contractual rental and received rental are different facts. Deposits are a liability, not income."
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load leases"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       <Panel title="New lease">
         <form onSubmit={onCreate} className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm text-slate-300">
@@ -134,6 +125,12 @@ export function TenantsPage() {
           </Button>
         </form>
       </Panel>
+      {(leases ?? []).length === 0 ? (
+        <EmptyState
+          title="No leases yet"
+          description="Add a lease against an owned unit. Contractual rental and received rental are different facts."
+        />
+      ) : null}
       {(leases ?? []).map((lease) => (
         <Panel key={lease.id} title={lease.tenant?.name ?? 'Tenant'}>
           <p className="mb-3 text-xs text-slate-500">
@@ -277,6 +274,7 @@ export function TenantsPage() {
           </div>
         </Panel>
       ))}
-    </div>
+      </QueryStatus>
+    </EntityChrome>
   )
 }

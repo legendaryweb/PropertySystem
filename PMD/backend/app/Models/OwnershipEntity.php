@@ -44,9 +44,19 @@ class OwnershipEntity extends Model
 
     public function grantLevelFor(User $user): ?GrantLevel
     {
-        $grant = $this->grants->firstWhere('user_id', $user->id);
+        $grant = $this->grants->firstWhere('user_id', $user->id)
+            ?? $this->grants->firstWhere('user_id', (string) $user->id);
 
-        return $grant === null ? null : GrantLevel::from($grant->grant_level);
+        if ($grant === null) {
+            return null;
+        }
+
+        $level = $grant->grant_level;
+        if ($level instanceof GrantLevel) {
+            return $level;
+        }
+
+        return GrantLevel::tryFrom((string) $level);
     }
 
     public function scopeVisibleTo(Builder $query, User $user): Builder

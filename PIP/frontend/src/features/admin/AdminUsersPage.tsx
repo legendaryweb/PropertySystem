@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input } from '@property-system/ui'
+import { Button, Input, Page, PageError, PageLoader } from '@property-system/ui'
 import {
   createUser,
   getUsers,
@@ -20,7 +20,7 @@ function extractError(error: unknown): string {
 
 export function AdminUsersPage() {
   const queryClient = useQueryClient()
-  const { data: users, isLoading, error } = useQuery({
+  const { data: users, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'users'],
     queryFn: getUsers,
   })
@@ -65,17 +65,23 @@ export function AdminUsersPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-blue-500" />
-      </div>
+      <Page title="Users" subtitle="Manage login profiles. All users share the same intelligence pool.">
+        <PageLoader />
+      </Page>
     )
   }
 
   if (error) {
     return (
-      <div className="rounded-xl border border-red-500/30 bg-red-950/30 p-6 text-red-300">
-        Failed to load users.
-      </div>
+      <Page title="Users" subtitle="Manage login profiles. All users share the same intelligence pool.">
+        <PageError
+          title="Could not load users"
+          message="Administrator access is required."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
     )
   }
 

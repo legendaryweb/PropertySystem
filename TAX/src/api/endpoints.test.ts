@@ -37,6 +37,13 @@ describe('TAX API endpoints', () => {
     expect(mockGet).toHaveBeenCalledWith('/tax-entities')
   })
 
+  it('getTaxEntities treats an empty collection as [] not a throw', async () => {
+    mockGet.mockResolvedValue({ data: { data: [] } })
+    await expect(getTaxEntities()).resolves.toEqual([])
+    mockGet.mockResolvedValue({ data: [] })
+    await expect(getTaxEntities()).resolves.toEqual([])
+  })
+
   it('getTaxHealth requests the nested profile route and unwraps data', async () => {
     const summary = { profile_type: 'personal', tax_year: '2026/27', figures: [], warnings: [] }
     mockGet.mockResolvedValue({ data: { data: summary } })

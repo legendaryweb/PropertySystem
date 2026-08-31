@@ -13,6 +13,64 @@ class ApiContractTest extends FunctionalTestCase
     use CreatesGrantedEntity;
 
     #[Test]
+    public function empty_ownership_entity_list_is_ok_with_an_empty_data_array(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['is_admin' => true]));
+
+        $this->getJson('/api/v1/ownership-entities')
+            ->assertOk()
+            ->assertJsonPath('data', [])
+            ->assertJsonCount(0, 'data');
+    }
+
+    #[Test]
+    public function cookie_session_admin_with_no_grants_gets_an_empty_list_not_forbidden(): void
+    {
+        User::factory()->admin()->create([
+            'email' => 'darren@astron.co.za',
+            'password' => 'password',
+        ]);
+
+        $login = $this->postJson('/api/v1/auth/login', [
+            'email' => 'darren@astron.co.za',
+            'password' => 'password',
+        ])->assertOk();
+
+        $login->assertJsonPath('user.email', 'darren@astron.co.za');
+        $login->assertJsonMissingPath('token');
+        $login->assertJsonMissingPath('plainTextToken');
+
+        $this->getJson('/api/v1/auth/user')
+            ->assertOk()
+            ->assertJsonPath('data.email', 'darren@astron.co.za');
+
+        $this->getJson('/api/v1/ownership-entities')
+            ->assertOk()
+            ->assertJsonPath('data', [])
+            ->assertJsonCount(0, 'data')
+            ->assertJsonMissingPath('code');
+    }
+
+    #[Test]
+    public function cookie_session_cannot_see_another_users_entity_by_id(): void
+    {
+        $owner = $this->ownerWithEntity();
+        User::factory()->admin()->create([
+            'email' => 'darren@astron.co.za',
+            'password' => 'password',
+        ]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'darren@astron.co.za',
+            'password' => 'password',
+        ])->assertOk();
+
+        $this->getJson("/api/v1/ownership-entities/{$owner['entity']->id}")
+            ->assertNotFound()
+            ->assertJsonPath('code', 'not_found');
+    }
+
+    #[Test]
     public function list_returns_full_set_by_default(): void
     {
         $world = $this->ownerWithEntity();

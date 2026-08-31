@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input } from '@property-system/ui'
 import { createOrganisation, createPerson, getParties } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { Panel, QueryStatus } from '../../components/ui'
 import { useActiveEntity } from '../entities/useActiveEntity'
+import { EntityChrome } from '../entities/EntityChrome'
 import type { FormEvent } from 'react'
 
 export function PartiesPage() {
   const queryClient = useQueryClient()
-  const { entities, activeId, setSelectedId } = useActiveEntity()
-  const { data, isLoading, error } = useQuery({
+  const { activeId } = useActiveEntity()
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parties', activeId],
     queryFn: () => getParties(activeId),
     enabled: activeId !== '',
@@ -44,30 +45,16 @@ export function PartiesPage() {
     e.currentTarget.reset()
   }
 
-  if (!entities.length) return <ErrorPanel message="Create an ownership entity first." />
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load people and organisations." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="People"
-        subtitle="Persons and organisations belonging to this ownership entity."
-        actions={
-          <select
-            aria-label="Ownership entity"
-            value={activeId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white"
-          >
-            {entities.map((entity) => (
-              <option key={entity.id} value={entity.id}>
-                {entity.legal_name}
-              </option>
-            ))}
-          </select>
-        }
-      />
+    <EntityChrome title="People" subtitle="Persons and organisations belonging to this ownership entity.">
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load people and organisations"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Person">
           <form onSubmit={onPerson} className="grid gap-3">
@@ -78,12 +65,16 @@ export function PartiesPage() {
             </Button>
           </form>
           <ul className="mt-4 divide-y divide-slate-800 text-sm text-slate-300">
-            {(data?.persons ?? []).map((row) => (
-              <li key={row.id} className="py-2">
-                {row.name}
-                {row.role ? ` · ${row.role}` : ''}
-              </li>
-            ))}
+            {(data?.persons ?? []).length === 0 ? (
+              <li className="py-2 text-slate-400">No people recorded yet.</li>
+            ) : (
+              (data?.persons ?? []).map((row) => (
+                <li key={row.id} className="py-2">
+                  {row.name}
+                  {row.role ? ` · ${row.role}` : ''}
+                </li>
+              ))
+            )}
           </ul>
         </Panel>
         <Panel title="Organisation">
@@ -95,15 +86,20 @@ export function PartiesPage() {
             </Button>
           </form>
           <ul className="mt-4 divide-y divide-slate-800 text-sm text-slate-300">
-            {(data?.organisations ?? []).map((row) => (
-              <li key={row.id} className="py-2">
-                {row.name}
-                {row.kind ? ` · ${row.kind}` : ''}
-              </li>
-            ))}
+            {(data?.organisations ?? []).length === 0 ? (
+              <li className="py-2 text-slate-400">No organisations recorded yet.</li>
+            ) : (
+              (data?.organisations ?? []).map((row) => (
+                <li key={row.id} className="py-2">
+                  {row.name}
+                  {row.kind ? ` · ${row.kind}` : ''}
+                </li>
+              ))
+            )}
           </ul>
         </Panel>
       </div>
-    </div>
+      </QueryStatus>
+    </EntityChrome>
   )
 }

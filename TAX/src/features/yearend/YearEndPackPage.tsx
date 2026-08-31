@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { PageHeader } from '@property-system/ui'
+import { Button, Page, PageError, PageHeader } from '@property-system/ui'
 import { getTaxProfiles, getYearEndPack } from '../../api/endpoints'
-import { EmptyState, ErrorPanel, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
+import { EmptyState, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
 import { formatCents } from '../../types'
 
 export function YearEndPackPage() {
-  const { data: profiles, isLoading, error } = useQuery({
+  const { data: profiles, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-profiles'],
     queryFn: getTaxProfiles,
   })
@@ -20,9 +20,41 @@ export function YearEndPackPage() {
     enabled: activeId !== '',
   })
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load profiles." />
-  if (!profiles?.length) return <EmptyState>Open a tax year before assembling a pack.</EmptyState>
+  if (isLoading) {
+    return (
+      <Page title="Year-end pack" subtitle="SARS-shaped evidence for a human to file. TAX does not eFile.">
+        <PageLoader />
+      </Page>
+    )
+  }
+  if (error) {
+    return (
+      <Page title="Year-end pack" subtitle="SARS-shaped evidence for a human to file. TAX does not eFile.">
+        <PageError
+          title="Could not load profiles"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
+  if (!profiles?.length) {
+    return (
+      <Page title="Year-end pack" subtitle="SARS-shaped evidence for a human to file. TAX does not eFile.">
+        <EmptyState
+          title="No tax year open"
+          description="Open a tax year before assembling a pack."
+          action={
+            <Link to="/people">
+              <Button>Add a person or company</Button>
+            </Link>
+          }
+        />
+      </Page>
+    )
+  }
 
   return (
     <div className="space-y-6">

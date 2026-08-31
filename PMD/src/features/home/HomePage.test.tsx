@@ -104,6 +104,28 @@ describe('HomePage', () => {
     vi.mocked(getDashboard).mockResolvedValue(dashboard)
   })
 
+  it('shows an empty state, not a failure, when there are no ownership entities', async () => {
+    vi.mocked(getOwnershipEntities).mockResolvedValue([])
+    renderWithProviders(<HomePage />)
+
+    expect(await screen.findByText('Create an ownership entity first')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add an entity' })).toHaveAttribute('href', '/entities')
+    expect(screen.queryByText('Failed to load ownership entities.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the page header and offers retry when the entities request fails', async () => {
+    vi.mocked(getOwnershipEntities).mockRejectedValue(new Error('network'))
+    renderWithProviders(<HomePage />)
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument()
+    expect(screen.getByText('Could not load ownership entities')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.queryByText('Failed to load ownership entities.')).not.toBeInTheDocument()
+  })
+
   it('shows the five dashboard panels with profitability beside cash flow', async () => {
     renderWithProviders(<HomePage />)
 

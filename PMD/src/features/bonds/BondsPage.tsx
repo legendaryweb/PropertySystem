@@ -1,22 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input } from '@property-system/ui'
 import { createBond, getBonds, getProperties } from '../../api/endpoints'
 import { useActiveEntity } from '../entities/useActiveEntity'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { EntityChrome } from '../entities/EntityChrome'
+import { EmptyState, Panel, QueryStatus } from '../../components/ui'
 import { formatZar } from '../../types'
 import { useState, type FormEvent } from 'react'
 
 export function BondsPage() {
   const queryClient = useQueryClient()
-  const { entities, activeId, setSelectedId } = useActiveEntity()
+  const { activeId } = useActiveEntity()
   const entityId = activeId
   const { data: properties } = useQuery({
     queryKey: ['properties', entityId],
     queryFn: () => getProperties(entityId),
     enabled: entityId !== '',
   })
-  const { data: bonds, isLoading, error } = useQuery({
+  const { data: bonds, isLoading, error, refetch } = useQuery({
     queryKey: ['bonds', entityId],
     queryFn: () => getBonds(entityId),
     enabled: entityId !== '',
@@ -45,29 +46,19 @@ export function BondsPage() {
     e.currentTarget.reset()
   }
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load bonds." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Bonds"
-        subtitle="Bank bonds only. The schedule is computed; a statement never silently overwrites the split."
-        actions={
-          <select
-            aria-label="Ownership entity"
-            value={entityId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white"
-          >
-            {entities.map((entity) => (
-              <option key={entity.id} value={entity.id}>
-                {entity.legal_name}
-              </option>
-            ))}
-          </select>
-        }
-      />
+    <EntityChrome
+      title="Bonds"
+      subtitle="Bank bonds only. The schedule is computed; a statement never silently overwrites the split."
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load bonds"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       <Panel title="Capture a bond">
         <form onSubmit={onCreate} className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm text-slate-300">
@@ -99,22 +90,30 @@ export function BondsPage() {
         </form>
       </Panel>
       <Panel title="Bonds">
-        <ul className="divide-y divide-slate-800">
-          {(bonds ?? []).map((bond) => (
-            <li key={bond.id} className="flex items-center justify-between py-3">
-              <div>
-                <p className="text-white">{bond.bank}</p>
-                <p className="text-xs text-slate-500">
-                  principal {formatZar(bond.original_principal)} · instalment {formatZar(bond.scheduled_repayment)}
-                </p>
-              </div>
-              <Link to={`/bonds/${bond.id}`} className="text-sm text-accent">
-                Schedule
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {(bonds ?? []).length === 0 ? (
+          <EmptyState
+            title="No bonds yet"
+            description="Capture a bank bond against an owned unit. The schedule is computed; statements never silently overwrite the split."
+          />
+        ) : (
+          <ul className="divide-y divide-slate-800">
+            {(bonds ?? []).map((bond) => (
+              <li key={bond.id} className="flex items-center justify-between py-3">
+                <div>
+                  <p className="text-white">{bond.bank}</p>
+                  <p className="text-xs text-slate-500">
+                    principal {formatZar(bond.original_principal)} · instalment {formatZar(bond.scheduled_repayment)}
+                  </p>
+                </div>
+                <Link to={`/bonds/${bond.id}`} className="text-sm text-accent">
+                  Schedule
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
-    </div>
+      </QueryStatus>
+    </EntityChrome>
   )
 }

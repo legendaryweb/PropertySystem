@@ -51,6 +51,17 @@ describe('PMD API endpoints', () => {
     expect(mockGet).toHaveBeenCalledWith('/ownership-entities')
   })
 
+  it('getOwnershipEntities treats an empty collection as [] not a throw', async () => {
+    mockGet.mockResolvedValue({ data: { data: [] } })
+    await expect(getOwnershipEntities()).resolves.toEqual([])
+
+    mockGet.mockResolvedValue({ data: [] })
+    await expect(getOwnershipEntities()).resolves.toEqual([])
+
+    mockGet.mockResolvedValue({ data: { data: null } })
+    await expect(getOwnershipEntities()).resolves.toEqual([])
+  })
+
   it('getDashboard requests the nested entity route', async () => {
     mockGet.mockResolvedValue({ data: { data: { portfolio: {} } } })
 

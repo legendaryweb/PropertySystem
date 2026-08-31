@@ -1,16 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input, Page } from '@property-system/ui'
 import { createTaxEntity, createTaxProfile, getTaxEntities, getTaxYears } from '../../api/endpoints'
-import { EmptyState, ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { EmptyState, ErrorPanel, Panel, QueryStatus } from '../../components/ui'
 import { SELECT_CLASS } from './particulars'
 import { readParticulars, TaxpayerParticularsFields } from './TaxpayerParticularsFields'
 
 export function PeoplePage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const { data: entities, isLoading, error } = useQuery({
+  const { data: entities, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-entities'],
     queryFn: getTaxEntities,
   })
@@ -43,18 +43,22 @@ export function PeoplePage() {
     })
   }
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load people and companies." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="People and companies"
-        subtitle="Set up ITR12 personal particulars here — identity, date of birth, marital status and medical scheme."
-        actions={
-          <Button onClick={() => setOpen((value) => !value)}>{open ? 'Close' : 'Add person or company'}</Button>
-        }
-      />
+    <Page
+      title="People and companies"
+      subtitle="Set up ITR12 personal particulars here — identity, date of birth, marital status and medical scheme."
+      actions={
+        <Button onClick={() => setOpen((value) => !value)}>{open ? 'Close' : 'Add person or company'}</Button>
+      }
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load people and companies"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
 
       {open && (
         <Panel title="New taxpayer">
@@ -84,7 +88,10 @@ export function PeoplePage() {
       )}
 
       {!entities?.length ? (
-        <EmptyState>No people or companies are visible to you.</EmptyState>
+        <EmptyState
+          title="No people or companies yet"
+          description="Add a person or company to file for, then open a tax year."
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {entities.map((entity) => (
@@ -137,6 +144,7 @@ export function PeoplePage() {
           ))}
         </div>
       )}
-    </div>
+      </QueryStatus>
+    </Page>
   )
 }

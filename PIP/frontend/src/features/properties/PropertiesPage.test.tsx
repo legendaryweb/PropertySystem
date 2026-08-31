@@ -57,6 +57,9 @@ describe('PropertiesPage', () => {
     getPropertiesMock.mockResolvedValue([])
     renderPage()
 
-    expect(await screen.findByText(/No properties found/)).toBeInTheDocument()
+    expect(await screen.findByText('No properties yet')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Properties' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add a property' })).toHaveAttribute('href', '/ingest')
+    expect(screen.queryByText('Failed to load properties.')).not.toBeInTheDocument()
   })
 })

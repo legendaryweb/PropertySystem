@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { Button, PageHeader } from '@property-system/ui'
+import { Button, Page, PageError, PageHeader, PageLoader } from '@property-system/ui'
 import { getTaxEntity, getTaxEntityRelationships, updateTaxEntity } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { Panel } from '../../components/ui'
 import type { TaxEntity } from '../../types'
 import { readParticulars, TaxpayerParticularsFields } from '../people/TaxpayerParticularsFields'
 
@@ -11,7 +11,7 @@ export function EntityDetailPage({ entityId }: { entityId?: string } = {}) {
   const { id: routeId } = useParams<{ id: string }>()
   const id = entityId ?? routeId
 
-  const { data: entity, isLoading, error } = useQuery({
+  const { data: entity, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-entity', id],
     queryFn: () => getTaxEntity(id!),
     enabled: id != null,
@@ -23,8 +23,26 @@ export function EntityDetailPage({ entityId }: { entityId?: string } = {}) {
     enabled: id != null,
   })
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load tax entity." />
+  if (isLoading) {
+    return (
+      <Page title="Tax entity">
+        <PageLoader />
+      </Page>
+    )
+  }
+  if (error) {
+    return (
+      <Page title="Tax entity">
+        <PageError
+          title="Could not load tax entity"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
   if (!entity) return null
 
   const personal = entity.type === 'personal'

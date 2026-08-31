@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input } from '@property-system/ui'
 import { createAssumption, copyAssumptions, createStrategyRule, getAssumptions, getStrategyRules } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { Panel, QueryStatus } from '../../components/ui'
 import { useActiveEntity } from '../entities/useActiveEntity'
+import { EntityChrome } from '../entities/EntityChrome'
 import type { FormEvent } from 'react'
 
 export function SettingsPage() {
   const queryClient = useQueryClient()
-  const { entities, activeId, setSelectedId } = useActiveEntity()
-  const { data: assumptions, isLoading } = useQuery({
+  const { entities, activeId } = useActiveEntity()
+  const { data: assumptions, isLoading, error, refetch } = useQuery({
     queryKey: ['assumptions', activeId],
     queryFn: () => getAssumptions(activeId),
     enabled: activeId !== '',
@@ -57,29 +58,19 @@ export function SettingsPage() {
     e.currentTarget.reset()
   }
 
-  if (!entities.length) return <ErrorPanel message="Create an ownership entity first." />
-  if (isLoading) return <PageLoader />
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Settings"
-        subtitle="Assumptions and strategy thresholds are versioned data. Changing them is privileged."
-        actions={
-          <select
-            aria-label="Ownership entity"
-            value={activeId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white"
-          >
-            {entities.map((entity) => (
-              <option key={entity.id} value={entity.id}>
-                {entity.legal_name}
-              </option>
-            ))}
-          </select>
-        }
-      />
+    <EntityChrome
+      title="Settings"
+      subtitle="Assumptions and strategy thresholds are versioned data. Changing them is privileged."
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load settings"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       <Panel title="Assumption row">
         <form onSubmit={onAssumption} className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm text-slate-300">
@@ -183,6 +174,7 @@ export function SettingsPage() {
           ))}
         </ul>
       </Panel>
-    </div>
+      </QueryStatus>
+    </EntityChrome>
   )
 }

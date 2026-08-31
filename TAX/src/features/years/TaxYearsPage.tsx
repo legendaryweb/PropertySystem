@@ -1,23 +1,26 @@
 import { useQuery } from '@tanstack/react-query'
-import { PageHeader } from '@property-system/ui'
+import { Page } from '@property-system/ui'
 import { getTaxYears } from '../../api/endpoints'
-import { EmptyState, ErrorPanel, PageLoader } from '../../components/ui'
+import { EmptyState, QueryStatus } from '../../components/ui'
 
 export function TaxYearsPage() {
-  const { data: years, isLoading, error } = useQuery({
+  const { data: years, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-years'],
     queryFn: getTaxYears,
   })
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load tax years." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader title="Tax Years" subtitle="Shared SARS year-of-assessment catalogue" />
-
+    <Page title="Tax Years" subtitle="Shared SARS year-of-assessment catalogue">
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load tax years"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       {!years?.length ? (
-        <EmptyState>No tax years are configured.</EmptyState>
+        <EmptyState title="No tax years yet" description="No tax years are configured." />
       ) : (
         <div className="overflow-hidden rounded-xl border border-slate-800">
           <table className="w-full text-sm">
@@ -40,6 +43,7 @@ export function TaxYearsPage() {
           </table>
         </div>
       )}
-    </div>
+      </QueryStatus>
+    </Page>
   )
 }

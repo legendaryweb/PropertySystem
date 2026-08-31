@@ -1,4 +1,5 @@
 import { apiClient, initCsrf } from './client'
+import { unwrapList } from './list'
 import type {
   ApiItemResponse,
   ApiListResponse,
@@ -35,7 +36,7 @@ export async function getUser(): Promise<User> {
 
 export async function getOwnershipEntities(): Promise<OwnershipEntity[]> {
   const { data } = await apiClient.get<ApiListResponse<OwnershipEntity>>('/ownership-entities')
-  return data.data
+  return unwrapList<OwnershipEntity>(data)
 }
 
 export async function createOwnershipEntity(payload: {
@@ -62,7 +63,7 @@ export async function getProperties(entityId: string): Promise<Property[]> {
   const { data } = await apiClient.get<ApiListResponse<Property>>('/properties', {
     params: { ownership_entity_id: entityId },
   })
-  return data.data
+  return unwrapList<Property>(data)
 }
 
 export async function createProperty(payload: Record<string, unknown>): Promise<Property> {
@@ -81,7 +82,7 @@ export async function getBonds(entityId: string): Promise<Bond[]> {
   const { data } = await apiClient.get<ApiListResponse<Bond>>('/bonds', {
     params: { ownership_entity_id: entityId },
   })
-  return data.data
+  return unwrapList<Bond>(data)
 }
 
 export async function getBond(id: string): Promise<Bond> {
@@ -102,7 +103,7 @@ export async function getExpenses(entityId: string): Promise<Expense[]> {
   const { data } = await apiClient.get<ApiListResponse<Expense>>('/expenses', {
     params: { ownership_entity_id: entityId },
   })
-  return data.data
+  return unwrapList<Expense>(data)
 }
 
 export async function createExpense(payload: Record<string, unknown>): Promise<Expense> {
@@ -114,7 +115,7 @@ export async function getLeases(entityId: string): Promise<Lease[]> {
   const { data } = await apiClient.get<ApiListResponse<Lease>>('/leases', {
     params: { ownership_entity_id: entityId },
   })
-  return data.data
+  return unwrapList<Lease>(data)
 }
 
 export async function createLease(payload: Record<string, unknown>): Promise<Lease> {
@@ -131,7 +132,7 @@ export async function getProposedRecords(entityId: string): Promise<Array<Record
   const { data } = await apiClient.get<ApiListResponse<Record<string, unknown>>>('/proposed-records', {
     params: { ownership_entity_id: entityId },
   })
-  return data.data
+  return unwrapList<Record<string, unknown>>(data)
 }
 
 export async function confirmProposedRecord(id: string): Promise<void> {
@@ -159,7 +160,7 @@ export async function computeScenario(id: string, month: string): Promise<{
 
 export async function getAdminUsers(): Promise<User[]> {
   const { data } = await apiClient.get<ApiListResponse<User>>('/admin/users')
-  return data.data
+  return unwrapList<User>(data)
 }
 
 export async function createAdminUser(payload: {
@@ -294,7 +295,7 @@ export async function getComplexes(entityId: string): Promise<Array<Record<strin
   const { data } = await apiClient.get<ApiListResponse<Record<string, unknown>>>('/complexes', {
     params: { ownership_entity_id: entityId },
   })
-  return data.data
+  return unwrapList<Record<string, unknown>>(data)
 }
 
 export async function createComplex(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -314,7 +315,7 @@ export async function getDocuments(entityId: string): Promise<Array<Record<strin
   const { data } = await apiClient.get<ApiListResponse<Record<string, unknown>>>('/documents', {
     params: { ownership_entity_id: entityId },
   })
-  return data.data
+  return unwrapList<Record<string, unknown>>(data)
 }
 
 export async function uploadDocument(
@@ -350,14 +351,14 @@ export async function createOrganisation(payload: Record<string, unknown>): Prom
 
 export async function getPeriods(propertyId: string): Promise<Array<Record<string, unknown>>> {
   const { data } = await apiClient.get(`/properties/${propertyId}/periods`)
-  return data.data
+  return unwrapList<Record<string, unknown>>(data)
 }
 
 export async function getMaintenanceEvents(entityId: string): Promise<Array<Record<string, unknown>>> {
   const { data } = await apiClient.get('/maintenance-events', {
     params: { ownership_entity_id: entityId },
   })
-  return data.data
+  return unwrapList<Record<string, unknown>>(data)
 }
 
 export async function createMaintenanceEvent(payload: Record<string, unknown>): Promise<void> {
@@ -385,7 +386,7 @@ export async function getTimeline(entityId: string): Promise<Array<Record<string
   const { data } = await apiClient.get('/timeline', {
     params: { ownership_entity_id: entityId },
   })
-  return data.data
+  return unwrapList<Record<string, unknown>>(data)
 }
 
 export async function updateOwnershipEntity(
@@ -424,7 +425,7 @@ export async function getScenarios(entityId: string): Promise<Array<{
   const { data } = await apiClient.get(`/scenarios`, {
     params: { ownership_entity_id: entityId },
   })
-  return data.data
+  return unwrapList(data)
 }
 
 export async function compareScenarios(
@@ -447,7 +448,7 @@ export async function getOtherIncomes(entityId: string): Promise<Array<Record<st
   const { data } = await apiClient.get('/other-incomes', {
     params: { ownership_entity_id: entityId },
   })
-  return data.data
+  return unwrapList<Record<string, unknown>>(data)
 }
 
 export async function confirmExpense(id: string): Promise<Expense> {

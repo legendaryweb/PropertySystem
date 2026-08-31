@@ -38,4 +38,25 @@ describe('EntitiesPage', () => {
     expect(screen.getByText(/Access is by grant/)).toBeInTheDocument()
     expect(screen.getByText('Financial year starts')).toBeInTheDocument()
   })
+
+  it('shows an empty state instead of a failure when the list is empty', async () => {
+    vi.mocked(getOwnershipEntities).mockResolvedValue([])
+    renderWithProviders(<EntitiesPage />)
+
+    expect(await screen.findByText('No ownership entities yet')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ownership entities' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create' })).toBeInTheDocument()
+    expect(screen.queryByText('Failed to load ownership entities.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the page chrome and a retry action when the list request fails', async () => {
+    vi.mocked(getOwnershipEntities).mockRejectedValue(new Error('network'))
+    renderWithProviders(<EntitiesPage />)
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ownership entities' })).toBeInTheDocument()
+    expect(screen.getByText('Could not load ownership entities')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
 })

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { PageHeader } from '@property-system/ui'
+import { EmptyState, Page } from '@property-system/ui'
 import { getTaxHealth, getTaxProfiles } from '../../api/endpoints'
-import { ErrorPanel, PageLoader } from '../../components/ui'
+import { PageLoader, QueryStatus } from '../../components/ui'
 import { TaxHealthView } from '../taxhealth/TaxHealthView'
 
 export function DashboardPage() {
-  const { data: profiles, isLoading, error } = useQuery({
+  const { data: profiles, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-profiles'],
     queryFn: getTaxProfiles,
   })
@@ -21,26 +21,16 @@ export function DashboardPage() {
     enabled: activeId != null,
   })
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load tax profiles." />
-
-  if (!profiles?.length) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title="Tax Health" subtitle="Value-labelled tax-health summary per profile" />
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-12 text-center">
-          <p className="text-slate-400">No tax profiles are available yet.</p>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Tax Health"
-        subtitle="Every figure carries its provenance; warnings are hedged, never bare"
-        actions={
+    <Page
+      title="Tax Health"
+      subtitle={
+        profiles?.length
+          ? 'Every figure carries its provenance; warnings are hedged, never bare'
+          : 'Value-labelled tax-health summary per profile'
+      }
+      actions={
+        profiles?.length ? (
           <select
             aria-label="Select profile"
             value={activeId ?? ''}
@@ -53,10 +43,28 @@ export function DashboardPage() {
               </option>
             ))}
           </select>
-        }
-      />
-
-      {healthLoading ? <PageLoader /> : health ? <TaxHealthView summary={health} /> : null}
-    </div>
+        ) : undefined
+      }
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load tax profiles"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
+        {!profiles?.length ? (
+          <EmptyState
+            title="No tax profiles yet"
+            description="No tax profiles are available yet. Open a year for a person or company first."
+          />
+        ) : healthLoading ? (
+          <PageLoader />
+        ) : health ? (
+          <TaxHealthView summary={health} />
+        ) : null}
+      </QueryStatus>
+    </Page>
   )
 }
