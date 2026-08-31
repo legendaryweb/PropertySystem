@@ -52,8 +52,8 @@ export function EntityChrome({
         />
       ) : entities.length === 0 ? (
         <EmptyState
-          title="No ownership entities yet"
-          description="Personal and business portfolios are separate profiles. Create an entity to start."
+          title="Create an ownership entity first"
+          description="This page needs an ownership entity. Personal and business portfolios are separate profiles."
           action={
             <Link to="/entities">
               <Button>Add an entity</Button>

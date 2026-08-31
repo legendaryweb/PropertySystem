@@ -108,7 +108,7 @@ describe('HomePage', () => {
     vi.mocked(getOwnershipEntities).mockResolvedValue([])
     renderWithProviders(<HomePage />)
 
-    expect(await screen.findByText('No ownership entities yet')).toBeInTheDocument()
+    expect(await screen.findByText('Create an ownership entity first')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Add an entity' })).toHaveAttribute('href', '/entities')
     expect(screen.queryByText('Failed to load ownership entities.')).not.toBeInTheDocument()
