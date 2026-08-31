@@ -177,7 +177,20 @@ export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
         <h1 className="text-2xl font-bold text-white">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-400">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>}
+    </div>
+  )
+}
+
+export interface PageProps extends PageHeaderProps {
+  children: ReactNode
+}
+
+export function Page({ title, subtitle, actions, children }: PageProps) {
+  return (
+    <div className="space-y-6">
+      <PageHeader title={title} subtitle={subtitle} actions={actions} />
+      {children}
     </div>
   )
 }
