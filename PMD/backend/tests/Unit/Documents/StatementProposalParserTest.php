@@ -68,4 +68,13 @@ final class StatementProposalParserTest extends UnitTestCase
         $parser = new StatementProposalParser;
         $this->assertNull($parser->parse("levy statement January 2026\n", 'levy_statement'));
     }
+
+    #[Test]
+    public function en_za_comma_decimals_are_not_stored_100x_too_high(): void
+    {
+        $parser = new StatementProposalParser;
+        $this->assertSame(950_000, $parser->firstZarCents("Amount due: R9 500,00\nDate: 7 January 2026\n"));
+        $this->assertSame(950_000, $parser->firstZarCents("Amount due: R9\u{00A0}500,00\n"));
+        $this->assertSame(185_000, $parser->firstZarCents("Amount due: R1,850.00\nDate: 7 January 2026\n"));
+    }
 }

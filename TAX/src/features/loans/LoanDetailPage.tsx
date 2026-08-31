@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
-import { Button, Input, Page, PageError, PageHeader, PageLoader } from '@property-system/ui'
+import { Button, Input, Page, PageError, PageHeader, PageLoader, formMoneyCents, parseZaPercentToBps } from '@property-system/ui'
 import { createLoanMovement, getLoanForecast, getTaxLoan, updateTaxLoan } from '../../api/endpoints'
 import { Panel, ValueLabelBadge } from '../../components/ui'
 import { formatBps, formatCents, formatZar } from '../../types'
@@ -62,8 +62,9 @@ export function LoanDetailPage() {
 
   function onRate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const percent = Number(new FormData(e.currentTarget).get('rate_percent'))
-    saveRate.mutate(Math.round(percent * 100))
+    const percent = parseZaPercentToBps(new FormData(e.currentTarget).get('rate_percent'))
+    if (percent == null) return
+    saveRate.mutate(percent)
   }
 
   function onMovement(e: FormEvent<HTMLFormElement>) {
@@ -71,7 +72,7 @@ export function LoanDetailPage() {
     const form = new FormData(e.currentTarget)
     addMovement.mutate({
       type: String(form.get('type')) as 'advance' | 'repayment',
-      amount_cents: Math.round(Number(form.get('amount')) * 100),
+      amount_cents: formMoneyCents(form, 'amount'),
       occurred_on: String(form.get('occurred_on')),
       note: String(form.get('note') || '') || undefined,
     })
@@ -94,8 +95,8 @@ export function LoanDetailPage() {
             <Input
               name="rate_percent"
               label="Percent"
-              type="number"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
               defaultValue={(loan.rate_bps / 100).toFixed(2)}
             />
             <Button size="sm" type="submit">
@@ -123,7 +124,7 @@ export function LoanDetailPage() {
               <option value="repayment">Repayment</option>
             </select>
           </label>
-          <Input name="amount" label="Amount (rands)" type="number" step="0.01" required />
+          <Input name="amount" label="Amount (rands)" inputMode="decimal" required />
           <Input name="occurred_on" label="Date" type="date" required />
           <div className="flex items-end">
             <Button type="submit" disabled={addMovement.isPending}>

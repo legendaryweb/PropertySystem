@@ -1,3 +1,4 @@
+import { parseZaMoneyToCents } from '@property-system/ui'
 import type { SlipGap, SlipItemTreatment, SlipKind, TaxSlipItem } from '../../types'
 
 export const SELECT_CLASS =
@@ -61,9 +62,5 @@ export function randsFromCents(cents: number | null): string {
 }
 
 export function centsFromRands(raw: string): number | null {
-  const value = raw.trim()
-  if (value === '') return null
-  const n = Number(value)
-  if (!Number.isFinite(n)) return null
-  return Math.round(n * 100)
+  return parseZaMoneyToCents(raw)
 }

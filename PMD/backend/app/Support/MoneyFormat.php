@@ -4,9 +4,11 @@ namespace App\Support;
 
 final class MoneyFormat
 {
-    public static function decimal(?int $cents): string
+    public static function decimal(?int $cents): ?string
     {
-        $cents ??= 0;
+        if ($cents === null) {
+            return null;
+        }
         $sign = $cents < 0 ? '-' : '';
         $abs = abs($cents);
 

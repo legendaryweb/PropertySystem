@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, FieldHint, Input, Page, PageError, PageHeader } from '@property-system/ui'
+import { Button, FieldHint, Input, Page, PageError, PageHeader, parseZaMoneyToCents } from '@property-system/ui'
 import {
   confirmTaxLineItem,
   createTaxLineItem,
@@ -61,13 +61,13 @@ export function MoneyPage() {
     const propertyLabel = String(form.get('property_label') || '') || undefined
     const supplier = String(form.get('supplier') || '') || undefined
     const jobs = sectionCodes.flatMap((code) => {
-      const rands = Number(form.get(`amount:${code.code}`) || 0)
-      if (!Number.isFinite(rands) || rands === 0) return []
+      const cents = parseZaMoneyToCents(form.get(`amount:${code.code}`))
+      if (cents == null || cents === 0) return []
       return [
         create.mutateAsync({
           tax_profile_id: activeId,
           code: code.code,
-          amount_cents: Math.round(rands * 100),
+          amount_cents: cents,
           occurred_on: yearEnd,
           supplier,
           property_label: propertyLabel,
@@ -191,8 +191,8 @@ function Itr12SectionForm({
                 <Input
                   name={`amount:${code.code}`}
                   label={code.label}
-                  type="number"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   min={0}
                   tooltip={helpForCode(code.code)}
                   helperText={onFile ?? (code.direction === 'outflow' && code.deductible ? 'Deductible expenditure' : undefined)}
@@ -250,8 +250,8 @@ function LineTable({
                     defaultValue={(line.amount_cents / 100).toFixed(2)}
                     className="w-28 rounded border border-slate-700 bg-slate-850 px-2 py-1 text-sm"
                     onBlur={(e) => {
-                      const cents = Math.round(Number(e.target.value) * 100)
-                      if (cents !== line.amount_cents) save.mutate({ id: line.id, amount_cents: cents })
+                      const cents = parseZaMoneyToCents(e.target.value)
+                      if (cents != null && cents !== line.amount_cents) save.mutate({ id: line.id, amount_cents: cents })
                     }}
                   />
                 ) : (

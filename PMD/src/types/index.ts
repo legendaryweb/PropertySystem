@@ -36,8 +36,8 @@ export interface Property {
   scheme_number: string | null
   unit_number: string | null
   purchase_id: string | null
-  purchase_price: string
-  valuation: string
+  purchase_price: string | null
+  valuation: string | null
   valuation_basis: string | null
   bond_bank: string | null
   currency: string
@@ -133,14 +133,14 @@ export interface Dashboard {
   as_of: string
   portfolio: {
     total_acquisition_cost: string
-    total_valuation: string
+    total_valuation: string | null
     total_debt: string
-    total_equity: string
+    total_equity: string | null
     total_rental: string
     total_expenses: string
     total_profit: string
     total_cash_flow: string
-    ltv_bps: number
+    ltv_bps: number | null
     ltv_numerator?: string
     ltv_denominator?: string
     gross_yield_bps: number
@@ -159,8 +159,8 @@ export interface Dashboard {
       property_id: string
       label: string
       outstanding_debt?: string
-      valuation?: string
-      equity?: string
+      valuation?: string | null
+      equity?: string | null
       vacancy_days?: number
       net_yield_bps?: number | null
       gross_yield_bps?: number | null
@@ -244,6 +244,12 @@ export function toNumber(value: string | number | null | undefined): number | nu
   if (value == null || value === '') return null
   const n = typeof value === 'number' ? value : Number(value)
   return Number.isNaN(n) ? null : n
+}
+
+export function formatTermMonths(months: number | null | undefined): string {
+  if (months == null) return '—'
+  if (months % 12 === 0) return `${months / 12} years`
+  return `${months} months`
 }
 
 export function formatZar(value: string | number | null | undefined): string {

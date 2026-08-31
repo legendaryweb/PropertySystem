@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input } from '@property-system/ui'
+import { Button, Input, formMoneyCents, formPercentBps } from '@property-system/ui'
 import {
   createLease,
   createLeaseEscalation,
@@ -74,11 +74,12 @@ export function TenantsPage() {
       property_id: propertyId || properties?.[0]?.id,
       tenant_name: String(form.get('tenant_name')),
       tenant_email: String(form.get('tenant_email') || '') || null,
-      contractual_rent_cents: Math.round(Number(form.get('rent')) * 100),
-      escalation_bps: Math.round(Number(form.get('escalation') || 0) * 100),
+      contractual_rent_cents: formMoneyCents(form, 'rent'),
+      escalation_bps: formPercentBps(form, 'escalation'),
+      escalation_month: form.get('escalation_month') ? Number(form.get('escalation_month')) : null,
       starts_on: String(form.get('starts_on')),
       ends_on: String(form.get('ends_on') || '') || null,
-      deposit_cents: Math.round(Number(form.get('deposit') || 0) * 100),
+      deposit_cents: formMoneyCents(form, 'deposit'),
     })
     e.currentTarget.reset()
   }
@@ -115,9 +116,10 @@ export function TenantsPage() {
           </label>
           <Input name="tenant_name" label="Tenant" required />
           <Input name="tenant_email" label="Email" type="email" />
-          <Input name="rent" label="Contractual rent (R)" type="number" step="0.01" required />
-          <Input name="escalation" label="Escalation (%)" type="number" step="0.01" />
-          <Input name="deposit" label="Deposit (R)" type="number" step="0.01" />
+          <Input name="rent" label="Contractual rent (R)" inputMode="decimal" required />
+          <Input name="escalation" label="Escalation (%)" inputMode="decimal" />
+          <Input name="escalation_month" label="Escalation month" type="number" min={1} max={12} />
+          <Input name="deposit" label="Deposit (R)" inputMode="decimal" />
           <Input name="starts_on" label="Starts" type="date" required />
           <Input name="ends_on" label="Ends" type="date" />
           <Button type="submit" disabled={create.isPending}>
@@ -157,14 +159,14 @@ export function TenantsPage() {
                   id: lease.id,
                   payload: {
                     received_on: String(form.get('received_on')),
-                    amount_cents: Math.round(Number(form.get('amount')) * 100),
+                    amount_cents: formMoneyCents(form, 'amount'),
                   },
                 })
                 e.currentTarget.reset()
               }}
               className="grid gap-3"
             >
-              <Input name="amount" label="Received rental (R)" type="number" step="0.01" required />
+              <Input name="amount" label="Received rental (R)" inputMode="decimal" required />
               <Input name="received_on" label="Received on" type="date" required />
               <Button type="submit" disabled={receipt.isPending} size="sm">
                 Record receipt
@@ -178,14 +180,14 @@ export function TenantsPage() {
                   id: lease.id,
                   payload: {
                     period_on: String(form.get('period_on')),
-                    amount_cents: Math.round(Number(form.get('amount')) * 100),
+                    amount_cents: formMoneyCents(form, 'amount'),
                   },
                 })
                 e.currentTarget.reset()
               }}
               className="grid gap-3"
             >
-              <Input name="amount" label="Invoice (R)" type="number" step="0.01" required />
+              <Input name="amount" label="Invoice (R)" inputMode="decimal" required />
               <Input name="period_on" label="Invoice period" type="date" required />
               <Button type="submit" disabled={invoice.isPending} size="sm">
                 Issue invoice
@@ -220,14 +222,14 @@ export function TenantsPage() {
                   id: lease.id,
                   payload: {
                     effective_on: String(form.get('effective_on')),
-                    new_rent_cents: Math.round(Number(form.get('new_rent')) * 100),
+                    new_rent_cents: formMoneyCents(form, 'new_rent'),
                   },
                 })
                 e.currentTarget.reset()
               }}
               className="grid gap-3"
             >
-              <Input name="new_rent" label="New contractual rent (R)" type="number" step="0.01" required />
+              <Input name="new_rent" label="New contractual rent (R)" inputMode="decimal" required />
               <Input name="effective_on" label="Effective on" type="date" required />
               <Button type="submit" disabled={escalation.isPending} size="sm">
                 Record escalation
@@ -241,14 +243,14 @@ export function TenantsPage() {
                   id: lease.id,
                   payload: {
                     period_on: String(form.get('period_on')),
-                    amount_cents: Math.round(Number(form.get('amount')) * 100),
+                    amount_cents: formMoneyCents(form, 'amount'),
                   },
                 })
                 e.currentTarget.reset()
               }}
               className="grid gap-3"
             >
-              <Input name="amount" label="Bad-debt write-off (R)" type="number" step="0.01" required />
+              <Input name="amount" label="Bad-debt write-off (R)" inputMode="decimal" required />
               <Input name="period_on" label="Write-off period" type="date" required />
               <Button type="submit" disabled={writeOff.isPending} size="sm">
                 Record write-off
@@ -260,13 +262,13 @@ export function TenantsPage() {
                 const form = new FormData(e.currentTarget)
                 await depositInterest.mutateAsync({
                   id: lease.id,
-                  payload: { amount_cents: Math.round(Number(form.get('amount')) * 100) },
+                  payload: { amount_cents: formMoneyCents(form, 'amount') },
                 })
                 e.currentTarget.reset()
               }}
               className="grid gap-3"
             >
-              <Input name="amount" label="Deposit interest (R)" type="number" step="0.01" required />
+              <Input name="amount" label="Deposit interest (R)" inputMode="decimal" required />
               <Button type="submit" disabled={depositInterest.isPending} size="sm">
                 Accrue deposit interest
               </Button>

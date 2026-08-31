@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Button, Input } from '@property-system/ui'
+import { Button, Input, formBondTermMonths, formMoneyCents, parseZaPercentToBps } from '@property-system/ui'
 import { createBond, getBonds, getProperties } from '../../api/endpoints'
 import { useActiveEntity } from '../entities/useActiveEntity'
 import { EntityChrome } from '../entities/EntityChrome'
 import { EmptyState, Panel, QueryStatus } from '../../components/ui'
-import { formatZar } from '../../types'
+import { formatTermMonths, formatZar } from '../../types'
 import { useState, type FormEvent } from 'react'
 
 export function BondsPage() {
@@ -31,16 +31,19 @@ export function BondsPage() {
   async function onCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
+    const termMonths = formBondTermMonths(form, 'term')
+    const rateBps = parseZaPercentToBps(form.get('rate'))
+    if (termMonths == null || rateBps == null) return
     await create.mutateAsync({
       ownership_entity_id: entityId,
       property_id: propertyId || properties?.[0]?.id,
       bank: String(form.get('bank')),
-      original_principal_cents: Math.round(Number(form.get('principal')) * 100),
-      original_term_months: Number(form.get('term')),
+      original_principal_cents: formMoneyCents(form, 'principal'),
+      original_term_months: termMonths,
       payment_day: Number(form.get('payment_day')),
-      scheduled_repayment_cents: Math.round(Number(form.get('repayment')) * 100),
+      scheduled_repayment_cents: formMoneyCents(form, 'repayment'),
       first_payment_on: String(form.get('first_payment_on')),
-      rate_bps: Math.round(Number(form.get('rate')) * 100),
+      rate_bps: rateBps,
       rate_effective_on: String(form.get('rate_effective_on')),
     })
     e.currentTarget.reset()
@@ -77,12 +80,12 @@ export function BondsPage() {
             </select>
           </label>
           <Input name="bank" label="Bank" required />
-          <Input name="principal" label="Original principal (R)" type="number" step="0.01" required />
-          <Input name="term" label="Term (months)" type="number" required />
+          <Input name="principal" label="Original principal (R)" inputMode="decimal" required />
+          <Input name="term" label="Term (years)" inputMode="decimal" required />
           <Input name="payment_day" label="Payment day" type="number" required />
-          <Input name="repayment" label="Scheduled repayment (R)" type="number" step="0.01" required />
+          <Input name="repayment" label="Scheduled repayment (R)" inputMode="decimal" required />
           <Input name="first_payment_on" label="First payment" type="date" required />
-          <Input name="rate" label="Rate (%)" type="number" step="0.01" required />
+          <Input name="rate" label="Rate (%)" inputMode="decimal" required />
           <Input name="rate_effective_on" label="Rate effective on" type="date" required />
           <Button type="submit" disabled={create.isPending}>
             Save bond
@@ -102,7 +105,8 @@ export function BondsPage() {
                 <div>
                   <p className="text-white">{bond.bank}</p>
                   <p className="text-xs text-slate-500">
-                    principal {formatZar(bond.original_principal)} · instalment {formatZar(bond.scheduled_repayment)}
+                    principal {formatZar(bond.original_principal)} · {formatTermMonths(bond.original_term_months)} ·
+                    instalment {formatZar(bond.scheduled_repayment)}
                   </p>
                 </div>
                 <Link to={`/bonds/${bond.id}`} className="text-sm text-accent">

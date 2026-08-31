@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input, PageHeader, parseZaMoneyToCents, parseZaPercentToBps } from '@property-system/ui'
 import { runScenario, type ScenarioPayload } from '../../api/endpoints'
 import { ErrorPanel, Panel, ValueLabelBadge } from '../../components/ui'
 import { formatBps, formatCents, type ScenarioResult } from '../../types'
@@ -31,8 +31,8 @@ const FIGURES: FigureColumn[] = [
 export function ScenarioCalculatorPage() {
   const [form, setForm] = useState({
     principal: '180000.00',
-    contractual_rate_bps: '400',
-    user_defined_rate_bps: '900',
+    contractual_rate_bps: '4.00',
+    user_defined_rate_bps: '9.00',
     from: '2026-03-01',
     to: '2027-02-28',
     as_of: '2026-03-01',
@@ -57,17 +57,17 @@ export function ScenarioCalculatorPage() {
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     calculation.mutate({
-      principal: form.principal,
-      contractual_rate_bps: Number(form.contractual_rate_bps),
-      user_defined_rate_bps: Number(form.user_defined_rate_bps),
+      principal: ((parseZaMoneyToCents(form.principal) ?? 0) / 100).toFixed(2),
+      contractual_rate_bps: parseZaPercentToBps(form.contractual_rate_bps) ?? 0,
+      user_defined_rate_bps: parseZaPercentToBps(form.user_defined_rate_bps) ?? 0,
       from: form.from,
       to: form.to,
       as_of: form.as_of,
       tax_year: form.tax_year,
       age_band: form.age_band as ScenarioPayload['age_band'],
-      employment_income: form.employment_income,
-      other_taxable_income: form.other_taxable_income,
-      donations_already_using_exemption: form.donations_already_using_exemption,
+      employment_income: ((parseZaMoneyToCents(form.employment_income) ?? 0) / 100).toFixed(2),
+      other_taxable_income: ((parseZaMoneyToCents(form.other_taxable_income) ?? 0) / 100).toFixed(2),
+      donations_already_using_exemption: ((parseZaMoneyToCents(form.donations_already_using_exemption) ?? 0) / 100).toFixed(2),
       connected_person:
         form.connected_person === '' ? null : form.connected_person === 'true',
       borrower_type: form.borrower_type as ScenarioPayload['borrower_type'],
@@ -83,18 +83,18 @@ export function ScenarioCalculatorPage() {
 
       <Panel title="Inputs">
         <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Input label="Principal (ZAR)" value={form.principal} onChange={update('principal')} required />
+          <Input label="Principal (ZAR)" value={form.principal} onChange={update('principal')} inputMode="decimal" required />
           <Input
-            label="Contractual rate (bps)"
-            type="number"
+            label="Contractual rate (%)"
+            inputMode="decimal"
             min="0"
             value={form.contractual_rate_bps}
             onChange={update('contractual_rate_bps')}
             required
           />
           <Input
-            label="User-defined rate (bps)"
-            type="number"
+            label="User-defined rate (%)"
+            inputMode="decimal"
             min="0"
             value={form.user_defined_rate_bps}
             onChange={update('user_defined_rate_bps')}
@@ -126,10 +126,11 @@ export function ScenarioCalculatorPage() {
               <option value="trust">Trust</option>
             </select>
           </label>
-          <Input label="Employment income (ZAR)" value={form.employment_income} onChange={update('employment_income')} />
-          <Input label="Other taxable income (ZAR)" value={form.other_taxable_income} onChange={update('other_taxable_income')} />
+          <Input label="Employment income (ZAR)" value={form.employment_income} onChange={update('employment_income')} inputMode="decimal" />
+          <Input label="Other taxable income (ZAR)" value={form.other_taxable_income} onChange={update('other_taxable_income')} inputMode="decimal" />
           <Input
             label="Donations already using exemption (ZAR)"
+            inputMode="decimal"
             value={form.donations_already_using_exemption}
             onChange={update('donations_already_using_exemption')}
           />

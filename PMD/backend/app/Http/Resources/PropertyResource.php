@@ -38,7 +38,7 @@ class PropertyResource extends JsonResource
             'purchase_id' => $purchase?->id,
             'purchase_price' => MoneyFormat::decimal($purchase?->purchase_price_cents),
             'currency' => 'ZAR',
-            'valuation' => MoneyFormat::decimal($valuation?->amount_cents),
+            'valuation' => $valuation instanceof Valuation ? MoneyFormat::decimal((int) $valuation->amount_cents) : null,
             'valuation_basis' => $valuation?->basis,
             'bond_bank' => $bond?->bank,
             'acquisition_costs' => $costs->map(fn (AcquisitionCost $row) => [

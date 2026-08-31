@@ -93,7 +93,7 @@ test('login → entity → purchase capture never writes an asking price', async
   await page.getByLabel('Ownership entity').selectOption({ label: entityName })
   await page.getByLabel('Bank').fill('Standard Bank')
   await page.getByLabel('Original principal (R)').fill('1200000.00')
-  await page.getByLabel('Term (months)').fill('240')
+  await page.getByLabel('Term (years)').fill('20')
   await page.getByLabel('Payment day').fill('1')
   await page.getByLabel('Scheduled repayment (R)').fill('13213.01')
   await page.getByLabel('First payment').fill('2026-01-01')

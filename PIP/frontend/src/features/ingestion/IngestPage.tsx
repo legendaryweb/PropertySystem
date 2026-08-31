@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { parseZaMoneyToCents } from '@property-system/ui'
 import { ingest } from '../../api/endpoints'
 import type { IngestType } from '../../types'
 
@@ -62,7 +63,7 @@ export function IngestPage() {
       content: content || undefined,
       address: address || undefined,
       description: description || undefined,
-      listing_price: listingPrice ? Number(listingPrice) : undefined,
+      listing_price: listingPrice ? (parseZaMoneyToCents(listingPrice) ?? 0) / 100 : undefined,
       source: source || undefined,
       url: url || undefined,
       file: file ?? undefined,
@@ -140,7 +141,7 @@ export function IngestPage() {
                 label="Listing Price (ZAR)"
                 value={listingPrice}
                 onChange={setListingPrice}
-                type="number"
+                inputMode="decimal"
               />
               <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-sm font-medium text-slate-300">
@@ -206,6 +207,7 @@ function FormField({
   type = 'text',
   required = false,
   placeholder,
+  inputMode,
 }: {
   label: string
   value: string
@@ -213,12 +215,14 @@ function FormField({
   type?: string
   required?: boolean
   placeholder?: string
+  inputMode?: 'decimal' | 'numeric' | 'text'
 }) {
   return (
     <div>
       <label className="mb-1.5 block text-sm font-medium text-slate-300">{label}</label>
       <input
         type={type}
+        inputMode={inputMode}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}

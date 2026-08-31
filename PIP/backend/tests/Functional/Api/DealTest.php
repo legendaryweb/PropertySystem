@@ -94,5 +94,11 @@ class DealTest extends FunctionalTestCase
             ->assertJsonPath('data.stage', 'notified');
 
         $this->assertNotNull($deal->fresh()->composite_rank);
+        $assumptions = $deal->fresh()->metadata['score_assumptions'] ?? null;
+        $this->assertIsArray($assumptions);
+        $this->assertEquals(10.5, $assumptions['bond_rate_percent']);
+        $this->assertSame(20, $assumptions['bond_term_years']);
+        $this->assertEquals(90, $assumptions['ltv_percent']);
+        $this->assertIsNumeric($assumptions['monthly_instalment']);
     }
 }

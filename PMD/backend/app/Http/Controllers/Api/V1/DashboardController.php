@@ -106,7 +106,8 @@ class DashboardController extends Controller
                     : [],
             );
             $valuation = $property->valuations->sortByDesc('valued_on')->first();
-            $valuationCents = $valuation instanceof Valuation ? (int) $valuation->amount_cents : 0;
+            $hasValuation = $valuation instanceof Valuation;
+            $valuationCents = $hasValuation ? (int) $valuation->amount_cents : 0;
             $outstanding = $performance->outstandingDebtCents($property, $month);
             $cashFlows[] = [
                 'property_id' => $property->id,
@@ -114,6 +115,7 @@ class DashboardController extends Controller
                 'flow' => $flow,
                 'outstanding_cents' => $outstanding,
                 'valuation_cents' => $valuationCents,
+                'has_valuation' => $hasValuation,
                 'acquisition_cost_cents' => $basis->totalAcquisitionCostCents,
                 'vacancy_days' => $occupancy->vacancyDays,
             ];
@@ -224,16 +226,16 @@ class DashboardController extends Controller
                 'as_of' => $month->format('Y-m-d'),
                 'portfolio' => [
                     'total_acquisition_cost' => MoneyFormat::decimal($consolidated->totalAcquisitionCostCents),
-                    'total_valuation' => MoneyFormat::decimal($consolidated->totalValuationCents),
+                    'total_valuation' => $consolidated->totalValuationCents === 0 ? null : MoneyFormat::decimal($consolidated->totalValuationCents),
                     'total_debt' => MoneyFormat::decimal($consolidated->totalDebtCents),
-                    'total_equity' => MoneyFormat::decimal($consolidated->totalEquityCents),
+                    'total_equity' => $consolidated->totalValuationCents === 0 ? null : MoneyFormat::decimal($consolidated->totalEquityCents),
                     'total_rental' => MoneyFormat::decimal($totalRental),
                     'total_expenses' => MoneyFormat::decimal($totalExpenses),
                     'total_profit' => MoneyFormat::decimal($consolidated->totalProfitCents),
                     'total_cash_flow' => MoneyFormat::decimal($consolidated->totalCashFlowCents),
-                    'ltv_bps' => $consolidated->ltvBps,
+                    'ltv_bps' => $consolidated->totalValuationCents === 0 ? null : $consolidated->ltvBps,
                     'ltv_numerator' => MoneyFormat::decimal($consolidated->totalDebtCents),
-                    'ltv_denominator' => MoneyFormat::decimal($consolidated->totalValuationCents),
+                    'ltv_denominator' => $consolidated->totalValuationCents === 0 ? null : MoneyFormat::decimal($consolidated->totalValuationCents),
                     'gross_yield_bps' => $consolidated->grossYieldBps,
                     'net_yield_bps' => $consolidated->netYieldBps,
                     'debt_service_bps' => $consolidated->debtServiceBps,
@@ -250,8 +252,8 @@ class DashboardController extends Controller
                     'label' => $row['label'],
                     ...(new CashFlowResource($row['flow']))->toArray($request),
                     'outstanding_debt' => MoneyFormat::decimal($row['outstanding_cents']),
-                    'valuation' => MoneyFormat::decimal($row['valuation_cents']),
-                    'equity' => MoneyFormat::decimal($row['valuation_cents'] - $row['outstanding_cents']),
+                    'valuation' => $row['has_valuation'] ? MoneyFormat::decimal($row['valuation_cents']) : null,
+                    'equity' => $row['has_valuation'] ? MoneyFormat::decimal($row['valuation_cents'] - $row['outstanding_cents']) : null,
                     'vacancy_days' => $row['vacancy_days'],
                     'net_yield_bps' => $this->yieldBps($row['flow']->netOperatingIncomeCents, $row['acquisition_cost_cents']),
                     'gross_yield_bps' => $this->yieldBps($row['flow']->vacancyAdjustedRentalCents, $row['acquisition_cost_cents']),
@@ -270,7 +272,9 @@ class DashboardController extends Controller
                 'forecast' => [
                     'cash_position' => $capacityPayload === null ? null : $capacityPayload['available_capital'],
                     'debt_position' => MoneyFormat::decimal($consolidated->totalDebtCents),
-                    'projected_equity' => MoneyFormat::decimal($consolidated->totalEquityCents + $principalReduction),
+                    'projected_equity' => $consolidated->totalValuationCents === 0
+                        ? null
+                        : MoneyFormat::decimal($consolidated->totalEquityCents + $principalReduction),
                     'capacity' => $capacityPayload,
                     'scenario_comparison' => $scenarioRows->map(fn (ScenarioResult $row) => [
                         'id' => $row->id,

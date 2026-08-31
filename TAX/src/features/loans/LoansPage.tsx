@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Button, Input, Page } from '@property-system/ui'
+import { Button, Input, Page, parseZaMoneyToCents, parseZaPercentToBps } from '@property-system/ui'
 import { createTaxLoan, getTaxEntities, getTaxLoans } from '../../api/endpoints'
 import { EmptyState, ErrorPanel, Panel, QueryStatus } from '../../components/ui'
 import { formatBps, formatZar } from '../../types'
@@ -25,12 +25,14 @@ export function LoansPage() {
   async function onCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
-    const percent = Number(form.get('rate_percent') ?? 0)
+    const principalCents = parseZaMoneyToCents(form.get('principal'))
+    const rateBps = parseZaPercentToBps(form.get('rate_percent'))
+    if (principalCents == null || rateBps == null) return
     await create.mutateAsync({
       lender_entity_id: String(form.get('lender_entity_id')),
       borrower_entity_id: String(form.get('borrower_entity_id')),
-      principal: Number(form.get('principal')).toFixed(2),
-      rate_bps: Math.round(percent * 100),
+      principal: (principalCents / 100).toFixed(2),
+      rate_bps: rateBps,
       accrual_frequency: String(form.get('accrual_frequency')),
       payment_frequency: String(form.get('payment_frequency')),
       capitalises_interest: form.get('capitalises_interest') === 'on',
@@ -85,8 +87,8 @@ export function LoansPage() {
                 ))}
               </select>
             </label>
-            <Input name="principal" label="Principal (rands)" type="number" step="0.01" required />
-            <Input name="rate_percent" label="Rate (%)" type="number" step="0.01" required />
+            <Input name="principal" label="Principal (rands)" inputMode="decimal" required />
+            <Input name="rate_percent" label="Rate (%)" inputMode="decimal" required />
             <label className="text-xs text-slate-400">
               Accrual
               <select name="accrual_frequency" className="mt-1 block w-full rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white">

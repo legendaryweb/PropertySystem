@@ -56,6 +56,12 @@ class DealEngineService
             'investment_score' => $investment->outputs['score'] ?? 0,
             'risk_score' => $risk->outputs['score'] ?? 0,
             'composite_rank' => $compositeRank,
+            'metadata' => array_merge(is_array($deal->metadata) ? $deal->metadata : [], [
+                'score_assumptions' => $this->scoreAssumptions(
+                    is_array($financial->inputs) ? $financial->inputs : [],
+                    is_array($financial->outputs) ? $financial->outputs : [],
+                ),
+            ]),
         ]);
 
         $deal->update(['stage' => DealStage::Ranked]);
@@ -120,6 +126,25 @@ class DealEngineService
             maintenancePercent: (float) ($property->metadata['maintenance_percent'] ?? 5),
             managementPercent: (float) ($property->metadata['management_percent'] ?? 8),
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $inputs
+     * @param  array<string, mixed>  $outputs
+     * @return array{bond_rate_percent: float|null, bond_term_years: int|null, ltv_percent: float|null, monthly_instalment: float|null}
+     */
+    private function scoreAssumptions(array $inputs, array $outputs): array
+    {
+        $purchase = (float) ($inputs['purchase_price'] ?? 0);
+        $deposit = (float) ($inputs['deposit'] ?? 0);
+        $principal = $purchase - $deposit;
+
+        return [
+            'bond_rate_percent' => isset($inputs['bond_rate_annual']) ? (float) $inputs['bond_rate_annual'] : null,
+            'bond_term_years' => isset($inputs['bond_term_years']) ? (int) $inputs['bond_term_years'] : null,
+            'ltv_percent' => $purchase > 0 ? round(($principal / $purchase) * 100, 2) : null,
+            'monthly_instalment' => isset($outputs['monthly_bond']) ? (float) $outputs['monthly_bond'] : null,
+        ];
     }
 
     private function compositeRank(float $investmentScore, float $riskScore): float

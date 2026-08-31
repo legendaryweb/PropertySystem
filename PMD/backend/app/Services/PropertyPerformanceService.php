@@ -168,6 +168,9 @@ final class PropertyPerformanceService
                 ->map(fn (LeaseEscalation $row) => [Dates::immutable($row->effective_on), (int) $row->new_rent_cents])
                 ->all(),
             $on,
+            (int) $lease->escalation_bps,
+            Dates::immutable($lease->starts_on),
+            $lease->escalation_month !== null ? (int) $lease->escalation_month : null,
         );
     }
 
