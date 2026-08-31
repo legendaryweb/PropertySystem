@@ -13,6 +13,17 @@ class ApiContractTest extends FunctionalTestCase
     use CreatesGrantedEntity;
 
     #[Test]
+    public function empty_ownership_entity_list_is_ok_with_an_empty_data_array(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['is_admin' => true]));
+
+        $this->getJson('/api/v1/ownership-entities')
+            ->assertOk()
+            ->assertJsonPath('data', [])
+            ->assertJsonCount(0, 'data');
+    }
+
+    #[Test]
     public function list_returns_full_set_by_default(): void
     {
         $world = $this->ownerWithEntity();

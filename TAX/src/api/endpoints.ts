@@ -1,4 +1,5 @@
 import { apiClient, initCsrf } from './client'
+import { unwrapList } from './list'
 import type {
   ApiItemResponse,
   ApiListResponse,
@@ -46,7 +47,7 @@ export async function getUser(): Promise<User> {
 // Tax entities
 export async function getTaxEntities(): Promise<TaxEntity[]> {
   const { data } = await apiClient.get<ApiListResponse<TaxEntity>>('/tax-entities')
-  return data.data
+  return unwrapList<TaxEntity>(data)
 }
 
 export async function getTaxEntity(id: string): Promise<TaxEntity> {
@@ -58,19 +59,19 @@ export async function getTaxEntityRelationships(id: string): Promise<TaxEntityRe
   const { data } = await apiClient.get<ApiListResponse<TaxEntityRelationship>>(
     `/tax-entities/${id}/relationships`,
   )
-  return data.data
+  return unwrapList<TaxEntityRelationship>(data)
 }
 
 // Tax years
 export async function getTaxYears(): Promise<TaxYear[]> {
   const { data } = await apiClient.get<ApiListResponse<TaxYear>>('/tax-years')
-  return data.data
+  return unwrapList<TaxYear>(data)
 }
 
 // Tax profiles
 export async function getTaxProfiles(): Promise<TaxProfile[]> {
   const { data } = await apiClient.get<ApiListResponse<TaxProfile>>('/tax-profiles')
-  return data.data
+  return unwrapList<TaxProfile>(data)
 }
 
 export async function getTaxProfile(id: string): Promise<TaxProfile> {
@@ -82,7 +83,7 @@ export async function getProfileGrants(id: string): Promise<ProfileGrant[]> {
   const { data } = await apiClient.get<ApiListResponse<ProfileGrant>>(
     `/tax-profiles/${id}/grants`,
   )
-  return data.data
+  return unwrapList<ProfileGrant>(data)
 }
 
 export async function getTaxHealth(id: string): Promise<TaxHealthSummary> {
@@ -95,7 +96,7 @@ export async function getTaxHealth(id: string): Promise<TaxHealthSummary> {
 // Tax loans
 export async function getTaxLoans(): Promise<TaxLoan[]> {
   const { data } = await apiClient.get<ApiListResponse<TaxLoan>>('/tax-loans')
-  return data.data
+  return unwrapList<TaxLoan>(data)
 }
 
 export async function getTaxLoan(id: string): Promise<TaxLoan> {
@@ -115,7 +116,7 @@ export async function getRuleProposals(status?: string): Promise<RuleProposal[]>
   const { data } = await apiClient.get<ApiListResponse<RuleProposal>>('/rules/proposals', {
     params: status ? { status } : undefined,
   })
-  return data.data
+  return unwrapList<RuleProposal>(data)
 }
 
 export async function decideRuleProposal(
@@ -208,14 +209,14 @@ export async function getYearEndPack(profileId: string): Promise<YearEndPack> {
 
 export async function getLineCodes(): Promise<LineCode[]> {
   const { data } = await apiClient.get<ApiListResponse<LineCode>>('/tax-line-codes')
-  return data.data
+  return unwrapList<LineCode>(data)
 }
 
 export async function getTaxDocuments(profileId?: string): Promise<TaxDocument[]> {
   const { data } = await apiClient.get<ApiListResponse<TaxDocument>>('/tax-documents', {
     params: profileId ? { tax_profile_id: profileId } : undefined,
   })
-  return data.data
+  return unwrapList<TaxDocument>(data)
 }
 
 export async function uploadTaxDocument(profileId: string, file: File): Promise<TaxDocument> {
@@ -269,7 +270,7 @@ export async function getTaxLineItems(profileId?: string, status?: string): Prom
       ...(status ? { status } : {}),
     },
   })
-  return data.data
+  return unwrapList<TaxLineItem>(data)
 }
 
 export async function createTaxLineItem(payload: {
@@ -346,7 +347,7 @@ export async function createLoanMovement(
 
 export async function getAdminUsers(): Promise<User[]> {
   const { data } = await apiClient.get<ApiListResponse<User>>('/admin/users')
-  return data.data
+  return unwrapList<User>(data)
 }
 
 export async function createAdminUser(payload: {

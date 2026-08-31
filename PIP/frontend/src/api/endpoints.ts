@@ -1,4 +1,5 @@
 import { apiClient, initCsrf } from './client'
+import { unwrapList } from './list'
 import type {
   AiResponse,
   ApiItemResponse,
@@ -141,7 +142,7 @@ export interface UpdateAdminUserPayload {
 
 export async function getUsers(): Promise<User[]> {
   const { data } = await apiClient.get<ApiListResponse<User>>('/admin/users')
-  return data.data
+  return unwrapList<User>(data)
 }
 
 export async function createUser(payload: StoreAdminUserPayload): Promise<User> {
@@ -243,7 +244,7 @@ export async function createTimelineEvent(payload: StoreTimelinePayload): Promis
 // Properties & entities
 export async function getProperties(): Promise<Property[]> {
   const { data } = await apiClient.get<ApiListResponse<Property>>('/properties')
-  return data.data
+  return unwrapList<Property>(data)
 }
 
 export async function getProperty(id: number): Promise<Property> {
@@ -431,7 +432,7 @@ export async function getDeals(stage?: string): Promise<Deal[]> {
   const { data } = await apiClient.get<ApiListResponse<Deal>>('/deals', {
     params: stage ? { stage } : undefined,
   })
-  return data.data
+  return unwrapList<Deal>(data)
 }
 
 export async function getDeal(id: number): Promise<Deal> {
