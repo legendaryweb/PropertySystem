@@ -46,6 +46,9 @@ final class DashboardTest extends FunctionalTestCase
         $this->assertSame('CALCULATED', $response->json('data.portfolio.value_label'));
         $this->assertSame('CALCULATED', $response->json('data.financing.value_label'));
         $this->assertSame('La Raigne 12', $response->json('data.properties.0.label'));
+        $this->assertNull($response->json('data.properties.0.valuation'));
+        $this->assertNull($response->json('data.portfolio.total_valuation'));
+        $this->assertNull($response->json('data.portfolio.ltv_bps'));
         $this->assertArrayHasKey('profit_after_interest', $response->json('data.properties.0'));
         $this->assertArrayHasKey('net_cash_flow', $response->json('data.properties.0'));
         $this->assertArrayHasKey('strategy', $response->json('data'));

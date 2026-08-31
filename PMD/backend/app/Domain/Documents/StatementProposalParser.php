@@ -2,6 +2,7 @@
 
 namespace App\Domain\Documents;
 
+use App\Support\ZaParse;
 use DateTimeImmutable;
 
 /**
@@ -10,7 +11,7 @@ use DateTimeImmutable;
  */
 final class StatementProposalParser
 {
-    public const VERSION = '1';
+    public const VERSION = '2';
 
     public function parse(string $text, string $kind): ?StatementProposal
     {
@@ -68,13 +69,11 @@ final class StatementProposalParser
 
     public function firstZarCents(string $text): ?int
     {
-        if (preg_match('/R\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{2}))?/', $text, $match) !== 1) {
+        if (preg_match('/R\s*([0-9][\d\s\x{00A0}.,]*)/u', $text, $match) !== 1) {
             return null;
         }
-        $rand = (int) str_replace(',', '', $match[1]);
-        $cents = isset($match[2]) ? (int) $match[2] : 0;
 
-        return $rand * 100 + $cents;
+        return ZaParse::moneyToCents($match[1]);
     }
 
     public function firstDate(string $text): ?DateTimeImmutable

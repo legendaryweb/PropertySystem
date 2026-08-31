@@ -293,6 +293,12 @@ export interface Deal {
   notified_at: string | null
   dismissed_at: string | null
   metadata: Record<string, unknown> | null
+  score_assumptions?: {
+    bond_rate_percent: number | null
+    bond_term_years: number | null
+    ltv_percent: number | null
+    monthly_instalment: number | null
+  } | null
   property?: Property
   created_at: string
   updated_at: string
@@ -383,7 +389,7 @@ export function confidenceLevel(value: number): ConfidenceLevel {
 export function formatCurrency(value: number | string | null | undefined): string {
   if (value == null || value === '') return '—'
   const n = typeof value === 'number' ? value : Number(value)
-  if (Number.isNaN(n)) return '—'
+  if (Number.isNaN(n) || n === 0) return '—'
   return new Intl.NumberFormat('en-ZA', {
     style: 'currency',
     currency: 'ZAR',

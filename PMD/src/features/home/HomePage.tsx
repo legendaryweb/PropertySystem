@@ -226,6 +226,11 @@ export function HomePage() {
                   {formatZar(dashboard.capacity.available_capital)} of{' '}
                   {formatZar(dashboard.capacity.required_capital)} required
                 </p>
+                <p className="text-xs text-slate-500">
+                  Assumptions: reserve {formatZar(dashboard.capacity.protected_reserve)}, accumulation{' '}
+                  {formatZar(dashboard.capacity.monthly_accumulation)} per month. This is capital
+                  accumulation, not bank approval.
+                </p>
                 {dashboard.forecast && (
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
                     <MoneyStat label="Cash position" value={formatZar(dashboard.forecast.cash_position)} />

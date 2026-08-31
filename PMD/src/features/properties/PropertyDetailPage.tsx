@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
-import { Button, Input, Page, PageError, PageHeader, PageLoader } from '@property-system/ui'
+import { Button, Input, Page, PageError, PageHeader, PageLoader, formMoneyCents } from '@property-system/ui'
 import {
   createImprovement,
   createMaintenanceEvent,
@@ -76,7 +76,7 @@ export function PropertyDetailPage() {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     await valuation.mutateAsync({
-      amount_cents: Math.round(Number(form.get('amount')) * 100),
+      amount_cents: formMoneyCents(form, 'amount'),
       basis: String(form.get('basis')),
       valued_on: String(form.get('valued_on')),
     })
@@ -91,9 +91,9 @@ export function PropertyDetailPage() {
       ownership_entity_id: property.ownership_entity_id,
       property_id: property.id,
       kind: String(form.get('kind')),
-      capital_cost_cents: Math.round(Number(form.get('capital_cost')) * 100),
-      monthly_income_cents: Math.round(Number(form.get('monthly_income') || 0) * 100),
-      monthly_expense_cents: Math.round(Number(form.get('monthly_expense') || 0) * 100),
+      capital_cost_cents: formMoneyCents(form, 'capital_cost'),
+      monthly_income_cents: formMoneyCents(form, 'monthly_income'),
+      monthly_expense_cents: formMoneyCents(form, 'monthly_expense'),
       commissioned_on: String(form.get('commissioned_on')),
     })
     e.currentTarget.reset()
@@ -104,7 +104,7 @@ export function PropertyDetailPage() {
     const form = new FormData(e.currentTarget)
     await cost.mutateAsync({
       kind: String(form.get('kind')),
-      amount_cents: Math.round(Number(form.get('amount')) * 100),
+      amount_cents: formMoneyCents(form, 'amount'),
       occurred_on: String(form.get('occurred_on')),
     })
     e.currentTarget.reset()
@@ -118,7 +118,7 @@ export function PropertyDetailPage() {
       ownership_entity_id: property.ownership_entity_id,
       property_id: property.id,
       kind: String(form.get('kind')),
-      amount_cents: Math.round(Number(form.get('amount') || 0) * 100),
+      amount_cents: formMoneyCents(form, 'amount'),
       occurred_on: String(form.get('occurred_on')),
       note: String(form.get('note') || '') || null,
     })
@@ -262,7 +262,7 @@ export function PropertyDetailPage() {
                 <option value="other">Other</option>
               </select>
             </label>
-            <Input name="amount" label="Amount (R)" type="number" step="0.01" required />
+            <Input name="amount" label="Amount (R)" inputMode="decimal" required />
             <Input name="occurred_on" label="Occurred on" type="date" required />
             <Button type="submit" disabled={cost.isPending}>
               Save cost
@@ -283,7 +283,7 @@ export function PropertyDetailPage() {
             ))}
           </ul>
           <form onSubmit={onValuation} className="grid gap-3">
-            <Input name="amount" label="Amount (R)" type="number" step="0.01" required />
+            <Input name="amount" label="Amount (R)" inputMode="decimal" required />
             <label className="text-sm text-slate-300">
               Basis
               <select
@@ -325,9 +325,9 @@ export function PropertyDetailPage() {
                 <option value="other">Other</option>
               </select>
             </label>
-            <Input name="capital_cost" label="Capital cost (R)" type="number" step="0.01" required />
-            <Input name="monthly_income" label="Monthly income (R)" type="number" step="0.01" />
-            <Input name="monthly_expense" label="Monthly expense (R)" type="number" step="0.01" />
+            <Input name="capital_cost" label="Capital cost (R)" inputMode="decimal" required />
+            <Input name="monthly_income" label="Monthly income (R)" inputMode="decimal" />
+            <Input name="monthly_expense" label="Monthly expense (R)" inputMode="decimal" />
             <Input name="commissioned_on" label="Commissioned on" type="date" required />
             <Button type="submit" disabled={improvement.isPending}>
               Save improvement
@@ -347,7 +347,7 @@ export function PropertyDetailPage() {
         </ul>
         <form onSubmit={onMaintenance} className="grid gap-3 sm:grid-cols-2">
           <Input name="kind" label="Kind" required />
-          <Input name="amount" label="Amount (R)" type="number" step="0.01" />
+          <Input name="amount" label="Amount (R)" inputMode="decimal" />
           <Input name="occurred_on" label="Occurred on" type="date" required />
           <Input name="note" label="Note" />
           <Button type="submit" disabled={maintenance.isPending}>

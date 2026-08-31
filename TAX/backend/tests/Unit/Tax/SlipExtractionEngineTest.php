@@ -108,6 +108,8 @@ final class SlipExtractionEngineTest extends UnitTestCase
         $this->assertSame(4599, SlipMoney::randsToCents('45.99'));
         $this->assertSame(4599, SlipMoney::randsToCents('R 45,99'));
         $this->assertSame(39900, SlipMoney::randsToCents('399.00'));
+        $this->assertSame(950_000, SlipMoney::randsToCents('9 500,00'));
+        $this->assertSame(950_000, SlipMoney::randsToCents("9\u{00A0}500,00"));
     }
 
     private function engine(): SlipExtractionEngine

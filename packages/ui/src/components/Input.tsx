@@ -18,9 +18,11 @@ export function Input({
   ...props
 }: InputProps) {
   const fallbackId = useId()
-  const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : fallbackId)
+  // Never derive id from the label: list rows share labels, and a shared id
+  // makes the second row's label edit the first row's field.
+  const inputId = id ?? fallbackId
 
-    const inputClasses = [
+  const inputClasses = [
     'w-full rounded-lg border bg-slate-850 px-3 py-2.5 text-sm text-white',
     'placeholder-slate-500 transition-colors',
     'focus:outline-none focus:ring-1',

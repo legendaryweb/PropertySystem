@@ -14,6 +14,8 @@ describe('slip review maths', () => {
   it('converts rands to integer cents', () => {
     expect(centsFromRands('45.99')).toBe(4599)
     expect(centsFromRands('399.00')).toBe(39900)
+    expect(centsFromRands('9 500,00')).toBe(950_000)
+    expect(centsFromRands('R 45,99')).toBe(4599)
     expect(centsFromRands('')).toBeNull()
   })
 })

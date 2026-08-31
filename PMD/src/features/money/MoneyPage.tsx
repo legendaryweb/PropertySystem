@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input } from '@property-system/ui'
+import { Button, Input, formMoneyCents } from '@property-system/ui'
 import { createExpense, createOtherIncome, confirmExpense, getDocuments, getExpenses, getOtherIncomes, getProperties } from '../../api/endpoints'
 import { useActiveEntity } from '../entities/useActiveEntity'
 import { EntityChrome } from '../entities/EntityChrome'
@@ -54,7 +54,7 @@ export function MoneyPage() {
       ownership_entity_id: entityId,
       property_id: propertyId || properties?.[0]?.id,
       category: String(form.get('category')),
-      amount_cents: Math.round(Number(form.get('amount')) * 100),
+      amount_cents: formMoneyCents(form, 'amount'),
       occurred_on: String(form.get('occurred_on')),
       relates_to_on: String(form.get('relates_to_on') || form.get('occurred_on')),
       note: String(form.get('note') || '') || null,
@@ -113,7 +113,7 @@ export function MoneyPage() {
               <option value="other">Other</option>
             </select>
           </label>
-          <Input name="amount" label="Amount (R)" type="number" step="0.01" required />
+          <Input name="amount" label="Amount (R)" inputMode="decimal" required />
           <Input name="occurred_on" label="Paid on" type="date" required />
           <Input name="relates_to_on" label="Relates to" type="date" />
           <Input name="note" label="Note" />
@@ -160,7 +160,7 @@ export function MoneyPage() {
               ownership_entity_id: entityId,
               property_id: propertyId || properties?.[0]?.id,
               kind: String(form.get('kind')),
-              amount_cents: Math.round(Number(form.get('amount')) * 100),
+              amount_cents: formMoneyCents(form, 'amount'),
               occurred_on: String(form.get('occurred_on')),
               relates_to_on: String(form.get('relates_to_on') || form.get('occurred_on')),
               document_id: String(form.get('document_id') || '') || null,
@@ -183,7 +183,7 @@ export function MoneyPage() {
               <option value="other">Other</option>
             </select>
           </label>
-          <Input name="amount" label="Amount (R)" type="number" step="0.01" required />
+          <Input name="amount" label="Amount (R)" inputMode="decimal" required />
           <Input name="occurred_on" label="Occurred on" type="date" required />
           <Input name="relates_to_on" label="Relates to" type="date" />
           <label className="text-sm text-slate-300">

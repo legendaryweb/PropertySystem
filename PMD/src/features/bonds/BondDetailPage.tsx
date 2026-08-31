@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
-import { Button, Input, Page, PageError, PageHeader, PageLoader } from '@property-system/ui'
+import { Button, Input, Page, PageError, PageHeader, PageLoader, formMoneyCents, parseZaPercentToBps } from '@property-system/ui'
 import {
   createBondMovement,
   createBondRateChange,
@@ -9,7 +9,7 @@ import {
   getBondSchedule,
 } from '../../api/endpoints'
 import { Panel, ValueLabelBadge } from '../../components/ui'
-import { formatZar } from '../../types'
+import { formatTermMonths, formatZar } from '../../types'
 import type { FormEvent } from 'react'
 
 export function BondDetailPage() {
@@ -51,9 +51,11 @@ export function BondDetailPage() {
   async function onRate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
+    const rateBps = parseZaPercentToBps(form.get('rate'))
+    if (rateBps == null) return
     await rate.mutateAsync({
       effective_on: String(form.get('effective_on')),
-      rate_bps: Math.round(Number(form.get('rate')) * 100),
+      rate_bps: rateBps,
     })
     e.currentTarget.reset()
   }
@@ -63,7 +65,7 @@ export function BondDetailPage() {
     const form = new FormData(e.currentTarget)
     await movement.mutateAsync({
       type: String(form.get('type')),
-      amount_cents: Math.round(Number(form.get('amount')) * 100),
+      amount_cents: formMoneyCents(form, 'amount'),
       occurred_on: String(form.get('occurred_on')),
     })
     e.currentTarget.reset()
@@ -74,7 +76,7 @@ export function BondDetailPage() {
     const form = new FormData(e.currentTarget)
     await statement.mutateAsync({
       statement_on: String(form.get('statement_on')),
-      closing_balance_cents: Math.round(Number(form.get('closing')) * 100),
+      closing_balance_cents: formMoneyCents(form, 'closing'),
     })
     e.currentTarget.reset()
   }
@@ -109,7 +111,7 @@ export function BondDetailPage() {
       {bond && (
         <Panel title="Instrument">
           <p className="text-sm text-slate-300">
-            Principal {formatZar(bond.original_principal)} · {bond.original_term_months} months ·
+            Principal {formatZar(bond.original_principal)} · {formatTermMonths(bond.original_term_months)} ·
             payment day {bond.payment_day} · {bond.rate_type}
             {data.remaining_months != null
               ? ` · ${data.remaining_months} months remaining on the reconstructed schedule`
@@ -165,7 +167,7 @@ export function BondDetailPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title="Rate change">
           <form onSubmit={onRate} className="grid gap-3">
-            <Input name="rate" label="Rate (%)" type="number" step="0.01" required />
+            <Input name="rate" label="Rate (%)" inputMode="decimal" required />
             <Input name="effective_on" label="Effective on" type="date" required />
             <Button type="submit" disabled={rate.isPending}>
               Append rate
@@ -189,7 +191,7 @@ export function BondDetailPage() {
                 <option value="penalty">Penalty</option>
               </select>
             </label>
-            <Input name="amount" label="Amount (R)" type="number" step="0.01" required />
+            <Input name="amount" label="Amount (R)" inputMode="decimal" required />
             <Input name="occurred_on" label="Occurred on" type="date" required />
             <Button type="submit" disabled={movement.isPending}>
               Record movement
@@ -199,7 +201,7 @@ export function BondDetailPage() {
         <Panel title="Bank statement">
           <form onSubmit={onStatement} className="grid gap-3">
             <Input name="statement_on" label="Statement on" type="date" required />
-            <Input name="closing" label="Closing balance (R)" type="number" step="0.01" required />
+            <Input name="closing" label="Closing balance (R)" inputMode="decimal" required />
             <Button type="submit" disabled={statement.isPending}>
               Reconcile
             </Button>

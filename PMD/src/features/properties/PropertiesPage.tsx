@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Button, EmptyState, Input } from '@property-system/ui'
+import { Button, EmptyState, Input, formMoneyCents } from '@property-system/ui'
 import { createProperty, createPropertyFromPip, getProperties } from '../../api/endpoints'
 import { Panel, QueryStatus } from '../../components/ui'
 import { formatZar } from '../../types'
@@ -41,9 +41,9 @@ export function PropertiesPage() {
       label: String(form.get('label')),
       erf_number: String(form.get('erf_number') || '') || null,
       unit_number: String(form.get('unit_number') || '') || null,
-      purchase_price_cents: Math.round(Number(form.get('purchase_price')) * 100),
-      deposit_cents: Math.round(Number(form.get('deposit') || 0) * 100),
-      bond_funded_cents: Math.round(Number(form.get('bond_funded') || 0) * 100),
+      purchase_price_cents: formMoneyCents(form, 'purchase_price'),
+      deposit_cents: formMoneyCents(form, 'deposit'),
+      bond_funded_cents: formMoneyCents(form, 'bond_funded'),
       purchased_on: String(form.get('purchased_on')),
     })
     e.currentTarget.reset()
@@ -67,9 +67,9 @@ export function PropertiesPage() {
           <Input name="label" label="Label" required />
           <Input name="erf_number" label="Erf number" />
           <Input name="unit_number" label="Unit number" />
-          <Input name="purchase_price" label="Contract price (R)" type="number" step="0.01" required />
-          <Input name="deposit" label="Deposit (R)" type="number" step="0.01" />
-          <Input name="bond_funded" label="Bond-funded (R)" type="number" step="0.01" />
+          <Input name="purchase_price" label="Contract price (R)" inputMode="decimal" required />
+          <Input name="deposit" label="Deposit (R)" inputMode="decimal" />
+          <Input name="bond_funded" label="Bond-funded (R)" inputMode="decimal" />
           <Input name="purchased_on" label="Purchased on" type="date" required />
           <Button type="submit" disabled={create.isPending}>
             Save property
@@ -91,7 +91,7 @@ export function PropertiesPage() {
             await fromPip.mutateAsync({
               ownership_entity_id: activeId,
               pip_property_id: String(form.get('pip_property_id')),
-              purchase_price_cents: Math.round(Number(form.get('purchase_price')) * 100),
+              purchase_price_cents: formMoneyCents(form, 'purchase_price'),
               purchased_on: String(form.get('purchased_on')),
               label: String(form.get('label') || '') || undefined,
             })
@@ -101,7 +101,7 @@ export function PropertiesPage() {
         >
           <Input name="pip_property_id" label="PIP property id" required />
           <Input name="label" label="PIP label" />
-          <Input name="purchase_price" label="PIP contract price (R)" type="number" step="0.01" required />
+          <Input name="purchase_price" label="PIP contract price (R)" inputMode="decimal" required />
           <Input name="purchased_on" label="Purchased on" type="date" required />
           <Button type="submit" disabled={fromPip.isPending}>
             Adopt from PIP

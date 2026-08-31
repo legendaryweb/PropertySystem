@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Button, Input } from '@property-system/ui'
+import { Button, Input, parseZaMoneyToCents, parseZaPercentToBps } from '@property-system/ui'
 import { compareScenarios, computeScenario, createScenario, getProperties, getScenarios } from '../../api/endpoints'
 import { ErrorPanel, MoneyStat, Panel, QueryStatus, ValueLabelBadge } from '../../components/ui'
 import { calendarMonth, formatZar, type CashFlow } from '../../types'
@@ -25,7 +25,7 @@ const FIELDS: Record<(typeof FAMILIES)[number]['value'], Array<{ value: string; 
     { value: 'contractual_rental', label: 'Contractual rental' },
     { value: 'vacancy', label: 'Vacancy' },
   ],
-  interest: [{ value: 'rate_bps', label: 'Rate (basis points)' }],
+  interest: [{ value: 'rate_bps', label: 'Rate (%)' }],
   expense: [{ value: 'operating_expenses', label: 'Operating expenses' }],
   acquisition: [
     { value: 'required_capital', label: 'Required capital (one-off)' },
@@ -105,7 +105,10 @@ export function ScenarioPage() {
       modifications: drafts.map((draft) => ({
         family: draft.family,
         field: draft.field,
-        delta_cents: draft.field === 'rate_bps' ? Number(draft.delta) : Math.round(Number(draft.delta) * 100),
+        delta_cents:
+          draft.field === 'rate_bps'
+            ? (parseZaPercentToBps(draft.delta) ?? 0)
+            : (parseZaMoneyToCents(draft.delta) ?? 0),
       })),
     })
   }
@@ -140,14 +143,14 @@ export function ScenarioPage() {
           </label>
           <Input name="month" label="Month" type="date" required defaultValue={calendarMonth()} />
           <div className="flex flex-wrap gap-2">
-            <span className="text-xs text-slate-500">Interest presets (bps, never written to the bond)</span>
+            <span className="text-xs text-slate-500">Interest presets (percent, never written to the bond)</span>
             {[50, 100, 200].map((bps) => (
               <Button
                 key={bps}
                 type="button"
                 variant="secondary"
                 onClick={() =>
-                  setDrafts((rows) => [...rows, { family: 'interest', field: 'rate_bps', delta: String(bps) }])
+                  setDrafts((rows) => [...rows, { family: 'interest', field: 'rate_bps', delta: String(bps / 100) }])
                 }
               >
                 +{bps / 100}%
@@ -198,9 +201,8 @@ export function ScenarioPage() {
                 </select>
               </label>
               <Input
-                label={draft.field === 'rate_bps' ? 'Delta (bps)' : 'Delta (R)'}
-                type="number"
-                step={draft.field === 'rate_bps' ? '1' : '0.01'}
+                label={draft.field === 'rate_bps' ? 'Delta (%)' : 'Delta (R)'}
+                inputMode="decimal"
                 required
                 value={draft.delta}
                 onChange={(e) =>

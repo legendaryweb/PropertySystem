@@ -2,6 +2,8 @@
 
 namespace App\Services\Ai;
 
+use App\Support\ZaParse;
+
 class RuleEngine
 {
     /**
@@ -37,11 +39,13 @@ class RuleEngine
     {
         $text = $data['raw_text'] ?? $data['content'] ?? '';
 
-        if (preg_match('/R\s+([\d][\d\s,]*(?:\.\d{2})?)/i', $text, $matches)) {
-            $price = (float) str_replace([' ', ','], '', $matches[1]);
-
-            if ($price > 100_000) {
-                return ['listing_price' => $price, 'confidence' => 0.8];
+        if (preg_match('/R\s*([\d][\d\s\x{00A0}.,]*)/iu', $text, $matches)) {
+            $cents = ZaParse::moneyToCents($matches[1]);
+            if ($cents !== null) {
+                $price = $cents / 100;
+                if ($price > 100_000) {
+                    return ['listing_price' => $price, 'confidence' => 0.8];
+                }
             }
         }
 
@@ -56,8 +60,11 @@ class RuleEngine
     {
         $text = $data['raw_text'] ?? $data['content'] ?? '';
 
-        if (preg_match('/lev(?:y|ies)\s*(?:of\s*)?R\s+([\d][\d\s,]*(?:\.\d{2})?)/i', $text, $matches)) {
-            return ['monthly_levies' => (float) str_replace([' ', ','], '', $matches[1]), 'confidence' => 0.75];
+        if (preg_match('/lev(?:y|ies)\s*(?:of\s*)?R\s*([\d][\d\s\x{00A0}.,]*)/iu', $text, $matches)) {
+            $cents = ZaParse::moneyToCents($matches[1]);
+            if ($cents !== null) {
+                return ['monthly_levies' => $cents / 100, 'confidence' => 0.75];
+            }
         }
 
         return null;

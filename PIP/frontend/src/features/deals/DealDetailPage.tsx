@@ -94,6 +94,44 @@ export function DealDetailPage() {
         <ScoreCard label="Composite Rank" value={deal.composite_rank} color="blue" highlight />
       </div>
 
+      <section className="rounded-xl border border-slate-800 bg-slate-900 p-6">
+        <h2 className="mb-3 text-lg font-semibold text-white">Score assumptions</h2>
+        <p className="mb-4 text-sm text-slate-400">
+          The rank is only as good as the bond terms behind it. Unvalued inputs show an em dash, not
+          R0.
+        </p>
+        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <DetailItem
+            label="Bond rate"
+            value={
+              deal.score_assumptions?.bond_rate_percent != null
+                ? `${deal.score_assumptions.bond_rate_percent}%`
+                : '—'
+            }
+          />
+          <DetailItem
+            label="Bond term"
+            value={
+              deal.score_assumptions?.bond_term_years != null
+                ? `${deal.score_assumptions.bond_term_years} years`
+                : '—'
+            }
+          />
+          <DetailItem
+            label="LTV"
+            value={
+              deal.score_assumptions?.ltv_percent != null
+                ? `${deal.score_assumptions.ltv_percent}%`
+                : '—'
+            }
+          />
+          <DetailItem
+            label="Instalment"
+            value={formatCurrency(deal.score_assumptions?.monthly_instalment)}
+          />
+        </dl>
+      </section>
+
       {property && (
         <section className="rounded-xl border border-slate-800 bg-slate-900 p-6">
           <h2 className="mb-4 text-lg font-semibold text-white">Property Details</h2>

@@ -45,7 +45,7 @@ describe('MoneyPage', () => {
         unit_number: '12',
         purchase_id: 'pur-1',
         purchase_price: '1050000.00',
-        valuation: '0.00',
+        valuation: null,
         valuation_basis: null,
         bond_bank: null,
         currency: 'ZAR',

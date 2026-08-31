@@ -27,7 +27,14 @@ class LeaseResource extends JsonResource
                 ->map(fn (LeaseEscalation $row) => [Dates::immutable($row->effective_on), (int) $row->new_rent_cents])
                 ->all()
             : [];
-        $current = (new LeaseRentSchedule)->rentOn($original, $escalations, new DateTimeImmutable('today'));
+        $current = (new LeaseRentSchedule)->rentOn(
+            $original,
+            $escalations,
+            new DateTimeImmutable('today'),
+            (int) $this->escalation_bps,
+            Dates::immutable($this->starts_on),
+            $this->escalation_month !== null ? (int) $this->escalation_month : null,
+        );
 
         return [
             'id' => $this->id,

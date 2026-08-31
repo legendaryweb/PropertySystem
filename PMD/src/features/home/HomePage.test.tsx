@@ -146,5 +146,6 @@ describe('HomePage', () => {
     expect(screen.getByText(/payment over/)).toBeInTheDocument()
     expect(screen.getAllByText('CALCULATED').length).toBeGreaterThan(0)
     expect(screen.getByText('PROJECTED')).toBeInTheDocument()
+    expect(screen.getByText(/Assumptions: reserve/)).toBeInTheDocument()
   })
 })
