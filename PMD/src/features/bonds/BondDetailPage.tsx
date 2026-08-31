@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input, Page, PageError, PageHeader, PageLoader } from '@property-system/ui'
 import {
   createBondMovement,
   createBondRateChange,
@@ -8,7 +8,7 @@ import {
   getBond,
   getBondSchedule,
 } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
+import { Panel, ValueLabelBadge } from '../../components/ui'
 import { formatZar } from '../../types'
 import type { FormEvent } from 'react'
 
@@ -21,7 +21,7 @@ export function BondDetailPage() {
     queryFn: () => getBond(id!),
     enabled: id != null,
   })
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['bond-schedule', id, through],
     queryFn: () => getBondSchedule(id!, through),
     enabled: id != null,
@@ -79,8 +79,26 @@ export function BondDetailPage() {
     e.currentTarget.reset()
   }
 
-  if (isLoading) return <PageLoader />
-  if (error || !data) return <ErrorPanel message="Failed to load the amortisation schedule." />
+  if (isLoading) {
+    return (
+      <Page title="Amortisation schedule" subtitle="Interest is actual/365, split at every rate change.">
+        <PageLoader />
+      </Page>
+    )
+  }
+  if (error || !data) {
+    return (
+      <Page title="Amortisation schedule" subtitle="Interest is actual/365, split at every rate change.">
+        <PageError
+          title="Could not load the amortisation schedule"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
 
   return (
     <div className="space-y-6">

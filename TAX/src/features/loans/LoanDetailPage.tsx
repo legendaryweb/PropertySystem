@@ -1,16 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input, Page, PageError, PageHeader, PageLoader } from '@property-system/ui'
 import { createLoanMovement, getLoanForecast, getTaxLoan, updateTaxLoan } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
+import { Panel, ValueLabelBadge } from '../../components/ui'
 import { formatBps, formatCents, formatZar } from '../../types'
 
 export function LoanDetailPage() {
   const { id } = useParams<{ id: string }>()
   const queryClient = useQueryClient()
 
-  const { data: loan, isLoading, error } = useQuery({
+  const { data: loan, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-loan', id],
     queryFn: () => getTaxLoan(id!),
     enabled: id != null,
@@ -38,8 +38,26 @@ export function LoanDetailPage() {
     },
   })
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load loan." />
+  if (isLoading) {
+    return (
+      <Page title="Loan">
+        <PageLoader />
+      </Page>
+    )
+  }
+  if (error) {
+    return (
+      <Page title="Loan">
+        <PageError
+          title="Could not load loan"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
   if (!loan) return null
 
   function onRate(e: FormEvent<HTMLFormElement>) {

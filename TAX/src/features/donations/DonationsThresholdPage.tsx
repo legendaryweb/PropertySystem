@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { PageHeader } from '@property-system/ui'
+import { Page, PageError, PageHeader, PageLoader } from '@property-system/ui'
 import { getTaxHealth, getTaxProfiles } from '../../api/endpoints'
-import { EmptyState, ErrorPanel, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
+import { EmptyState, Panel, ValueLabelBadge } from '../../components/ui'
 import { formatCents, type TaxHealthFigure, type ValueLabel } from '../../types'
 
 const DONATION_KEYS = [
@@ -47,7 +47,7 @@ export function exemptionTotalUsed(figures: TaxHealthFigure[]): {
 }
 
 export function DonationsThresholdPage() {
-  const { data: profiles, isLoading } = useQuery({
+  const { data: profiles, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-profiles'],
     queryFn: getTaxProfiles,
   })
@@ -63,14 +63,36 @@ export function DonationsThresholdPage() {
     enabled: activeId != null,
   })
 
-  if (isLoading) return <PageLoader />
+  if (isLoading) {
+    return (
+      <Page title="Donations & Threshold" subtitle="Natural-person donations allowance">
+        <PageLoader />
+      </Page>
+    )
+  }
+
+  if (error) {
+    return (
+      <Page title="Donations & Threshold" subtitle="Natural-person donations allowance">
+        <PageError
+          title="Could not load tax profiles"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
 
   if (!personalProfiles.length) {
     return (
-      <div className="space-y-6">
-        <PageHeader title="Donations & Threshold" subtitle="Natural-person donations allowance" />
-        <EmptyState>No personal tax profiles are visible to you.</EmptyState>
-      </div>
+      <Page title="Donations & Threshold" subtitle="Natural-person donations allowance">
+        <EmptyState
+          title="No personal tax profiles yet"
+          description="No personal tax profiles are visible to you. Add a person to open a year."
+        />
+      </Page>
     )
   }
 
@@ -141,7 +163,10 @@ export function DonationsThresholdPage() {
       ) : null}
 
       {health && !hasDonationFigures && (
-        <ErrorPanel message="No donations figures are available for this profile." />
+        <EmptyState
+          title="No donations figures yet"
+          description="No donations figures are available for this profile."
+        />
       )}
     </div>
   )

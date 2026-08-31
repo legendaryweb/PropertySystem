@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Button, Input, PageHeader } from '@property-system/ui'
-import { createProperty, createPropertyFromPip, getOwnershipEntities, getProperties } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { Button, EmptyState, Input } from '@property-system/ui'
+import { createProperty, createPropertyFromPip, getProperties } from '../../api/endpoints'
+import { Panel, QueryStatus } from '../../components/ui'
 import { formatZar } from '../../types'
-import { useState, type FormEvent } from 'react'
+import { EntityChrome } from '../entities/EntityChrome'
+import { useActiveEntity } from '../entities/useActiveEntity'
+import { type FormEvent } from 'react'
 
 function errorMessage(error: unknown): string {
   if (error && typeof error === 'object' && 'response' in error) {
@@ -16,10 +18,8 @@ function errorMessage(error: unknown): string {
 
 export function PropertiesPage() {
   const queryClient = useQueryClient()
-  const { data: entities } = useQuery({ queryKey: ['ownership-entities'], queryFn: getOwnershipEntities })
-  const [entityId, setEntityId] = useState<string>('')
-  const activeId = entityId || entities?.[0]?.id || ''
-  const { data: properties, isLoading, error } = useQuery({
+  const { activeId } = useActiveEntity()
+  const { data: properties, isLoading, error, refetch } = useQuery({
     queryKey: ['properties', activeId],
     queryFn: () => getProperties(activeId),
     enabled: activeId !== '',
@@ -49,30 +49,19 @@ export function PropertiesPage() {
     e.currentTarget.reset()
   }
 
-  if (!entities?.length) return <ErrorPanel message="Create an ownership entity first." />
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load properties." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Properties"
-        subtitle="Owned stock only. The contract price is captured here; PIP asking prices are not."
-        actions={
-          <select
-            aria-label="Ownership entity"
-            value={activeId}
-            onChange={(e) => setEntityId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white"
-          >
-            {entities.map((entity) => (
-              <option key={entity.id} value={entity.id}>
-                {entity.legal_name}
-              </option>
-            ))}
-          </select>
-        }
-      />
+    <EntityChrome
+      title="Properties"
+      subtitle="Owned stock only. The contract price is captured here; PIP asking prices are not."
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load properties"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       <Panel title="Capture a purchase">
         <form onSubmit={onCreate} className="grid gap-3 sm:grid-cols-2">
           <Input name="label" label="Label" required />
@@ -120,22 +109,30 @@ export function PropertiesPage() {
         </form>
       </Panel>
       <Panel title="Owned units">
-        <ul className="divide-y divide-slate-800">
-          {(properties ?? []).map((property) => (
-            <li key={property.id} className="flex items-center justify-between py-3">
-              <div>
-                <p className="text-white">{property.label}</p>
-                <p className="text-xs text-slate-500">
-                  uid {property.property_uid} · purchase {formatZar(property.purchase_price)}
-                </p>
-              </div>
-              <Link to={`/properties/${property.id}`} className="text-sm text-accent">
-                Open
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {(properties ?? []).length === 0 ? (
+          <EmptyState
+            title="No owned units yet"
+            description="Capture a purchase or adopt a listing from PIP. Asking prices stay in PIP."
+          />
+        ) : (
+          <ul className="divide-y divide-slate-800">
+            {(properties ?? []).map((property) => (
+              <li key={property.id} className="flex items-center justify-between py-3">
+                <div>
+                  <p className="text-white">{property.label}</p>
+                  <p className="text-xs text-slate-500">
+                    uid {property.property_uid} · purchase {formatZar(property.purchase_price)}
+                  </p>
+                </div>
+                <Link to={`/properties/${property.id}`} className="text-sm text-accent">
+                  Open
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
-    </div>
+      </QueryStatus>
+    </EntityChrome>
   )
 }

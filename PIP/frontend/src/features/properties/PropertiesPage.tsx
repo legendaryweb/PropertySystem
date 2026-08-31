@@ -1,42 +1,41 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { PageHeader } from '@property-system/ui'
+import { Button, EmptyState, Page, PageError, PageLoader } from '@property-system/ui'
 import { getProperties } from '../../api/endpoints'
 import { Badge } from '../../components/ui/Badge'
 import { formatCurrency } from '../../types'
 
 export function PropertiesPage() {
-  const { data: properties, isLoading, error } = useQuery({
+  const { data: properties, isLoading, error, refetch } = useQuery({
     queryKey: ['properties'],
     queryFn: getProperties,
   })
 
-  if (isLoading) {
-    return <PageLoader />
-  }
-
-  if (error) {
-    return (
-      <div className="rounded-xl border border-red-500/30 bg-red-950/30 p-6 text-red-300">
-        Failed to load properties.
-      </div>
-    )
-  }
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Properties"
-        subtitle="Browse and explore property listings from the Centurion seed data"
-      />
-
-      {!properties?.length ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-12 text-center">
-          <p className="text-slate-400">No properties found in the system.</p>
-          <Link to="/ingest" className="mt-2 inline-block text-sm text-blue-400 hover:text-blue-300">
-            Add a property →
-          </Link>
-        </div>
+    <Page
+      title="Properties"
+      subtitle="Browse and explore property listings from the Centurion seed data"
+    >
+      {isLoading ? (
+        <PageLoader />
+      ) : error ? (
+        <PageError
+          title="Could not load properties"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      ) : !properties?.length ? (
+        <EmptyState
+          title="No properties yet"
+          description="No properties found in the system."
+          action={
+            <Link to="/ingest">
+              <Button>Add a property</Button>
+            </Link>
+          }
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {properties.map((property) => (
@@ -100,14 +99,6 @@ export function PropertiesPage() {
           ))}
         </div>
       )}
-    </div>
-  )
-}
-
-function PageLoader() {
-  return (
-    <div className="flex h-64 items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-blue-500" />
-    </div>
+    </Page>
   )
 }

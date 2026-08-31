@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input, Page, PageError, PageHeader } from '@property-system/ui'
 import {
   createAdminUser,
   getAdminUsers,
@@ -11,7 +11,7 @@ import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
 
 export function AdminUsersPage() {
   const queryClient = useQueryClient()
-  const { data: users, isLoading, error } = useQuery({
+  const { data: users, isLoading, error, refetch } = useQuery({
     queryKey: ['admin-users'],
     queryFn: getAdminUsers,
   })
@@ -32,8 +32,32 @@ export function AdminUsersPage() {
     e.currentTarget.reset()
   }
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load users. Administrator access is required." />
+  if (isLoading) {
+    return (
+      <Page
+        title="Users"
+        subtitle="Provision logins only. Admin does not see tax, medical or disability records without a grant."
+      >
+        <PageLoader />
+      </Page>
+    )
+  }
+  if (error) {
+    return (
+      <Page
+        title="Users"
+        subtitle="Provision logins only. Admin does not see tax, medical or disability records without a grant."
+      >
+        <PageError
+          title="Could not load users"
+          message="Administrator access is required."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
 
   return (
     <div className="space-y-6">

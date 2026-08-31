@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { Button, PageHeader } from '@property-system/ui'
+import { Button, Page, PageError, PageHeader } from '@property-system/ui'
 import {
   confirmTaxDocument,
   getTaxDocuments,
@@ -27,7 +27,7 @@ export function SlipsPage() {
   const [dragging, setDragging] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
 
-  const { data: documents, isLoading, error } = useQuery({
+  const { data: documents, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-documents', activeId],
     queryFn: () => getTaxDocuments(activeId),
     enabled: activeId !== '',
@@ -110,7 +110,19 @@ export function SlipsPage() {
     [],
   )
 
-  if (error) return <ErrorPanel message="Failed to load slips." />
+  if (error) {
+    return (
+      <Page title="Slips" subtitle={subtitle}>
+        <PageError
+          title="Could not load slips"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
 
   return (
     <div className="space-y-6">

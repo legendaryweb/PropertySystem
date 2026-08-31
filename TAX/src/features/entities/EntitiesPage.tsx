@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { PageHeader } from '@property-system/ui'
+import { Button, Page } from '@property-system/ui'
 import { getTaxEntities } from '../../api/endpoints'
-import { EmptyState, ErrorPanel, PageLoader } from '../../components/ui'
+import { EmptyState, QueryStatus } from '../../components/ui'
 
 const TYPE_LABELS: Record<string, string> = {
   personal: 'Personal',
@@ -11,21 +11,32 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 export function EntitiesPage() {
-  const { data: entities, isLoading, error } = useQuery({
+  const { data: entities, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-entities'],
     queryFn: getTaxEntities,
   })
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load tax entities." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader title="Entities" subtitle="Tax entities scoped to you through profile grants" />
-
-      {!entities?.length ? (
-        <EmptyState>No tax entities are visible to you.</EmptyState>
-      ) : (
+    <Page title="Entities" subtitle="Tax entities scoped to you through profile grants">
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load tax entities"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
+        {!entities?.length ? (
+          <EmptyState
+            title="No tax entities yet"
+            description="No tax entities are visible to you. Add a person or company to start."
+            action={
+              <Link to="/people">
+                <Button>Add a person or company</Button>
+              </Link>
+            }
+          />
+        ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {entities.map((entity) => (
             <Link
@@ -45,7 +56,8 @@ export function EntitiesPage() {
             </Link>
           ))}
         </div>
-      )}
-    </div>
+        )}
+      </QueryStatus>
+    </Page>
   )
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input, Page, PageError, PageHeader, PageLoader } from '@property-system/ui'
 import {
   createImprovement,
   createMaintenanceEvent,
@@ -12,7 +12,7 @@ import {
   getPropertyCashFlow,
   getPropertyYear,
 } from '../../api/endpoints'
-import { ErrorPanel, MoneyStat, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
+import { MoneyStat, Panel, ValueLabelBadge } from '../../components/ui'
 import { calendarMonth, formatZar } from '../../types'
 import { useState, type FormEvent } from 'react'
 
@@ -25,7 +25,7 @@ export function PropertyDetailPage() {
     queryFn: () => getProperty(id!),
     enabled: id != null,
   })
-  const { data: flow, isLoading, error } = useQuery({
+  const { data: flow, isLoading, error, refetch } = useQuery({
     queryKey: ['cash-flow', id, month],
     queryFn: () => getPropertyCashFlow(id!, month),
     enabled: id != null,
@@ -125,8 +125,26 @@ export function PropertyDetailPage() {
     e.currentTarget.reset()
   }
 
-  if (isLoading) return <PageLoader />
-  if (error || !property || !flow) return <ErrorPanel message="Failed to load this property." />
+  if (isLoading) {
+    return (
+      <Page title="Property" subtitle="Owned stock cash flow">
+        <PageLoader />
+      </Page>
+    )
+  }
+  if (error || !property || !flow) {
+    return (
+      <Page title="Property" subtitle="Owned stock cash flow">
+        <PageError
+          title="Could not load this property"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
+    )
+  }
 
   return (
     <div className="space-y-6">

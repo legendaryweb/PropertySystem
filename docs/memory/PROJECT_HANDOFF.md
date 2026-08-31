@@ -1,6 +1,6 @@
 # PropertySystem — project handoff / memory
 
-Last updated: 2026-08-24  
+Last updated: 2026-08-31  
 Repo: https://github.com/legendaryweb/PropertySystem  
 Canonical branch: **`origin/main`**  
 Master plan PDF: [Property-Intelligence-Ecosystem-Master-Project-Plan.pdf](./Property-Intelligence-Ecosystem-Master-Project-Plan.pdf)  
@@ -76,7 +76,7 @@ See [BRANCH_REVIEW.md](./BRANCH_REVIEW.md) for full mapping. Headline:
 |-------|---------|---------|
 | Bootstrap | yes | Monorepo folders; original PIP |
 | **P1** | yes | Centurion seed, optional Ollama, no-bind Compose |
-| **N1** | yes | Shared UI kit `packages/ui` |
+| **N1** | yes | Shared UI kit `packages/ui`. Empty lists use `EmptyState`; real 4xx/5xx use inline `PageError` + Retry; list routes wrap `Page` so the main pane is never a void |
 | Hotfix | yes | Laravel decimal-as-string coercions (blank Contabo UI) |
 | **N2** | yes | TAX / PMD / DS thin frontend shells |
 | **N3** | yes | Properties list/detail, ErrorBoundary |

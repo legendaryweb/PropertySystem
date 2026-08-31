@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input } from '@property-system/ui'
 import { createAgm, createBodyCorporate, createComplex, getComplexes } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { EmptyState, Panel, QueryStatus } from '../../components/ui'
 import { useActiveEntity } from '../entities/useActiveEntity'
+import { EntityChrome } from '../entities/EntityChrome'
 import type { FormEvent } from 'react'
 
 export function ComplexesPage() {
   const queryClient = useQueryClient()
-  const { entities, activeId, setSelectedId } = useActiveEntity()
-  const { data: complexes, isLoading, error } = useQuery({
+  const { activeId } = useActiveEntity()
+  const { data: complexes, isLoading, error, refetch } = useQuery({
     queryKey: ['complexes', activeId],
     queryFn: () => getComplexes(activeId),
     enabled: activeId !== '',
@@ -38,30 +39,19 @@ export function ComplexesPage() {
     e.currentTarget.reset()
   }
 
-  if (!entities.length) return <ErrorPanel message="Create an ownership entity first." />
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load complexes." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Complexes"
-        subtitle="Owned-view complexes, body corporates and AGM records. PIP remains the market SoR."
-        actions={
-          <select
-            aria-label="Ownership entity"
-            value={activeId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white"
-          >
-            {entities.map((entity) => (
-              <option key={entity.id} value={entity.id}>
-                {entity.legal_name}
-              </option>
-            ))}
-          </select>
-        }
-      />
+    <EntityChrome
+      title="Complexes"
+      subtitle="Owned-view complexes, body corporates and AGM records. PIP remains the market SoR."
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load complexes"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       <Panel title="Capture a complex">
         <form onSubmit={onCreate} className="grid gap-3 sm:grid-cols-2">
           <Input name="name" label="Name" required />
@@ -71,6 +61,12 @@ export function ComplexesPage() {
           </Button>
         </form>
       </Panel>
+      {(complexes ?? []).length === 0 ? (
+        <EmptyState
+          title="No complexes yet"
+          description="Capture a complex you own or manage. PIP remains the market source of record."
+        />
+      ) : null}
       {(complexes ?? []).map((row) => {
         const id = String(row.id)
         const corporates = Array.isArray(row.body_corporates) ? row.body_corporates : []
@@ -153,6 +149,7 @@ export function ComplexesPage() {
           </Panel>
         )
       })}
-    </div>
+      </QueryStatus>
+    </EntityChrome>
   )
 }

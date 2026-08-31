@@ -62,4 +62,15 @@ describe('PropertiesPage', () => {
     expect(screen.queryByLabelText(/asking price/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/listing price/i)).not.toBeInTheDocument()
   })
+
+  it('shows an empty state, not a red failure, when there are no ownership entities', async () => {
+    vi.mocked(getOwnershipEntities).mockResolvedValue([])
+    renderWithProviders(<PropertiesPage />)
+
+    expect(await screen.findByText('No ownership entities yet')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Properties' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add an entity' })).toHaveAttribute('href', '/entities')
+    expect(screen.queryByText('Create an ownership entity first.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })

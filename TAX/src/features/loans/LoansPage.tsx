@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Button, Input, PageHeader } from '@property-system/ui'
+import { Button, Input, Page } from '@property-system/ui'
 import { createTaxLoan, getTaxEntities, getTaxLoans } from '../../api/endpoints'
-import { EmptyState, ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { EmptyState, ErrorPanel, Panel, QueryStatus } from '../../components/ui'
 import { formatBps, formatZar } from '../../types'
 
 export function LoansPage() {
   const queryClient = useQueryClient()
-  const { data: loans, isLoading, error } = useQuery({
+  const { data: loans, isLoading, error, refetch } = useQuery({
     queryKey: ['tax-loans'],
     queryFn: getTaxLoans,
   })
@@ -39,16 +39,20 @@ export function LoansPage() {
     })
   }
 
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load tax loans." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Loans"
-        subtitle="Related-party loans are part of the engine. Rate, dates and movements feed section 7C and the estimate."
-        actions={<Button onClick={() => setOpen((value) => !value)}>{open ? 'Close' : 'Record a loan'}</Button>}
-      />
+    <Page
+      title="Loans"
+      subtitle="Related-party loans are part of the engine. Rate, dates and movements feed section 7C and the estimate."
+      actions={<Button onClick={() => setOpen((value) => !value)}>{open ? 'Close' : 'Record a loan'}</Button>}
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load tax loans"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
 
       {open && (
         <Panel title="New loan">
@@ -114,7 +118,10 @@ export function LoansPage() {
       )}
 
       {!loans?.length ? (
-        <EmptyState>No loans are visible to you.</EmptyState>
+        <EmptyState
+          title="No loans yet"
+          description="Record a related-party loan. Rate, dates and movements feed section 7C and the estimate."
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {loans.map((loan) => (
@@ -138,6 +145,7 @@ export function LoansPage() {
           ))}
         </div>
       )}
-    </div>
+      </QueryStatus>
+    </Page>
   )
 }

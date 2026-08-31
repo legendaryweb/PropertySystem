@@ -1,20 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, PageHeader } from '@property-system/ui'
+import { Button } from '@property-system/ui'
 import { getDocuments, getProperties, uploadDocument } from '../../api/endpoints'
-import { ErrorPanel, PageLoader, Panel } from '../../components/ui'
+import { EmptyState, Panel, QueryStatus } from '../../components/ui'
 import { useActiveEntity } from '../entities/useActiveEntity'
+import { EntityChrome } from '../entities/EntityChrome'
 import { DOCUMENT_KINDS } from './documentKinds'
 import type { FormEvent } from 'react'
 
 export function DocumentsPage() {
   const queryClient = useQueryClient()
-  const { entities, activeId, setSelectedId } = useActiveEntity()
+  const { activeId } = useActiveEntity()
   const { data: properties } = useQuery({
     queryKey: ['properties', activeId],
     queryFn: () => getProperties(activeId),
     enabled: activeId !== '',
   })
-  const { data: rows, isLoading, error } = useQuery({
+  const { data: rows, isLoading, error, refetch } = useQuery({
     queryKey: ['documents', activeId],
     queryFn: () => getDocuments(activeId),
     enabled: activeId !== '',
@@ -49,30 +50,19 @@ export function DocumentsPage() {
     e.currentTarget.reset()
   }
 
-  if (!entities.length) return <ErrorPanel message="Create an ownership entity first." />
-  if (isLoading) return <PageLoader />
-  if (error) return <ErrorPanel message="Failed to load documents." />
-
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Documents"
-        subtitle="Every material fact needs evidence. The checksum is of the file bytes. OCR proposes; a human confirms."
-        actions={
-          <select
-            aria-label="Ownership entity"
-            value={activeId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-850 px-3 py-2 text-sm text-white"
-          >
-            {entities.map((entity) => (
-              <option key={entity.id} value={entity.id}>
-                {entity.legal_name}
-              </option>
-            ))}
-          </select>
-        }
-      />
+    <EntityChrome
+      title="Documents"
+      subtitle="Every material fact needs evidence. The checksum is of the file bytes. OCR proposes; a human confirms."
+    >
+      <QueryStatus
+        isLoading={isLoading}
+        error={error}
+        errorTitle="Could not load documents"
+        onRetry={() => {
+          void refetch()
+        }}
+      >
       <Panel title="Upload evidence">
         <form onSubmit={onUpload} className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm text-slate-300">
@@ -121,19 +111,27 @@ export function DocumentsPage() {
         </form>
       </Panel>
       <Panel title="Stored files">
-        <ul className="divide-y divide-slate-800">
-          {(rows ?? []).map((row) => (
-            <li key={String(row.id)} className="py-3">
-              <p className="text-white">{String(row.original_filename)}</p>
-              <p className="text-xs text-slate-500">
-                {row.kind != null ? String(row.kind) : 'unspecified'}
-                {row.proposed_record_id != null ? ' · proposed a record' : ''}
-              </p>
-              <p className="font-mono text-xs text-slate-500">{String(row.checksum)}</p>
-            </li>
-          ))}
-        </ul>
+        {(rows ?? []).length === 0 ? (
+          <EmptyState
+            title="No documents yet"
+            description="Upload a file as evidence. OCR may propose a record; a human still confirms."
+          />
+        ) : (
+          <ul className="divide-y divide-slate-800">
+            {(rows ?? []).map((row) => (
+              <li key={String(row.id)} className="py-3">
+                <p className="text-white">{String(row.original_filename)}</p>
+                <p className="text-xs text-slate-500">
+                  {row.kind != null ? String(row.kind) : 'unspecified'}
+                  {row.proposed_record_id != null ? ' · proposed a record' : ''}
+                </p>
+                <p className="font-mono text-xs text-slate-500">{String(row.checksum)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
-    </div>
+      </QueryStatus>
+    </EntityChrome>
   )
 }

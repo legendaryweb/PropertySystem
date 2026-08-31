@@ -9,27 +9,37 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { PageHeader } from '@property-system/ui'
+import { EmptyState, Page, PageError, PageHeader, PageLoader } from '@property-system/ui'
 import { getDashboardSummary } from '../../api/endpoints'
 import { Badge } from '../../components/ui/Badge'
 import { StatCard } from '../../components/ui/StatCard'
 import { formatScore } from '../../types'
 
 export function DashboardPage() {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['dashboard', 'summary'],
     queryFn: getDashboardSummary,
   })
 
   if (isLoading) {
-    return <PageLoader />
+    return (
+      <Page title="Intelligence Dashboard" subtitle="Overview of your property knowledge base and deal pipeline">
+        <PageLoader />
+      </Page>
+    )
   }
 
   if (error || !data) {
     return (
-      <div className="rounded-xl border border-red-500/30 bg-red-950/30 p-6 text-red-300">
-        Failed to load dashboard summary.
-      </div>
+      <Page title="Intelligence Dashboard" subtitle="Overview of your property knowledge base and deal pipeline">
+        <PageError
+          title="Could not load dashboard summary"
+          message="Check your connection and try again."
+          onRetry={() => {
+            void refetch()
+          }}
+        />
+      </Page>
     )
   }
 
@@ -121,7 +131,7 @@ export function DashboardPage() {
           </div>
 
           {data.top_deals.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">No active deals yet</p>
+            <EmptyState title="No active deals yet" description="Ingest a listing to open the first deal in the pipeline." />
           ) : (
             <div className="space-y-3">
               {data.top_deals.map((deal, index) => (
@@ -155,14 +165,6 @@ export function DashboardPage() {
           )}
         </section>
       </div>
-    </div>
-  )
-}
-
-function PageLoader() {
-  return (
-    <div className="flex h-64 items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-blue-500" />
     </div>
   )
 }
