@@ -45,8 +45,15 @@ CURL_ORIGIN=(-H "Origin: $ORIGIN" -H "Referer: ${ORIGIN}/")
 status=$(curl -s -o /dev/null -w "%{http_code}" -c "$COOKIE_JAR" "${CURL_ORIGIN[@]}" "$API_BASE/sanctum/csrf-cookie" || echo "000")
 assert_status "Sanctum CSRF cookie" "204" "$status"
 
-# Extract XSRF token for Laravel
-XSRF=$(grep XSRF-TOKEN "$COOKIE_JAR" | awk '{print $NF}' | python3 -c "import sys,urllib.parse; print(urllib.parse.unquote(sys.stdin.read().strip()))" 2>/dev/null || true)
+# Extract XSRF token for Laravel (use the configured cookie name)
+XSRF_COOKIE_NAME="${XSRF_COOKIE:-pip-xsrf-token}"
+XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
+if [[ -n "$XSRF_RAW" ]]; then
+  # URL-decode the cookie value for use in HTTP headers (pass via stdin to avoid interpolation)
+  XSRF=$(echo "$XSRF_RAW" | python3 -c "import sys,urllib.parse; print(urllib.parse.unquote(sys.stdin.read().strip()))" 2>/dev/null || echo "$XSRF_RAW")
+else
+  XSRF=""
+fi
 
 # 3. Login
 log ""
@@ -65,8 +72,13 @@ login_json=$(echo "$login_response" | sed '$d')
 assert_status "Login admin@pip.local" "200" "$login_status"
 echo "$login_json" >> "$REPORT"
 
-# Refresh XSRF after session
-XSRF=$(grep XSRF-TOKEN "$COOKIE_JAR" | awk '{print $NF}' | python3 -c "import sys,urllib.parse; print(urllib.parse.unquote(sys.stdin.read().strip()))" 2>/dev/null || true)
+# Refresh XSRF after session (session regeneration issues a new token)
+XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
+if [[ -n "$XSRF_RAW" ]]; then
+  XSRF=$(echo "$XSRF_RAW" | python3 -c "import sys,urllib.parse; print(urllib.parse.unquote(sys.stdin.read().strip()))" 2>/dev/null || echo "$XSRF_RAW")
+else
+  XSRF=""
+fi
 
 # 4. Authenticated user
 user_response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" \

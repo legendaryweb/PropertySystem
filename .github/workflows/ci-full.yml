@@ -4,8 +4,11 @@ on:
   push:
     branches: [main]
     tags: ['*']
+  pull_request:
+    branches: [main]
   schedule:
     - cron: '0 3 * * *'  # nightly
+  workflow_dispatch:
 
 jobs:
   pip-full:

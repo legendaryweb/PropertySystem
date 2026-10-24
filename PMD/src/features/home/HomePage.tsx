@@ -12,7 +12,7 @@ export function HomePage() {
   const { entities, activeId, active } = useActiveEntity()
   const [month, setMonth] = useState(calendarMonth)
   const [aggregateIds, setAggregateIds] = useState<string[]>([])
-  const { data: dashboard, isLoading: dashLoading, error: dashError, refetch: refetchDash } = useQuery({
+  const { data: dashboard, isLoading: dashLoading, error: dashError } = useQuery({
     queryKey: ['dashboard', activeId, month],
     queryFn: () => getDashboard(activeId, month),
     enabled: activeId !== '',

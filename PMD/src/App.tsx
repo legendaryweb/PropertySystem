@@ -19,6 +19,7 @@ import { AdminUsersPage } from './features/admin/AdminUsersPage'
 import { ComplexesPage } from './features/complexes/ComplexesPage'
 import { DocumentsPage } from './features/documents/DocumentsPage'
 import { PartiesPage } from './features/people/PartiesPage'
+import { ActiveEntityProvider } from './features/entities/ActiveEntityContext'
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth()
@@ -76,15 +77,17 @@ export default function App() {
       <Route
         element={
           <ProtectedRoute>
-            <Layout
-              appName="PMD"
-              appSubtitle="Property Management"
-              appIcon="PM"
-              accent="amber"
-              navItems={navItems}
-              user={user ? { name: user.name, email: user.email } : undefined}
-              onLogout={logout}
-            />
+            <ActiveEntityProvider>
+              <Layout
+                appName="PMD"
+                appSubtitle="Property Management"
+                appIcon="PM"
+                accent="amber"
+                navItems={navItems}
+                user={user ? { name: user.name, email: user.email } : undefined}
+                onLogout={logout}
+              />
+            </ActiveEntityProvider>
           </ProtectedRoute>
         }
       >
