@@ -12,6 +12,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property LineDirection $direction
+ * @property LineStatus $status
+ * @property LineProvenance $provenance
+ */
 class TaxLineItem extends Model
 {
     /** @use HasFactory<TaxLineItemFactory> */
