@@ -81,16 +81,13 @@ else
   XSRF=""
 fi
 
-# Debug: Check if token was extracted (only in CI or when DEBUG=1)
-if [[ -n "$CI" ]] || [[ "${DEBUG:-0}" == "1" ]]; then
-  if [[ -z "$XSRF" ]]; then
-    echo "ERROR: XSRF token is empty after login!" >&2
-    echo "Cookie jar contents:" >&2
-    cat "$COOKIE_JAR" >&2
-    echo "Looking for cookie: $XSRF_COOKIE_NAME" >&2
-  else
-    echo "DEBUG: XSRF token extracted successfully (length: ${#XSRF})" >&2
-  fi
+# Debug: Always log token status after login for diagnosis
+if [[ -z "$XSRF" ]]; then
+  log "  DEBUG: XSRF token is EMPTY after login!"
+  log "  DEBUG: Looking for cookie: $XSRF_COOKIE_NAME"
+  log "  DEBUG: Cookie jar has $(wc -l < "$COOKIE_JAR") lines"
+else
+  log "  DEBUG: XSRF token extracted (length: ${#XSRF}, first 10 chars: ${XSRF:0:10}...)"
 fi
 
 # 4. Authenticated user
