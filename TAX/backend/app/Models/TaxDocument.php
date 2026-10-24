@@ -12,6 +12,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property SlipKind $kind
+ * @property SlipReviewStatus $review_status
+ * @property array<int, string>|null $gaps
+ */
 class TaxDocument extends Model
 {
     /** @use HasFactory<TaxDocumentFactory> */
