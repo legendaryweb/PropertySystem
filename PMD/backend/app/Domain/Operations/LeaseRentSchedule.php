@@ -63,7 +63,6 @@ final class LeaseRentSchedule
             [, $kind, $cents] = $event;
             if ($kind === 'explicit') {
                 $rent = $cents;
-
                 continue;
             }
             $rent = intdiv($rent * (10_000 + $escalationBps), 10_000);
