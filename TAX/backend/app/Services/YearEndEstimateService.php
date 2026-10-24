@@ -51,16 +51,16 @@ final class YearEndEstimateService
         $dob = $entity?->date_of_birth;
 
         $estimate = $this->engine->estimate(new YearEndEstimateInput(
-            profileType: $entity?->type ?? 'personal',
-            taxYear: $profile->taxYear?->label ?? '',
+            profileType: $entity !== null ? $entity->type : 'personal',
+            taxYear: $profile->taxYear !== null ? $profile->taxYear->label : '',
             asOf: $asOf,
             facts: new TaxpayerFacts(
                 dateOfBirth: $dob !== null
                     ? DateTimeImmutable::createFromInterface($dob->toDateTime())
                     : null,
-                hasDisability: (bool) ($entity?->has_disability ?? false),
-                medicalSchemeMemberMonths: (int) ($entity?->medical_scheme_member_months ?? 0),
-                medicalSchemeDependants: (int) ($entity?->medical_scheme_dependants ?? 0),
+                hasDisability: (bool) ($entity !== null ? $entity->has_disability : false),
+                medicalSchemeMemberMonths: (int) ($entity !== null ? $entity->medical_scheme_member_months : 0),
+                medicalSchemeDependants: (int) ($entity !== null ? $entity->medical_scheme_dependants : 0),
             ),
             lines: $lines->map(function (TaxLineItem $item): YearEndLine {
                 $code = $this->catalogue->get($item->code);

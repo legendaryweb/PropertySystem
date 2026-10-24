@@ -95,7 +95,7 @@ final class LineCatalogue
             deductible: (bool) $row['deductible'],
             category: (string) $row['category'],
             label: (string) $row['label'],
-            profileTypes: array_values($profileTypes),
+            profileTypes: $profileTypes,
             itr12Section: (string) ($row['itr12_section'] ?? $row['category']),
         );
     }

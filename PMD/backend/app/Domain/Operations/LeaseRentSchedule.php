@@ -66,6 +66,8 @@ final class LeaseRentSchedule
 
                 continue;
             }
+
+
             $rent = intdiv($rent * (10_000 + $escalationBps), 10_000);
         }
 

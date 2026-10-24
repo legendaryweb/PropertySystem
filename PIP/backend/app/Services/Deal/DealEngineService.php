@@ -58,8 +58,8 @@ class DealEngineService
             'composite_rank' => $compositeRank,
             'metadata' => array_merge(is_array($deal->metadata) ? $deal->metadata : [], [
                 'score_assumptions' => $this->scoreAssumptions(
-                    is_array($financial->inputs) ? $financial->inputs : [],
-                    is_array($financial->outputs) ? $financial->outputs : [],
+                    $financial->inputs,
+                    $financial->outputs,
                 ),
             ]),
         ]);
