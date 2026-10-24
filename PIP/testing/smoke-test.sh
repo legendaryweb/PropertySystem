@@ -45,18 +45,13 @@ CURL_ORIGIN=(-H "Origin: $ORIGIN" -H "Referer: ${ORIGIN}/")
 status=$(curl -s -o /dev/null -w "%{http_code}" -c "$COOKIE_JAR" "${CURL_ORIGIN[@]}" "$API_BASE/sanctum/csrf-cookie" || echo "000")
 assert_status "Sanctum CSRF cookie" "204" "$status"
 
-# Extract XSRF token for Laravel
-# WORKAROUND: Backend inconsistently sets either XSRF-TOKEN (default) or pip-xsrf-token (custom).
-# Laravel validates against whichever cookie it sent, so try default first, then fall back to custom.
-for XSRF_COOKIE_NAME in "XSRF-TOKEN" "pip-xsrf-token"; do
-  XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
-  if [[ -n "$XSRF_RAW" ]]; then
-    # URL-decode the cookie value for use in HTTP headers
-    XSRF=$(python3 -c "import sys,urllib.parse; print(urllib.parse.unquote('$XSRF_RAW'))" 2>/dev/null || echo "$XSRF_RAW")
-    break
-  fi
-done
-if [[ -z "$XSRF" ]]; then
+# Extract XSRF token for Laravel (use the configured cookie name)
+XSRF_COOKIE_NAME="${XSRF_COOKIE:-pip-xsrf-token}"
+XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
+if [[ -n "$XSRF_RAW" ]]; then
+  # URL-decode the cookie value for use in HTTP headers
+  XSRF=$(python3 -c "import sys,urllib.parse; print(urllib.parse.unquote('$XSRF_RAW'))" 2>/dev/null || echo "$XSRF_RAW")
+else
   XSRF=""
 fi
 
@@ -78,15 +73,10 @@ assert_status "Login admin@pip.local" "200" "$login_status"
 echo "$login_json" >> "$REPORT"
 
 # Refresh XSRF after session (session regeneration issues a new token)
-# Try both cookie names in case backend behavior changed
-for XSRF_COOKIE_NAME in "XSRF-TOKEN" "pip-xsrf-token"; do
-  XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
-  if [[ -n "$XSRF_RAW" ]]; then
-    XSRF=$(python3 -c "import sys,urllib.parse; print(urllib.parse.unquote('$XSRF_RAW'))" 2>/dev/null || echo "$XSRF_RAW")
-    break
-  fi
-done
-if [[ -z "$XSRF" ]]; then
+XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
+if [[ -n "$XSRF_RAW" ]]; then
+  XSRF=$(python3 -c "import sys,urllib.parse; print(urllib.parse.unquote('$XSRF_RAW'))" 2>/dev/null || echo "$XSRF_RAW")
+else
   XSRF=""
 fi
 

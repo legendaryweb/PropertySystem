@@ -16,8 +16,6 @@ export function HomePage() {
     queryKey: ['dashboard', activeId, month],
     queryFn: () => getDashboard(activeId, month),
     enabled: activeId !== '',
-    staleTime: 0,
-    gcTime: 0,
   })
   const integrable = entities.filter((row) =>
     ['integrate', 'admin', 'owner'].includes(row.grant_level ?? ''),
