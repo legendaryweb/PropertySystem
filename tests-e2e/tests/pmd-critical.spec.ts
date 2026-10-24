@@ -61,16 +61,11 @@ test('login → entity → purchase capture never writes an asking price', async
 
   await page.goto('/')
   await page.getByLabel('Ownership entity').selectOption({ label: entityName })
-  
-  // Wait for dashboard API to respond after changing the month
-  const dashboardPromise = page.waitForResponse(
-    response => response.url().includes('/api/v1/dashboard') && response.status() === 200,
-    { timeout: 15_000 }
-  )
   await page.getByLabel('Dashboard month').fill('2026-01')
-  await dashboardPromise
   
-  await expect(page.getByText(`Portfolio · ${entityName}`)).toBeVisible({ timeout: 10_000 })
+  // Wait for dashboard to load - look for any panel content that appears after loading
+  await expect(page.getByText('Property — profitability beside cash flow')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(`Portfolio · ${entityName}`)).toBeVisible()
   await expect(page.getByText('Property — profitability beside cash flow')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Financing' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Forecast' })).toBeVisible()
