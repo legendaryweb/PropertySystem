@@ -49,8 +49,8 @@ assert_status "Sanctum CSRF cookie" "204" "$status"
 XSRF_COOKIE_NAME="${XSRF_COOKIE:-pip-xsrf-token}"
 XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
 if [[ -n "$XSRF_RAW" ]]; then
-  # URL-decode the cookie value for use in HTTP headers
-  XSRF=$(python3 -c "import sys,urllib.parse; print(urllib.parse.unquote('$XSRF_RAW'))" 2>/dev/null || echo "$XSRF_RAW")
+  # URL-decode the cookie value for use in HTTP headers (pass via stdin to avoid interpolation)
+  XSRF=$(echo "$XSRF_RAW" | python3 -c "import sys,urllib.parse; print(urllib.parse.unquote(sys.stdin.read().strip()))" 2>/dev/null || echo "$XSRF_RAW")
 else
   XSRF=""
 fi
@@ -75,20 +75,9 @@ echo "$login_json" >> "$REPORT"
 # Refresh XSRF after session (session regeneration issues a new token)
 XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
 if [[ -n "$XSRF_RAW" ]]; then
-  XSRF=$(python3 -c "import sys,urllib.parse; print(urllib.parse.unquote('$XSRF_RAW'))" 2>/dev/null || echo "$XSRF_RAW")
+  XSRF=$(echo "$XSRF_RAW" | python3 -c "import sys,urllib.parse; print(urllib.parse.unquote(sys.stdin.read().strip()))" 2>/dev/null || echo "$XSRF_RAW")
 else
   XSRF=""
-fi
-
-# Debug: Always log token status after login for diagnosis  
-if [[ -z "$XSRF" ]]; then
-  log "  DEBUG: XSRF token is EMPTY after login!"
-  log "  DEBUG: Looking for cookie: $XSRF_COOKIE_NAME"
-  log "  DEBUG: Cookie jar has $(wc -l < "$COOKIE_JAR") lines"
-else
-  log "  DEBUG: XSRF token extracted (length: ${#XSRF}, first 10 chars: ${XSRF:0:10}...)"
-  log "  DEBUG: Cookie jar contents:"
-  cat "$COOKIE_JAR" >> "$REPORT"
 fi
 
 # 4. Authenticated user
@@ -153,28 +142,7 @@ assert_status "GET /knowledge/facts" "200" "$facts_status"
 log ""
 log "--- Write round trips ---"
 
-# Debug: Log XSRF token value and length before POST
-log "  DEBUG: Before POST - XSRF length: ${#XSRF}, token preview: ${XSRF:0:80}..."
-log "  DEBUG: All cookies in jar after login:"
-cat "$COOKIE_JAR" | while read line; do
-  if [[ ! "$line" =~ ^# ]]; then
-    log "    COOKIE: $line"
-  fi
-done
-
-# Debug: Try verbose curl to see actual request/response
-log "  DEBUG: Attempting POST with verbose curl output..."
 INGEST_PAYLOAD='{"type":"property_listing","address":"Smoke Test Listing","listing_price":1250000,"external_source":"smoke-test","external_id":"smoke-listing-1"}'
-curl -v -w "\n%{http_code}" -b "$COOKIE_JAR" \
-  "${CURL_ORIGIN[@]}" \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json" \
-  -H "X-Requested-With: XMLHttpRequest" \
-  -H "X-XSRF-TOKEN: $XSRF" \
-  -X POST "$API_BASE/api/v1/ingest" \
-  -d "$INGEST_PAYLOAD" 2>&1 | tee -a "$REPORT" | grep -E '^[><*]|^HTTP|^\{' | head -50
-
-# Now run the actual test
 ingest_response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" \
   "${CURL_ORIGIN[@]}" \
   -H "Content-Type: application/json" \
