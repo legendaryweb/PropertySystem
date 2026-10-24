@@ -74,13 +74,22 @@ assert_status "Login admin@pip.local" "200" "$login_status"
 echo "$login_json" >> "$REPORT"
 
 # Refresh XSRF after session (session regeneration issues a new token)
-XSRF=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' | python3 -c "import sys,urllib.parse; print(urllib.parse.unquote(sys.stdin.read().strip()))" 2>/dev/null || true)
+XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
+if [[ -n "$XSRF_RAW" ]]; then
+  XSRF=$(python3 -c "import sys,urllib.parse; print(urllib.parse.unquote('$XSRF_RAW'))" 2>/dev/null || echo "$XSRF_RAW")
+else
+  XSRF=""
+fi
 
 # Debug: Check if token was extracted (only in CI or when DEBUG=1)
 if [[ -n "$CI" ]] || [[ "${DEBUG:-0}" == "1" ]]; then
   if [[ -z "$XSRF" ]]; then
-    echo "WARNING: XSRF token is empty after login. Cookie jar contents:" >&2
+    echo "ERROR: XSRF token is empty after login!" >&2
+    echo "Cookie jar contents:" >&2
     cat "$COOKIE_JAR" >&2
+    echo "Looking for cookie: $XSRF_COOKIE_NAME" >&2
+  else
+    echo "DEBUG: XSRF token extracted successfully (length: ${#XSRF})" >&2
   fi
 fi
 
