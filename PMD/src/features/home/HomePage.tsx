@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, PageError } from '@property-system/ui'
 import { getDashboard, getPortfolio } from '../../api/endpoints'
 import { MoneyStat, PageLoader, Panel, ValueLabelBadge } from '../../components/ui'
@@ -9,24 +9,25 @@ import { useActiveEntity } from '../entities/useActiveEntity'
 import { useState, useEffect, useRef } from 'react'
 
 export function HomePage() {
+  const queryClient = useQueryClient()
   const { entities, activeId, active } = useActiveEntity()
   const [month, setMonth] = useState(calendarMonth)
   const [aggregateIds, setAggregateIds] = useState<string[]>([])
   const prevActiveIdRef = useRef(activeId)
   
-  const { data: dashboard, isLoading: dashLoading, error: dashError, refetch } = useQuery({
+  const { data: dashboard, isLoading: dashLoading, error: dashError } = useQuery({
     queryKey: ['dashboard', activeId, month],
     queryFn: () => getDashboard(activeId, month),
     enabled: activeId !== '',
   })
   
-  // Force refetch when activeId changes
+  // Force cache invalidation when activeId changes
   useEffect(() => {
     if (activeId && activeId !== prevActiveIdRef.current) {
       prevActiveIdRef.current = activeId
-      void refetch()
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     }
-  }, [activeId, refetch])
+  }, [activeId, queryClient])
   const integrable = entities.filter((row) =>
     ['integrate', 'admin', 'owner'].includes(row.grant_level ?? ''),
   )
