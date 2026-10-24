@@ -83,20 +83,38 @@ final class LineCatalogue
             throw new RuntimeException('Line catalogue row is missing a valid direction.');
         }
 
-        $profileTypes = $row['profile_types'] ?? [];
-        if (! is_array($profileTypes) || $profileTypes === []) {
-            throw new RuntimeException('Line catalogue row is missing profile_types.');
-        }
-
-        /** @var list<'personal'|'business'|'trust'> $profileTypes */
         return new LineCode(
             code: (string) $row['code'],
             direction: $direction,
             deductible: (bool) $row['deductible'],
             category: (string) $row['category'],
             label: (string) $row['label'],
-            profileTypes: $profileTypes,
+            profileTypes: self::profileTypes($row['profile_types'] ?? null),
             itr12Section: (string) ($row['itr12_section'] ?? $row['category']),
         );
+    }
+
+    /**
+     * Reindex and validate so a JSON object or gapped array still becomes the
+     * `list` LineCode requires. `in_array` would tolerate holes; the constructor
+     * contract would not.
+     *
+     * @return list<'personal'|'business'|'trust'>
+     */
+    private static function profileTypes(mixed $raw): array
+    {
+        if (! is_array($raw) || $raw === []) {
+            throw new RuntimeException('Line catalogue row is missing profile_types.');
+        }
+
+        $types = [];
+        foreach ($raw as $type) {
+            if ($type !== 'personal' && $type !== 'business' && $type !== 'trust') {
+                throw new RuntimeException('Line catalogue row has an invalid profile_type.');
+            }
+            $types[] = $type;
+        }
+
+        return $types;
     }
 }

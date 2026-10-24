@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Domain\Tax\LineCatalogue;
+use App\Domain\Tax\LineCode;
+use App\Domain\Tax\LineDirection;
 use App\Domain\Tax\LineStatus;
 use App\Domain\Tax\TaxpayerFacts;
 use App\Domain\Tax\ValueLabel;
@@ -66,7 +68,7 @@ final class YearEndEstimateService
 
                 return new YearEndLine(
                     code: $item->code,
-                    direction: $item->direction,
+                    direction: $this->directionFor($item, $code),
                     amountCents: $item->amount_cents,
                     deductible: $code->deductible,
                 );
@@ -90,6 +92,25 @@ final class YearEndEstimateService
         }
 
         return $estimate;
+    }
+
+    /**
+     * Prefer the stored column. The enum cast TypeErrors on null or a value
+     * outside inflow/outflow; read the raw attribute and fall back to the
+     * catalogue direction for that code.
+     */
+    private function directionFor(TaxLineItem $item, LineCode $code): LineDirection
+    {
+        $raw = $item->getRawOriginal('direction');
+        if ($raw instanceof LineDirection) {
+            return $raw;
+        }
+
+        if (is_string($raw)) {
+            return LineDirection::tryFrom($raw) ?? $code->direction;
+        }
+
+        return $code->direction;
     }
 
     private function relabel(YearEndEstimate $estimate, ValueLabel $label, string $wording): YearEndEstimate

@@ -34,4 +34,22 @@ final class GrantLevelTest extends UnitTestCase
         $this->assertFalse(GrantLevel::Integrate->atLeast(GrantLevel::Admin));
         $this->assertTrue(GrantLevel::Admin->atLeast(GrantLevel::Integrate));
     }
+
+    #[Test]
+    public function from_stored_accepts_the_enum_and_its_string_value(): void
+    {
+        $this->assertSame(GrantLevel::Owner, GrantLevel::fromStored(GrantLevel::Owner));
+        $this->assertSame(GrantLevel::Admin, GrantLevel::fromStored('admin'));
+        $this->assertSame(GrantLevel::View, GrantLevel::fromStored('view'));
+    }
+
+    #[Test]
+    public function from_stored_returns_null_for_missing_or_non_string_values(): void
+    {
+        $this->assertNull(GrantLevel::fromStored(null));
+        $this->assertNull(GrantLevel::fromStored(1));
+        $this->assertNull(GrantLevel::fromStored(0));
+        $this->assertNull(GrantLevel::fromStored('1'));
+        $this->assertNull(GrantLevel::fromStored('nope'));
+    }
 }
