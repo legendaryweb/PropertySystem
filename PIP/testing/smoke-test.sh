@@ -76,7 +76,9 @@ echo "$login_json" >> "$REPORT"
 # Refresh XSRF after session (session regeneration issues a new token)
 XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
 if [[ -n "$XSRF_RAW" ]]; then
-  XSRF=$(python3 -c "import sys,urllib.parse; print(urllib.parse.unquote('$XSRF_RAW'))" 2>/dev/null || echo "$XSRF_RAW")
+  # DON'T URL-decode: curl writes cookies to the jar in a format ready for headers
+  # The encrypted token must be sent exactly as stored to match Laravel's validation
+  XSRF="$XSRF_RAW"
 else
   XSRF=""
 fi
@@ -88,6 +90,9 @@ if [[ -z "$XSRF" ]]; then
   log "  DEBUG: Cookie jar has $(wc -l < "$COOKIE_JAR") lines"
 else
   log "  DEBUG: XSRF token extracted (length: ${#XSRF}, first 10 chars: ${XSRF:0:10}...)"
+  log "  DEBUG: Raw cookie value (first 50 chars): ${XSRF_RAW:0:50}..."
+  log "  DEBUG: Cookie jar XSRF line:"
+  grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 >> "$REPORT"
 fi
 
 # 4. Authenticated user
@@ -151,6 +156,10 @@ assert_status "GET /knowledge/facts" "200" "$facts_status"
 # 8c. Write round trips: ingest + deal dismiss
 log ""
 log "--- Write round trips ---"
+
+# Debug: Log XSRF token value and length before POST
+log "  DEBUG: Before POST - XSRF length: ${#XSRF}, full value (first 50 chars): ${XSRF:0:50}..."
+log "  DEBUG: XSRF header will be: X-XSRF-TOKEN: ${XSRF:0:50}..."
 
 INGEST_PAYLOAD='{"type":"property_listing","address":"Smoke Test Listing","listing_price":1250000,"external_source":"smoke-test","external_id":"smoke-listing-1"}'
 ingest_response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" \
