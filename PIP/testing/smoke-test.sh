@@ -157,10 +157,16 @@ log ""
 log "--- Write round trips ---"
 
 # Debug: Log XSRF token value and length before POST
-log "  DEBUG: Before POST - XSRF length: ${#XSRF}, full value (first 50 chars): ${XSRF:0:50}..."
+log "  DEBUG: Before POST - XSRF length: ${#XSRF}, token preview: ${XSRF:0:80}..."
+log "  DEBUG: All cookies in jar after login:"
+cat "$COOKIE_JAR" | while read line; do
+  if [[ ! "$line" =~ ^# ]]; then
+    log "    COOKIE: $line"
+  fi
+done
 
-# Try verbose curl to debug headers
-log "  DEBUG: Attempting POST with verbose output..."
+# Debug: Try verbose curl to see actual request/response
+log "  DEBUG: Attempting POST with verbose curl output..."
 INGEST_PAYLOAD='{"type":"property_listing","address":"Smoke Test Listing","listing_price":1250000,"external_source":"smoke-test","external_id":"smoke-listing-1"}'
 curl -v -w "\n%{http_code}" -b "$COOKIE_JAR" \
   "${CURL_ORIGIN[@]}" \
@@ -169,7 +175,7 @@ curl -v -w "\n%{http_code}" -b "$COOKIE_JAR" \
   -H "X-Requested-With: XMLHttpRequest" \
   -H "X-XSRF-TOKEN: $XSRF" \
   -X POST "$API_BASE/api/v1/ingest" \
-  -d "$INGEST_PAYLOAD" >> "$REPORT" 2>&1
+  -d "$INGEST_PAYLOAD" 2>&1 | tee -a "$REPORT" | grep -E "^(>|<|HTTP|\* |{)" | head -50
 
 # Now run the actual test
 ingest_response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" \
