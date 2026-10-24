@@ -45,13 +45,14 @@ CURL_ORIGIN=(-H "Origin: $ORIGIN" -H "Referer: ${ORIGIN}/")
 status=$(curl -s -o /dev/null -w "%{http_code}" -c "$COOKIE_JAR" "${CURL_ORIGIN[@]}" "$API_BASE/sanctum/csrf-cookie" || echo "000")
 assert_status "Sanctum CSRF cookie" "204" "$status"
 
-# Extract XSRF token for Laravel (use the configured cookie name, not the default)
-# The cookie name is stored without percent-encoding in the jar
-XSRF_COOKIE_NAME="${XSRF_COOKIE:-pip-xsrf-token}"
-# Look for the cookie line, get the last field (value), then URL-decode it
+# Extract XSRF token for Laravel
+# NOTE: Laravel's X-XSRF-TOKEN header validation checks against the XSRF-TOKEN cookie,
+# regardless of custom xsrf_cookie config. Always use the default XSRF-TOKEN cookie.
+XSRF_COOKIE_NAME="XSRF-TOKEN"
 XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
 if [[ -n "$XSRF_RAW" ]]; then
-  XSRF=$(python3 -c "import sys,urllib.parse; print(urllib.parse.unquote('$XSRF_RAW'))" 2>/dev/null || echo "$XSRF_RAW")
+  # DON'T URL-decode: curl writes cookies ready for headers
+  XSRF="$XSRF_RAW"
 else
   XSRF=""
 fi
