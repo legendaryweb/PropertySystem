@@ -54,6 +54,7 @@ final class LeaseRentSchedule
             if ($byDate !== 0) {
                 return $byDate;
             }
+
             // Explicit new-rent rows win on the same calendar day.
             return ($a[1] === 'explicit' ? 1 : 0) <=> ($b[1] === 'explicit' ? 1 : 0);
         });
@@ -63,6 +64,7 @@ final class LeaseRentSchedule
             [, $kind, $cents] = $event;
             if ($kind === 'explicit') {
                 $rent = $cents;
+
                 continue;
             }
             $rent = intdiv($rent * (10_000 + $escalationBps), 10_000);
