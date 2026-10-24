@@ -49,39 +49,50 @@ test('login → search → property → financial calculation', async ({ page })
   await expect(page.locator('main h1')).toContainText('Highveld')
 
   // Run the financial calculation through the authenticated session.
+  // Use page.evaluate to make the API call from within the browser context,
+  // which ensures session cookies are included automatically.
   const propertyId = Number(page.url().split('/').pop())
-  const origin = new URL(page.url()).origin
   const token = await xsrfToken(page.context())
 
-  const response = await page.request.post(
-    `${origin}/api/v1/calculations/financial/${propertyId}`,
-    {
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-        'X-XSRF-TOKEN': token,
-      },
-      data: {
-        purchase_price: 1_000_000,
-        monthly_rent: 9_500,
-        deposit: 0,
-        bond_rate_annual: 10.5,
-        bond_term_years: 20,
-        monthly_levies: 0,
-        monthly_rates: 0,
-        monthly_insurance: 350,
-        vacancy_percent: 5,
-        maintenance_percent: 5,
-        management_percent: 8,
-        entity_type: 'natural_person',
-      },
+  const result = await page.evaluate(
+    async ({ propId, xsrfToken }) => {
+      const response = await fetch(`/api/v1/calculations/financial/${propId}`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-XSRF-TOKEN': xsrfToken,
+        },
+        body: JSON.stringify({
+          purchase_price: 1_000_000,
+          monthly_rent: 9_500,
+          deposit: 0,
+          bond_rate_annual: 10.5,
+          bond_term_years: 20,
+          monthly_levies: 0,
+          monthly_rates: 0,
+          monthly_insurance: 350,
+          vacancy_percent: 5,
+          maintenance_percent: 5,
+          management_percent: 8,
+          entity_type: 'natural_person',
+        }),
+      })
+      const text = await response.text()
+      return {
+        ok: response.ok,
+        status: response.status,
+        text: text,
+        body: text ? JSON.parse(text) : null,
+      }
     },
+    { propId: propertyId, xsrfToken: token }
   )
 
-  expect(response.ok(), `calculation failed: ${await response.text()}`).toBeTruthy()
+  expect(result.ok, `calculation failed: ${result.text || JSON.stringify(result.body)}`).toBeTruthy()
 
-  const body = await response.json()
+  const body = result.body
   const outputs = body.data.outputs
 
   expect(body.data.engine).toBe('financial')
