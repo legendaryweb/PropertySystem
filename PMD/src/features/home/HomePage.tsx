@@ -6,25 +6,16 @@ import { MoneyStat, PageLoader, Panel, ValueLabelBadge } from '../../components/
 import { formatBps, formatZar, calendarMonth } from '../../types'
 import { EntityChrome } from '../entities/EntityChrome'
 import { useActiveEntity } from '../entities/useActiveEntity'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 
 export function HomePage() {
   const { entities, activeId, active } = useActiveEntity()
   const [month, setMonth] = useState(calendarMonth)
   const [aggregateIds, setAggregateIds] = useState<string[]>([])
-  const [dashboardEntityId, setDashboardEntityId] = useState(activeId)
-  
-  // Update dashboard entity ID when activeId changes
-  useEffect(() => {
-    if (activeId) {
-      setDashboardEntityId(activeId)
-    }
-  }, [activeId])
-  
   const { data: dashboard, isLoading: dashLoading, error: dashError } = useQuery({
-    queryKey: ['dashboard', dashboardEntityId, month],
-    queryFn: () => getDashboard(dashboardEntityId, month),
-    enabled: dashboardEntityId !== '',
+    queryKey: ['dashboard', activeId, month],
+    queryFn: () => getDashboard(activeId, month),
+    enabled: activeId !== '',
   })
   const integrable = entities.filter((row) =>
     ['integrate', 'admin', 'owner'].includes(row.grant_level ?? ''),
