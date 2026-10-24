@@ -46,7 +46,7 @@ test('login → search → property → financial calculation', async ({ page })
 
   // Property detail renders the seeded address.
   await expect(page).toHaveURL(/\/properties\/\d+/)
-  await expect(page.locator('h1')).toContainText('Highveld')
+  await expect(page.locator('h1').first()).toContainText('Highveld')
 
   // Run the financial calculation through the authenticated session.
   const propertyId = Number(page.url().split('/').pop())
