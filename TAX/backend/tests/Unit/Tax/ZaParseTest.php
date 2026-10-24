@@ -48,6 +48,34 @@ final class ZaParseTest extends UnitTestCase
             'comma percent' => ['7,75', 775],
             'dot percent' => ['9.00', 900],
             'old 1150-means-11.50 habit is refused' => ['1150', null],
+            'one hundred percent is kept' => ['100', 10_000],
+            'over one hundred percent is refused' => ['101', null],
+            'bare minus is refused' => ['-', null],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('bondTermCases')]
+    public function bond_term_treats_twenty_or_under_fifty_as_years(mixed $raw, ?int $expected): void
+    {
+        $this->assertSame($expected, ZaParse::bondTermToMonths($raw));
+    }
+
+    /**
+     * @return array<string, array{0: mixed, 1: ?int}>
+     */
+    public static function bondTermCases(): array
+    {
+        return [
+            'twenty years' => ['20', 240],
+            'already months' => ['60', 60],
+            'empty' => ['', null],
+            'null' => [null, null],
+            'zero' => ['0', null],
+            'integer years' => [20, 240],
+            'float refused' => [20.0, null],
+            'leading plus years' => ['+20', 240],
+            'percent-suffixed years' => ['20%', 240],
         ];
     }
 }

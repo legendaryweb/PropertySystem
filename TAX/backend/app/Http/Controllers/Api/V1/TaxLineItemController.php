@@ -62,7 +62,7 @@ class TaxLineItemController extends Controller
     {
         $user = $request->user();
         $profile = $this->profileWritableBy($user, $request->validated('tax_profile_id'));
-        $code = $this->requireCode($request->validated('code'), $profile->entity?->type ?? 'personal');
+        $code = $this->requireCode($request->validated('code'), $profile->entity !== null ? $profile->entity->type : 'personal');
 
         $item = TaxLineItem::query()->create([
             'tax_profile_id' => $profile->id,
@@ -96,7 +96,7 @@ class TaxLineItemController extends Controller
 
         $payload = $request->validated();
         if (isset($payload['code'])) {
-            $code = $this->requireCode($payload['code'], $profile->entity?->type ?? 'personal');
+            $code = $this->requireCode($payload['code'], $profile->entity !== null ? $profile->entity->type : 'personal');
             $payload['code'] = $code->code;
             $payload['direction'] = $code->direction;
         }

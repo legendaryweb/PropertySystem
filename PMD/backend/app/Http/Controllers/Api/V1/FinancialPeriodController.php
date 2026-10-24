@@ -37,7 +37,7 @@ class FinancialPeriodController extends Controller
                     'kind' => $row->kind->value,
                     'value_label' => $row->value_label->value,
                     'engine_version' => $row->engine_version,
-                    'figures' => collect($row->figures)->map(fn ($cents) => MoneyFormat::decimal((int) $cents)),
+                    'figures' => $this->decimalFigures($row->figures),
                     'assumption_ids' => $row->assumption_ids,
                     'superseded_by' => $row->superseded_by,
                     'currency' => 'ZAR',
@@ -86,10 +86,27 @@ class FinancialPeriodController extends Controller
                 'kind' => $annual->kind->value,
                 'value_label' => ValueLabel::Calculated->value,
                 'engine_version' => $annual->engineVersion,
-                'figures' => collect($annual->figures)->map(fn ($cents) => MoneyFormat::decimal((int) $cents)),
+                'figures' => $this->decimalFigures($annual->figures),
                 'currency' => 'ZAR',
                 'months' => 12,
             ],
         ]);
+    }
+
+    /**
+     * Integer cents in, decimal strings out. MoneyFormat::decimal(int) never
+     * returns null (L §11).
+     *
+     * @param  array<string, int>  $figures
+     * @return array<string, string>
+     */
+    private function decimalFigures(array $figures): array
+    {
+        $formatted = [];
+        foreach ($figures as $key => $cents) {
+            $formatted[$key] = (string) MoneyFormat::decimal($cents);
+        }
+
+        return $formatted;
     }
 }

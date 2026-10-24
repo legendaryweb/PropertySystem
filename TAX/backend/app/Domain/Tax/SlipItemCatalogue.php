@@ -62,7 +62,7 @@ final class SlipItemCatalogue
                 kind: $kind,
                 treatment: $treatment,
                 taxable: array_key_exists('taxable', $row) ? (isset($row['taxable']) ? (bool) $row['taxable'] : null) : null,
-                taxLineCode: is_string($code) && $code !== '' ? $code : null,
+                taxLineCode: ($code !== null && $code !== '') ? $code : null,
             );
         }
 

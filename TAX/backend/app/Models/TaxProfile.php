@@ -97,17 +97,17 @@ class TaxProfile extends Model
             return null;
         }
 
-        $level = $this->grants()
+        $grant = $this->grants()
             ->where('user_id', $user->id)
-            ->value('grant_level');
+            ->first();
 
-        // `value()` hydrates a model, so the cast yields a GrantLevel enum; the
-        // string branch only covers a raw read if the cast is ever dropped.
-        if ($level instanceof GrantLevel) {
-            return $level;
+        if ($grant === null) {
+            return null;
         }
 
-        return is_string($level) ? GrantLevel::tryFrom($level) : null;
+        // Read the raw pivot column so an invalid or non-string stored value
+        // cannot TypeError through GrantLevel::tryFrom / the enum cast.
+        return GrantLevel::fromStored($grant->getRawOriginal('grant_level'));
     }
 
     /**

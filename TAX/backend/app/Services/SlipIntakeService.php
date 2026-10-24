@@ -16,6 +16,7 @@ use App\Models\TaxDocument;
 use App\Models\TaxLineItem;
 use App\Models\TaxSlipItem;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -35,7 +36,7 @@ final class SlipIntakeService
         $disk = Storage::disk('local');
         $bytes = (string) $disk->get($document->storage_path);
         $absolute = $disk->path($document->storage_path);
-        $ocrText = is_string($absolute) && is_readable($absolute)
+        $ocrText = is_readable($absolute)
             ? $this->ocr->textFromFile($absolute)
             : '';
         $text = SlipText::merge(SlipText::fromUpload($document->original_filename, $bytes), $ocrText);
@@ -60,7 +61,7 @@ final class SlipIntakeService
             $document->supplier = $this->nullableString($payload['supplier'] ?? null);
         }
         if (array_key_exists('occurred_on', $payload)) {
-            $document->occurred_on = $this->nullableString($payload['occurred_on'] ?? null);
+            $document->occurred_on = $this->nullableDate($payload['occurred_on'] ?? null);
         }
         if (array_key_exists('property_label', $payload)) {
             $document->property_label = $this->nullableString($payload['property_label'] ?? null);
@@ -171,7 +172,7 @@ final class SlipIntakeService
 
         $document->kind = $extraction->kind;
         $document->supplier = $extraction->supplier;
-        $document->occurred_on = $extraction->occurredOn;
+        $document->occurred_on = $this->nullableDate($extraction->occurredOn);
         $document->printed_total_cents = $extraction->printedTotalCents;
         $document->review_status = SlipReviewStatus::NeedsReview;
         $document->gaps = array_map(static fn (SlipGap $gap): string => $gap->value, $extraction->gaps);
@@ -250,5 +251,12 @@ final class SlipIntakeService
         $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
+    }
+
+    private function nullableDate(mixed $value): ?Carbon
+    {
+        $string = $this->nullableString($value);
+
+        return $string === null ? null : Carbon::parse($string);
     }
 }

@@ -9,7 +9,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property Carbon|null $date_of_birth
+ * @property bool $has_disability
+ * @property int $medical_scheme_member_months
+ * @property int $medical_scheme_dependants
+ */
 class TaxEntity extends Model
 {
     /** @use HasFactory<TaxEntityFactory> */

@@ -40,6 +40,6 @@ class RejectMalformedJson
 
         $content = $request->getContent();
 
-        return is_string($content) && $content !== '';
+        return $content !== '';
     }
 }

@@ -9,6 +9,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property SlipItemTreatment $treatment
+ * @property bool|null $taxable
+ */
 class TaxSlipItem extends Model
 {
     /** @use HasFactory<TaxSlipItemFactory> */

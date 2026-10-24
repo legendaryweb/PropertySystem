@@ -21,6 +21,23 @@ enum GrantLevel: string
     case Admin = 'admin';
     case Owner = 'owner';
 
+    /**
+     * Hydrate a stored grant. `tryFrom()` TypeErrors on null or int, and
+     * `value('grant_level')` is null when the user has no row.
+     */
+    public static function fromStored(mixed $level): ?self
+    {
+        if ($level instanceof self) {
+            return $level;
+        }
+
+        if (is_string($level)) {
+            return self::tryFrom($level);
+        }
+
+        return null;
+    }
+
     public function atLeast(GrantLevel $required): bool
     {
         return $this->rank() >= $required->rank();

@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property array<string, mixed>|null $metadata
+ */
 class Deal extends Model implements ChecksumSource
 {
     use ComputesChecksum, HasFactory, RecordsOutboxEvents;

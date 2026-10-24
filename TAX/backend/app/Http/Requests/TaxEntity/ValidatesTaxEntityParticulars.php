@@ -4,8 +4,8 @@ namespace App\Http\Requests\TaxEntity;
 
 use App\Domain\Tax\MaritalStatus;
 use App\Domain\Tax\MarriageType;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 trait ValidatesTaxEntityParticulars
 {

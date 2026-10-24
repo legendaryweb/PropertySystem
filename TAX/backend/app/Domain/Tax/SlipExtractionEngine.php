@@ -29,7 +29,7 @@ final class SlipExtractionEngine
         $items = $this->parseItems($text !== '' ? $text : $haystack);
         $printedTotal = $this->parsePrintedTotal($haystack);
         $occurredOn = $this->parseDate($haystack);
-        $kind = $supplier?->kind ?? $this->kindFromItems($items);
+        $kind = $supplier !== null ? $supplier->kind : $this->kindFromItems($items);
         $gaps = $this->gaps($kind, $supplier, $occurredOn, $items, $printedTotal);
 
         return new SlipExtraction(
@@ -80,7 +80,7 @@ final class SlipExtractionEngine
             quantity: 1,
             lineTotalCents: $cents,
             catalogueKey: $catalogue?->key,
-            treatment: $catalogue?->treatment ?? SlipItemTreatment::Unknown,
+            treatment: $catalogue !== null ? $catalogue->treatment : SlipItemTreatment::Unknown,
             taxable: $catalogue?->taxable,
             taxLineCode: $catalogue?->taxLineCode,
         );
