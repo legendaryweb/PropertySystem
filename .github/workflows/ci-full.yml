@@ -6,6 +6,7 @@ on:
     tags: ['*']
   schedule:
     - cron: '0 3 * * *'  # nightly
+  workflow_dispatch:
 
 jobs:
   pip-full:
