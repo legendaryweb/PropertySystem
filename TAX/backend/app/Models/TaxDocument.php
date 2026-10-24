@@ -84,7 +84,7 @@ class TaxDocument extends Model
 
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        return $query->whereHas('profile', fn (Builder $p) => $p->visibleTo($user));
+        return $query->whereHas('profile', fn ($p) => $p->visibleTo($user));
     }
 
     public function calculatedTotalCents(): int
