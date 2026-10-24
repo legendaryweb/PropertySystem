@@ -107,7 +107,7 @@ class TaxProfile extends Model
             return $level;
         }
 
-        return is_string($level) ? GrantLevel::tryFrom($level) : null;
+        return GrantLevel::tryFrom($level);
     }
 
     /**
