@@ -56,7 +56,7 @@
         ],
         "test:coverage": [
             "@php artisan config:clear --ansi",
-            "@php vendor/bin/phpunit --testsuite Unit,Architecture,Integration,Functional --coverage-clover=build/coverage/clover.xml"
+            "@php -d pcov.directory=. vendor/bin/phpunit --testsuite Unit,Architecture,Integration,Functional --coverage-clover=build/coverage/clover.xml"
         ],
         "test:mutation": [
             "@php vendor/bin/infection --threads=max"
