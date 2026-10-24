@@ -48,7 +48,13 @@ assert_status "Sanctum CSRF cookie" "204" "$status"
 # Extract XSRF token for Laravel (use the configured cookie name, not the default)
 # The cookie name is stored without percent-encoding in the jar
 XSRF_COOKIE_NAME="${XSRF_COOKIE:-pip-xsrf-token}"
-XSRF=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' | python3 -c "import sys,urllib.parse; print(urllib.parse.unquote(sys.stdin.read().strip()))" 2>/dev/null || true)
+# Look for the cookie line, get the last field (value), then URL-decode it
+XSRF_RAW=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' 2>/dev/null || true)
+if [[ -n "$XSRF_RAW" ]]; then
+  XSRF=$(python3 -c "import sys,urllib.parse; print(urllib.parse.unquote('$XSRF_RAW'))" 2>/dev/null || echo "$XSRF_RAW")
+else
+  XSRF=""
+fi
 
 # 3. Login
 log ""
@@ -69,6 +75,14 @@ echo "$login_json" >> "$REPORT"
 
 # Refresh XSRF after session (session regeneration issues a new token)
 XSRF=$(grep -F "$XSRF_COOKIE_NAME" "$COOKIE_JAR" | tail -1 | awk '{print $NF}' | python3 -c "import sys,urllib.parse; print(urllib.parse.unquote(sys.stdin.read().strip()))" 2>/dev/null || true)
+
+# Debug: Check if token was extracted (only in CI or when DEBUG=1)
+if [[ -n "$CI" ]] || [[ "${DEBUG:-0}" == "1" ]]; then
+  if [[ -z "$XSRF" ]]; then
+    echo "WARNING: XSRF token is empty after login. Cookie jar contents:" >&2
+    cat "$COOKIE_JAR" >&2
+  fi
+fi
 
 # 4. Authenticated user
 user_response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" \
