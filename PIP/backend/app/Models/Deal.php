@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Domain\Reference\ChecksumSource;
 use App\Domain\Deal\DealStage;
+use App\Domain\Reference\ChecksumSource;
 use App\Domain\Reference\ComputesChecksum;
 use App\Domain\Reference\ReferenceEnvelope;
 use App\Models\Concerns\RecordsOutboxEvents;
