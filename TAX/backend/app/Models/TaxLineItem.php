@@ -11,11 +11,13 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * @property LineDirection $direction
  * @property LineStatus $status
  * @property LineProvenance $provenance
+ * @property Carbon|null $occurred_on
  */
 class TaxLineItem extends Model
 {
@@ -74,8 +76,15 @@ class TaxLineItem extends Model
         return $this->belongsTo(TaxDocument::class, 'tax_document_id');
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        return $query->whereHas('profile', fn ($p) => $p->visibleTo($user));
+        return $query->whereIn(
+            'tax_profile_id',
+            TaxProfile::query()->visibleTo($user)->select('id'),
+        );
     }
 }

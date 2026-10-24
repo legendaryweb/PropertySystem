@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Domain\Tax\LineCatalogue;
-use App\Domain\Tax\LineDirection;
 use App\Domain\Tax\LineStatus;
 use App\Domain\Tax\TaxpayerFacts;
 use App\Domain\Tax\ValueLabel;
@@ -67,9 +66,7 @@ final class YearEndEstimateService
 
                 return new YearEndLine(
                     code: $item->code,
-                    direction: $item->direction instanceof LineDirection
-                        ? $item->direction
-                        : $code->direction,
+                    direction: $item->direction,
                     amountCents: $item->amount_cents,
                     deductible: $code->deductible,
                 );

@@ -11,11 +11,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * @property SlipKind $kind
  * @property SlipReviewStatus $review_status
  * @property array<int, string>|null $gaps
+ * @property Carbon|null $occurred_on
  */
 class TaxDocument extends Model
 {
@@ -82,9 +84,16 @@ class TaxDocument extends Model
         return $this->hasMany(TaxSlipItem::class, 'tax_document_id')->orderBy('sort_order');
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        return $query->whereHas('profile', fn ($p) => $p->visibleTo($user));
+        return $query->whereIn(
+            'tax_profile_id',
+            TaxProfile::query()->visibleTo($user)->select('id'),
+        );
     }
 
     public function calculatedTotalCents(): int

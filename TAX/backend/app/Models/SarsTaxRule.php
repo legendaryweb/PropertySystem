@@ -21,13 +21,13 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $effective_to
  * @property string|null $tax_year
  * @property string|null $value
- * @property RuleUnit|string $unit
+ * @property RuleUnit $unit
  * @property string|null $calculation_method
  * @property string|null $source_url
  * @property string|null $source_document
- * @property Carbon|string|null $source_date
- * @property Carbon|string|null $retrieved_at
- * @property RuleStatus|string $status
+ * @property Carbon|null $source_date
+ * @property Carbon|null $retrieved_at
+ * @property RuleStatus $status
  * @property string|null $confidence
  * @property string|null $notes
  * @property string|null $supersedes_rule_id
