@@ -56,7 +56,7 @@ class DealEngineService
             'investment_score' => $investment->outputs['score'] ?? 0,
             'risk_score' => $risk->outputs['score'] ?? 0,
             'composite_rank' => $compositeRank,
-            'metadata' => array_merge(is_array($deal->metadata) ? $deal->metadata : [], [
+            'metadata' => array_merge($deal->metadata ?? [], [
                 'score_assumptions' => $this->scoreAssumptions(
                     $financial->inputs,
                     $financial->outputs,
