@@ -175,7 +175,7 @@ curl -v -w "\n%{http_code}" -b "$COOKIE_JAR" \
   -H "X-Requested-With: XMLHttpRequest" \
   -H "X-XSRF-TOKEN: $XSRF" \
   -X POST "$API_BASE/api/v1/ingest" \
-  -d "$INGEST_PAYLOAD" 2>&1 | tee -a "$REPORT" | grep -E "^(>|<|HTTP|\* |{)" | head -50
+  -d "$INGEST_PAYLOAD" 2>&1 | tee -a "$REPORT" | grep -E '^[><*]|^HTTP|^\{' | head -50
 
 # Now run the actual test
 ingest_response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" \
